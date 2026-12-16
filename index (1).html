@@ -1,0 +1,4319 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>PokéAbyss — El Ascenso del Inframundo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-dark: #14111f;
+    --panel-bg: #262236;
+    --panel-bg-dark: #1b1829;
+    --border-outer: #0f1722;
+    --border-teal: #28b89a;
+    --border-teal-dark: #166e5d;
+    --text-main: #f8f8f2;
+    --text-dim: #b6b1cc;
+    --gold: #ffd447;
+    --crimson: #ff4d6d;
+    --cyan: #4cc9f0;
+    --purple: #b5179e;
+    --green: #4ade80;
+    --font-pixel: 'Silkscreen', 'Press Start 2P', monospace;
+    --font-title: 'Press Start 2P', monospace;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    image-rendering: pixelated;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: #0a0812;
+    color: var(--text-main);
+    font-family: var(--font-pixel);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Contenedor principal 16:9 adaptable tipo PokéRogue */
+  #game-shell {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    max-width: 177.78vh;
+    max-height: 56.25vw;
+    background: #14111f;
+    border: 3px solid #2b2540;
+    box-shadow: 0 0 50px rgba(0, 0, 0, 0.95);
+    overflow: hidden;
+  }
+
+  /* Cajas estilo PokéRogue (borde doble verde azulado y sombra pixel) */
+  .pr-box {
+    background: var(--panel-bg);
+    border: 3px solid var(--border-teal);
+    box-shadow:
+      inset 0 0 0 2px var(--border-teal-dark),
+      0 0 0 3px var(--border-outer),
+      0 6px 16px rgba(0, 0, 0, 0.65);
+    border-radius: 6px;
+  }
+
+  .pr-text-shadow {
+    text-shadow: 2px 2px 0 #120f1c, -1px -1px 0 #120f1c, 1px -1px 0 #120f1c, -1px 1px 0 #120f1c;
+  }
+
+  .screen {
+    position: absolute;
+    inset: 0;
+    display: none;
+    width: 100%;
+    height: 100%;
+  }
+
+  .screen.active {
+    display: flex;
+  }
+
+  /* ==================== 1. MENÚ PRINCIPAL / PORTADA ==================== */
+  #screen-title {
+    flex-direction: column;
+    justify-content: space-between;
+    background: #120e1d;
+  }
+
+  #title-bg-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+  }
+
+  #title-portada-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  .title-top-bar {
+    position: relative;
+    z-index: 5;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 14px 18px;
+    pointer-events: none;
+  }
+
+  .version-badge {
+    font-size: clamp(10px, 1.1vw, 14px);
+    color: #e2dcf5;
+    background: rgba(18, 14, 29, 0.72);
+    padding: 5px 10px;
+    border-radius: 4px;
+    border: 2px solid rgba(40, 184, 154, 0.5);
+  }
+
+  .title-stats-right {
+    text-align: right;
+    font-size: clamp(11px, 1.25vw, 16px);
+    line-height: 1.55;
+    background: rgba(18, 14, 29, 0.72);
+    padding: 8px 12px;
+    border-radius: 6px;
+    border: 2px solid rgba(40, 184, 154, 0.45);
+  }
+
+  .title-bottom-area {
+    position: relative;
+    z-index: 5;
+    display: flex;
+    justify-content: flex-end;
+    align-items: flex-end;
+    padding: 18px 22px;
+    width: 100%;
+    height: 100%;
+  }
+
+  .main-menu-box {
+    width: clamp(235px, 28%, 350px);
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .menu-option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 10px;
+    font-family: var(--font-pixel);
+    font-size: clamp(13px, 1.55vw, 20px);
+    color: var(--text-main);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    text-align: left;
+    border-radius: 4px;
+    transition: transform 0.08s ease, background 0.1s ease;
+  }
+
+  .menu-option:hover:not(:disabled),
+  .menu-option.focused:not(:disabled) {
+    background: rgba(40, 184, 154, 0.18);
+    transform: translateX(4px);
+    color: #fff;
+  }
+
+  .menu-option:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+  }
+
+  .menu-cursor {
+    display: inline-block;
+    width: 12px;
+    color: #fff;
+    opacity: 0;
+  }
+
+  .menu-option:hover:not(:disabled) .menu-cursor,
+  .menu-option.focused:not(:disabled) .menu-cursor {
+    opacity: 1;
+  }
+
+  .pack-pill {
+    margin-left: auto;
+    background: var(--purple);
+    color: #fff;
+    font-size: 0.72em;
+    padding: 2px 7px;
+    border-radius: 4px;
+    border: 1px solid #ff99e6;
+  }
+
+  /* ==================== 2. HUB / UMBRAL DEL ABISMO ==================== */
+  #screen-hub {
+    flex-direction: column;
+    background: radial-gradient(circle at 50% 25%, #261b3d 0%, #130f21 75%, #0b0914 100%);
+    padding: 10px 14px;
+    gap: 8px;
+  }
+
+  .hub-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 12px;
+    background: rgba(20, 17, 34, 0.9);
+    border: 2px solid var(--border-teal-dark);
+    border-radius: 6px;
+    font-size: clamp(11px, 1.2vw, 15px);
+  }
+
+  .hub-body {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 23% 47% 28%;
+    gap: 10px;
+    min-height: 0;
+  }
+
+  .hub-col {
+    display: flex;
+    flex-direction: column;
+    padding: 10px;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .hub-col-title {
+    font-size: clamp(11px, 1.15vw, 14px);
+    color: var(--border-teal);
+    border-bottom: 2px solid var(--border-teal-dark);
+    padding-bottom: 6px;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  /* Aguja de ascenso */
+  .tower-gauge {
+    position: relative;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background: linear-gradient(180deg, #3b2d5e 0%, #24193d 50%, #140d24 100%);
+    border: 2px solid #48386e;
+    border-radius: 6px;
+    padding: 8px;
+    margin-bottom: 8px;
+    overflow: hidden;
+  }
+
+  .tower-milestone {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: clamp(9px, 0.95vw, 12px);
+    padding: 4px 6px;
+    background: rgba(12, 10, 20, 0.72);
+    border-radius: 4px;
+    border-left: 3px solid var(--crimson);
+    z-index: 2;
+  }
+
+  .tower-milestone.cleared {
+    border-left-color: var(--green);
+    color: #bbf7d0;
+  }
+
+  .team-slots-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-top: 6px;
+  }
+
+  .team-slot-card {
+    background: var(--panel-bg-dark);
+    border: 2px solid #3c3556;
+    border-radius: 5px;
+    aspect-ratio: 1 / 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    cursor: pointer;
+  }
+
+  .team-slot-card.filled {
+    border-color: var(--border-teal);
+  }
+
+  .team-slot-card img {
+    width: 72%;
+    height: 72%;
+    object-fit: contain;
+  }
+
+  .slot-cost-badge {
+    position: absolute;
+    top: 2px;
+    right: 3px;
+    font-size: 9px;
+    color: var(--gold);
+  }
+
+  /* Cuadrícula de especies */
+  .filter-bar {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+  }
+
+  .filter-btn {
+    background: var(--panel-bg-dark);
+    color: var(--text-dim);
+    border: 2px solid #3e3759;
+    border-radius: 4px;
+    padding: 3px 8px;
+    font-family: var(--font-pixel);
+    font-size: 11px;
+    cursor: pointer;
+  }
+
+  .filter-btn.active {
+    border-color: var(--border-teal);
+    color: #fff;
+    background: rgba(40, 184, 154, 0.2);
+  }
+
+  .species-grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+    gap: 6px;
+    overflow-y: auto;
+    padding-right: 4px;
+    align-content: start;
+  }
+
+  .species-tile {
+    position: relative;
+    background: var(--panel-bg-dark);
+    border: 2px solid #36304d;
+    border-radius: 5px;
+    aspect-ratio: 1 / 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.08s;
+  }
+
+  .species-tile:hover {
+    transform: scale(1.04);
+    border-color: #7c72a6;
+  }
+
+  .species-tile.selected {
+    border-color: var(--gold);
+    box-shadow: 0 0 10px rgba(255, 212, 71, 0.45);
+  }
+
+  .species-tile.in-team {
+    background: rgba(40, 184, 154, 0.22);
+    border-color: var(--border-teal);
+  }
+
+  .species-tile.locked img {
+    filter: brightness(0) invert(0.18);
+    opacity: 0.65;
+  }
+
+  .species-tile img {
+    width: 76%;
+    height: 76%;
+    object-fit: contain;
+  }
+
+  .tile-cost {
+    position: absolute;
+    bottom: 2px;
+    left: 4px;
+    font-size: 10px;
+    color: var(--gold);
+  }
+
+  .tile-shiny {
+    position: absolute;
+    top: 2px;
+    right: 3px;
+    font-size: 10px;
+    color: #fde047;
+  }
+
+  /* Grimorio Derecho */
+  .grimorio-scroll {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: clamp(10px, 1vw, 13px);
+  }
+
+  .iv-row {
+    display: grid;
+    grid-template-columns: 44px 1fr 26px;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+  }
+
+  .iv-bar-bg {
+    height: 8px;
+    background: #120f1d;
+    border-radius: 3px;
+    overflow: hidden;
+    border: 1px solid #3c3457;
+  }
+
+  .iv-bar-fill {
+    height: 100%;
+    background: var(--border-teal);
+  }
+
+  .iv-bar-fill.maxed {
+    background: linear-gradient(90deg, #f59e0b, #fde047);
+  }
+
+  .mini-btn {
+    background: #2b2442;
+    color: #fff;
+    border: 2px solid var(--border-teal-dark);
+    border-radius: 4px;
+    padding: 5px 8px;
+    font-family: var(--font-pixel);
+    font-size: 11px;
+    cursor: pointer;
+    text-align: left;
+  }
+
+  .mini-btn:hover:not(:disabled) {
+    border-color: var(--border-teal);
+    background: #362d52;
+  }
+
+  .mini-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .hub-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .action-btn-big {
+    padding: 9px 16px;
+    font-family: var(--font-pixel);
+    font-size: clamp(12px, 1.3vw, 16px);
+    background: var(--panel-bg);
+    color: #fff;
+    border: 3px solid var(--border-teal);
+    border-radius: 6px;
+    cursor: pointer;
+  }
+
+  .action-btn-big:hover:not(:disabled) {
+    background: #2f3b4a;
+    transform: translateY(-1px);
+  }
+
+  .action-btn-big.primary {
+    background: #185c4f;
+    border-color: #4ade80;
+  }
+
+  .action-btn-big.primary:hover:not(:disabled) {
+    background: #207a69;
+  }
+
+  /* ==================== 3. ALTAR DE SOBRES TCG (1 A 1) ==================== */
+  #screen-tcg {
+    flex-direction: column;
+    justify-content: space-between;
+    background: radial-gradient(circle at 50% 45%, #2c1847 0%, #130b21 75%, #090612 100%);
+    padding: 14px 18px;
+  }
+
+  .tcg-stage {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    perspective: 1100px;
+  }
+
+  .pack-selector-row {
+    display: flex;
+    gap: 24px;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .booster-pack-item {
+    width: 170px;
+    height: 245px;
+    border-radius: 10px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 10px;
+    cursor: pointer;
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+    border: 3px solid rgba(255,255,255,0.35);
+    box-shadow: 0 12px 26px rgba(0,0,0,0.75);
+  }
+
+  .booster-pack-item:hover {
+    transform: translateY(-8px) scale(1.04);
+  }
+
+  .booster-pack-item.basic {
+    background: linear-gradient(145deg, #273259 0%, #161b33 60%, #2a1c42 100%);
+    border-color: #60a5fa;
+  }
+
+  .booster-pack-item.elite {
+    background: linear-gradient(145deg, #581c87 0%, #271042 60%, #831843 100%);
+    border-color: #e879f9;
+    box-shadow: 0 0 22px rgba(232, 121, 249, 0.35);
+  }
+
+  .booster-pack-item.master {
+    background: linear-gradient(145deg, #78350f 0%, #3b1708 50%, #701a75 100%);
+    border-color: #facc15;
+    box-shadow: 0 0 28px rgba(250, 204, 21, 0.45);
+  }
+
+  .pack-crimp-top {
+    width: 100%;
+    height: 18px;
+    background: repeating-linear-gradient(90deg, rgba(255,255,255,0.22) 0 4px, rgba(0,0,0,0.3) 4px 8px);
+    border-bottom: 2px dashed rgba(255,255,255,0.5);
+    border-radius: 4px 4px 0 0;
+  }
+
+  /* Sobre en fase de rasgado */
+  .tear-pack-wrapper {
+    position: relative;
+    width: 220px;
+    height: 315px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .tear-top-flap {
+    width: 100%;
+    height: 46px;
+    border-radius: 10px 10px 2px 2px;
+    border: 3px solid #fff;
+    border-bottom: 3px dashed #fde047;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    color: #fde047;
+    background: rgba(255,255,255,0.12);
+    transition: transform 0.45s cubic-bezier(.22,1,.36,1), opacity 0.4s ease;
+    z-index: 3;
+  }
+
+  .tear-pack-wrapper.ripped .tear-top-flap {
+    transform: translate(110px, -45px) rotate(28deg);
+    opacity: 0;
+  }
+
+  .tear-body {
+    width: 100%;
+    flex: 1;
+    border-radius: 0 0 12px 12px;
+    border: 3px solid #fff;
+    border-top: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .tear-glow-line {
+    position: absolute;
+    top: -4px;
+    left: 0;
+    right: 0;
+    height: 10px;
+    background: #fff;
+    box-shadow: 0 0 25px 10px #fde047;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .tear-pack-wrapper.ripped .tear-glow-line {
+    opacity: 1;
+  }
+
+  /* Carta individual 1 a 1 con animaciones escalonadas por rareza */
+  .single-card-stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .tcg-card {
+    width: 235px;
+    height: 330px;
+    border-radius: 12px;
+    position: relative;
+    transform-style: preserve-3d;
+    cursor: pointer;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.85);
+  }
+
+  /* Dorso de carta antes de voltear */
+  .tcg-card.facedown {
+    background: radial-gradient(circle at 50% 50%, #3b2667 0%, #191230 70%, #0d091a 100%);
+    border: 4px solid #6366f1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    animation: cardFloatIdle 2.2s ease-in-out infinite;
+  }
+
+  @keyframes cardFloatIdle {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-6px); }
+  }
+
+  /* Animaciones al revelar según rareza */
+  /* 1. Rara/Común: simple volteo sin efectos extra */
+  .tcg-card.reveal-common {
+    animation: animRevealCommon 0.35s ease-out forwards;
+  }
+  @keyframes animRevealCommon {
+    0% { transform: scaleX(0.1); }
+    100% { transform: scaleX(1); }
+  }
+
+  /* 2. Especial: brilla un poco (destello suave) */
+  .tcg-card.reveal-special {
+    animation: animRevealSpecial 0.55s ease-out forwards;
+    box-shadow: 0 0 24px rgba(56, 189, 248, 0.75);
+  }
+  @keyframes animRevealSpecial {
+    0% { transform: scale(0.85) rotateY(90deg); filter: brightness(1.6); }
+    60% { transform: scale(1.04) rotateY(0deg); filter: brightness(1.25); }
+    100% { transform: scale(1) rotateY(0deg); filter: brightness(1); }
+  }
+
+  /* 3. Épica: brilla y da una vuelta completa */
+  .tcg-card.reveal-epic {
+    animation: animRevealEpic 0.85s cubic-bezier(.22,1,.36,1) forwards;
+    box-shadow: 0 0 36px rgba(232, 121, 249, 0.9);
+  }
+  @keyframes animRevealEpic {
+    0% { transform: scale(0.6) rotateY(360deg); filter: brightness(2); }
+    70% { transform: scale(1.08) rotateY(0deg); filter: brightness(1.35); }
+    100% { transform: scale(1) rotateY(0deg); filter: brightness(1); }
+  }
+
+  /* 4. Full Art: doble giro + explosión prismática */
+  .tcg-card.reveal-fullart {
+    animation: animRevealFullArt 1.05s cubic-bezier(.18,1.15,.35,1) forwards;
+    box-shadow: 0 0 48px rgba(250, 204, 21, 0.95), 0 0 80px rgba(236, 72, 153, 0.7);
+  }
+  @keyframes animRevealFullArt {
+    0% { transform: scale(0.4) rotateY(720deg) rotateZ(-8deg); filter: brightness(2.6); }
+    65% { transform: scale(1.13) rotateY(0deg) rotateZ(2deg); filter: brightness(1.4); }
+    100% { transform: scale(1) rotateY(0deg) rotateZ(0deg); filter: brightness(1); }
+  }
+
+  .card-holo-sheen {
+    position: absolute;
+    inset: 0;
+    border-radius: 10px;
+    pointer-events: none;
+    background: linear-gradient(115deg, transparent 25%, rgba(255,255,255,0.45) 48%, rgba(168,85,247,0.35) 54%, transparent 75%);
+    background-size: 220% 220%;
+    animation: holoSweep 2.4s linear infinite;
+  }
+
+  @keyframes holoSweep {
+    0% { background-position: 200% 0%; }
+    100% { background-position: -200% 0%; }
+  }
+
+  /* ==================== 4. PANTALLA DE PARTIDA (COMBATE / PUERTAS / TIENDA) ==================== */
+  #screen-run {
+    flex-direction: column;
+    background: #0d0b14;
+  }
+
+  .arena-viewport {
+    position: relative;
+    width: 100%;
+    height: 70%;
+    overflow: hidden;
+    background: #181426;
+  }
+
+  #battle-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* Barra superior estilo PokéRogue (Iconos de objetos/reliquias a la izq, Bioma/Piso/Dinero a la der) */
+  .run-hud-top {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 12;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 8px 12px;
+    pointer-events: none;
+  }
+
+  .held-icons-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+    max-width: 58%;
+    pointer-events: auto;
+  }
+
+  .hud-mini-icon {
+    position: relative;
+    width: 28px;
+    height: 28px;
+    background: rgba(16, 13, 28, 0.72);
+    border: 1px solid rgba(255,255,255,0.22);
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: help;
+  }
+
+  .hud-mini-icon img, .hud-mini-icon canvas {
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
+  }
+
+  .hud-mini-count {
+    position: absolute;
+    bottom: -2px;
+    right: 1px;
+    font-size: 9px;
+    color: #fff;
+    text-shadow: 1px 1px 0 #000, -1px -1px 0 #000;
+  }
+
+  .hud-tooltip-box {
+    position: absolute;
+    top: 44px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 25;
+    padding: 8px 14px;
+    text-align: center;
+    min-width: 250px;
+    max-width: 380px;
+    display: none;
+  }
+
+  .run-floor-info {
+    text-align: right;
+    font-size: clamp(12px, 1.35vw, 18px);
+    line-height: 1.45;
+  }
+
+  /* Cajas de estado de Pokémon estilo PokéRogue */
+  .mon-hud-box {
+    position: absolute;
+    z-index: 10;
+    background: rgba(24, 21, 36, 0.92);
+    border: 3px solid #100e1a;
+    box-shadow: inset 0 0 0 2px #564f73, 0 4px 10px rgba(0,0,0,0.6);
+    padding: 7px 12px;
+    border-radius: 4px;
+    min-width: clamp(220px, 28%, 320px);
+    transition: opacity 0.25s ease, transform 0.35s ease;
+  }
+
+  #enemy-hud {
+    top: 15%;
+    left: 3%;
+  }
+
+  #player-hud {
+    bottom: 6%;
+    right: 3%;
+  }
+
+  .mon-hud-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: clamp(12px, 1.3vw, 17px);
+    margin-bottom: 5px;
+  }
+
+  .boss-tag {
+    background: #991b1b;
+    color: #fde047;
+    border: 1px solid #f59e0b;
+    padding: 1px 5px;
+    font-size: 0.72em;
+    border-radius: 3px;
+    margin-right: 6px;
+  }
+
+  .hp-bar-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: #120f1c;
+    padding: 3px 6px;
+    border-radius: 3px;
+    border: 1px solid #484263;
+  }
+
+  .hp-label {
+    color: var(--gold);
+    font-size: 11px;
+    font-weight: bold;
+  }
+
+  .hp-track {
+    flex: 1;
+    height: 10px;
+    background: #2b263d;
+    border-radius: 2px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .hp-fill {
+    height: 100%;
+    width: 100%;
+    background: #4ade80;
+    transition: width 0.38s ease-out, background-color 0.25s ease;
+  }
+
+  .exp-track {
+    margin-top: 4px;
+    height: 5px;
+    background: #181426;
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .exp-fill {
+    height: 100%;
+    width: 0%;
+    background: #38bdf8;
+    transition: width 0.4s ease-out;
+  }
+
+  /* Capa interactiva de las 3 Puertas integradas en el escenario */
+  #doors-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 15;
+    display: none;
+    align-items: flex-end;
+    justify-content: space-around;
+    padding: 0 5% 6% 5%;
+    pointer-events: auto;
+  }
+
+  .door-hotspot {
+    width: 28%;
+    height: 62%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    cursor: pointer;
+    position: relative;
+    transition: transform 0.16s ease;
+  }
+
+  .door-hotspot:hover {
+    transform: translateY(-6px) scale(1.03);
+  }
+
+  .door-sign-integrated {
+    background: rgba(18, 15, 28, 0.88);
+    border: 2px solid var(--border-teal);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.85);
+    padding: 5px 10px;
+    border-radius: 4px;
+    text-align: center;
+    font-size: clamp(10px, 1.1vw, 14px);
+    color: #fff;
+    margin-bottom: 6px;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+
+  .door-hotspot:hover .door-sign-integrated {
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+
+  /* Capa interactiva de Tienda Visual */
+  #shop-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 15;
+    display: none;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    padding-bottom: 4%;
+  }
+
+  .shop-counter-items {
+    display: flex;
+    gap: clamp(14px, 2.5vw, 34px);
+    align-items: flex-end;
+    justify-content: center;
+    width: 86%;
+    padding: 10px 18px;
+  }
+
+  .shop-item-pedestal {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    cursor: pointer;
+    padding: 6px 10px;
+    border-radius: 6px;
+    background: rgba(16, 13, 26, 0.55);
+    border: 2px solid transparent;
+    transition: transform 0.12s ease, border-color 0.12s ease;
+  }
+
+  .shop-item-pedestal:hover,
+  .shop-item-pedestal.selected {
+    transform: translateY(-6px);
+    border-color: var(--gold);
+    background: rgba(38, 34, 54, 0.85);
+  }
+
+  .shop-item-pedestal.sold {
+    opacity: 0.35;
+    pointer-events: none;
+  }
+
+  .shop-item-pedestal img {
+    width: 44px;
+    height: 44px;
+    object-fit: contain;
+  }
+
+  .shop-item-name {
+    font-size: 11px;
+    margin-top: 3px;
+    text-align: center;
+  }
+
+  .shop-item-price {
+    font-size: 11px;
+    color: var(--gold);
+  }
+
+  /* Panel Inferior estilo PokéRogue (30% altura) */
+  .run-bottom-panel {
+    height: 30%;
+    width: 100%;
+    display: grid;
+    grid-template-columns: 62% 38%;
+    background: var(--panel-bg);
+    border-top: 4px solid var(--border-teal);
+    box-shadow: inset 0 3px 0 var(--border-teal-dark);
+    z-index: 20;
+  }
+
+  .dialogue-pane {
+    padding: 14px 18px;
+    font-size: clamp(13px, 1.55vw, 20px);
+    line-height: 1.5;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    border-right: 3px solid var(--border-teal-dark);
+    overflow-y: auto;
+  }
+
+  .command-pane {
+    padding: 10px 12px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    align-content: center;
+    background: var(--panel-bg-dark);
+  }
+
+  .command-pane.single-col {
+    grid-template-columns: 1fr;
+  }
+
+  .cmd-btn {
+    background: var(--panel-bg);
+    color: var(--text-main);
+    border: 2px solid #4d456e;
+    border-radius: 5px;
+    padding: 8px 10px;
+    font-family: var(--font-pixel);
+    font-size: clamp(12px, 1.35vw, 17px);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-align: left;
+  }
+
+  .cmd-btn:hover:not(:disabled) {
+    border-color: var(--border-teal);
+    background: #322c47;
+  }
+
+  .cmd-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .cmd-btn img {
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
+  }
+
+  .type-pill {
+    font-size: 9px;
+    padding: 2px 5px;
+    border-radius: 3px;
+    margin-left: auto;
+    text-transform: uppercase;
+    color: #fff;
+  }
+
+  /* Recompensas post-combate estilo PokéRogue (sprites flotantes sobre arena) */
+  #reward-overlay {
+    position: absolute;
+    top: 18%;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 16;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    width: 88%;
+  }
+
+  .reward-sprites-row {
+    display: flex;
+    gap: clamp(16px, 3vw, 40px);
+    justify-content: center;
+    align-items: center;
+  }
+
+  .reward-choice-node {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    cursor: pointer;
+    padding: 10px 14px;
+    border-radius: 8px;
+    background: rgba(20, 17, 34, 0.85);
+    border: 3px solid #484066;
+    transition: transform 0.12s, border-color 0.12s;
+    min-width: 115px;
+  }
+
+  .reward-choice-node:hover,
+  .reward-choice-node.selected {
+    transform: translateY(-6px) scale(1.05);
+    border-color: var(--gold);
+  }
+
+  .reward-choice-node img {
+    width: 48px;
+    height: 48px;
+    object-fit: contain;
+  }
+
+  /* Botón discreto de pruebas / sandbox en esquina */
+  #dev-toggle-btn {
+    position: absolute;
+    bottom: 6px;
+    left: 8px;
+    z-index: 60;
+    font-family: var(--font-pixel);
+    font-size: 10px;
+    background: rgba(15, 12, 25, 0.65);
+    color: #8b83a8;
+    border: 1px solid #3a3254;
+    border-radius: 4px;
+    padding: 2px 6px;
+    cursor: pointer;
+  }
+
+  #dev-drawer {
+    position: absolute;
+    bottom: 30px;
+    left: 8px;
+    z-index: 60;
+    display: none;
+    flex-wrap: wrap;
+    gap: 5px;
+    max-width: 480px;
+    padding: 8px;
+    font-size: 10px;
+  }
+</style>
+</head>
+<body>
+<div id="game-shell">
+
+  <!-- ==================== PANTALLA 1: MENÚ PRINCIPAL ==================== -->
+  <section id="screen-title" class="screen active">
+    <canvas id="title-bg-canvas" width="960" height="540"></canvas>
+    <img id="title-portada-img" src="portada.png" alt="PokéAbyss Portada" onerror="this.style.display='none'" />
+
+    <div class="title-top-bar">
+      <div class="version-badge pr-text-shadow">v1.0.0 • EL ASCENSO DEL INFRAMUNDO</div>
+      <div class="title-stats-right pr-text-shadow">
+        <div>PISO MÁXIMO: <span id="title-max-floor" style="color:var(--gold)">1</span> / 300</div>
+        <div>ALMAS: <span id="title-unlocked-count" style="color:var(--cyan)">21</span> / <span id="title-total-count">60</span></div>
+        <div>SOBRES TCG: <span id="title-pack-count" style="color:#f472b6">1</span></div>
+      </div>
+    </div>
+
+    <div class="title-bottom-area">
+      <div class="main-menu-box pr-box">
+        <button id="btn-menu-continue" class="menu-option pr-text-shadow" onclick="continueSavedRun()">
+          <span class="menu-cursor">▶</span> Continuar
+        </button>
+        <button class="menu-option focused pr-text-shadow" onclick="openHubScreen()">
+          <span class="menu-cursor">▶</span> Nueva partida
+        </button>
+        <button class="menu-option pr-text-shadow" onclick="openTcgScreen()">
+          <span class="menu-cursor">▶</span> Sobres TCG
+          <span id="menu-pack-badge" class="pack-pill">1</span>
+        </button>
+        <button class="menu-option pr-text-shadow" onclick="toggleAudio()">
+          <span class="menu-cursor">▶</span> Sonido: <span id="audio-status-label" style="color:var(--green)">ON</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== PANTALLA 2: HUB (EL UMBRAL DEL ABISMO) ==================== -->
+  <section id="screen-hub" class="screen">
+    <div class="hub-header">
+      <div><strong style="color:var(--border-teal)">EL UMBRAL DEL ABISMO</strong> — Elige tu equipo inicial</div>
+      <div>
+        PRESUPUESTO: <strong id="hub-points-left" style="color:var(--gold)">10</strong> / 10 PTS &nbsp;|&nbsp;
+        SUERTE: <strong id="hub-luck-rank" style="color:var(--cyan)">D (0)</strong>
+      </div>
+    </div>
+
+    <div class="hub-body">
+      <!-- Columna A: La Aguja de Ascenso -->
+      <div class="hub-col pr-box">
+        <div class="hub-col-title">
+          <span>LA AGUJA DE ASCENSO</span>
+          <span id="hub-record-badge" style="color:var(--gold)">PISO 1</span>
+        </div>
+        <div class="tower-gauge">
+          <div id="ms-300" class="tower-milestone">
+            <span>P.300 • ANTI-ARCEUS</span>
+            <span>VACÍO</span>
+          </div>
+          <div id="ms-200" class="tower-milestone">
+            <span>P.200 • NECROZMA</span>
+            <span>LIMBO</span>
+          </div>
+          <div id="ms-100" class="tower-milestone">
+            <span>P.100 • YVELTAL</span>
+            <span>CENIZA</span>
+          </div>
+          <div style="text-align:center; font-size:10px; color:var(--text-dim);">
+            Solo iniciales desbloqueados al comienzo. Consigue más en Sobres TCG o capturando.
+          </div>
+        </div>
+        <div style="font-size:11px; color:var(--border-teal);">EQUIPO SELECCIONADO (<span id="hub-team-count">0</span>/6):</div>
+        <div id="hub-team-slots" class="team-slots-grid"></div>
+      </div>
+
+      <!-- Columna B: Cuadrícula de Almas -->
+      <div class="hub-col pr-box">
+        <div class="hub-col-title">
+          <span>CUADRÍCULA DE ALMAS</span>
+          <span style="font-size:10px; color:var(--text-dim)">Clic para añadir/quitar</span>
+        </div>
+        <div class="filter-bar">
+          <button class="filter-btn active" onclick="setHubFilter('all', this)">Todos</button>
+          <button class="filter-btn" onclick="setHubFilter('unlocked', this)">Desbloqueados</button>
+          <button class="filter-btn" onclick="setHubFilter('starters', this)">Iniciales</button>
+          <button class="filter-btn" onclick="setHubFilter('shiny', this)">Shinies</button>
+        </div>
+        <div id="hub-species-grid" class="species-grid"></div>
+      </div>
+
+      <!-- Columna C: Grimorio del Pokémon -->
+      <div class="hub-col pr-box">
+        <div class="hub-col-title">
+          <span>GRIMORIO</span>
+          <span id="grim-candies" style="color:var(--gold)">0 🍬</span>
+        </div>
+        <div id="grimorio-content" class="grimorio-scroll"></div>
+      </div>
+    </div>
+
+    <div class="hub-footer">
+      <button class="action-btn-big" onclick="goToTitle()">◀ Portada</button>
+      <div style="display:flex; gap:10px;">
+        <button class="action-btn-big" onclick="openTcgScreen()">Altar Sobres TCG (<span id="hub-pack-btn-count">1</span>)</button>
+        <button id="btn-start-run" class="action-btn-big primary" onclick="startNewRun()">CRUZAR EL PORTAL ▶</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== PANTALLA 3: ALTAR DE SOBRES TCG (1 A 1) ==================== -->
+  <section id="screen-tcg" class="screen">
+    <div class="hub-header">
+      <div><strong style="color:#f472b6">ALTAR DE SOBRES TCG</strong> — Apertura carta a carta</div>
+      <div id="tcg-inventory-text" style="color:var(--gold)"></div>
+    </div>
+
+    <div id="tcg-stage" class="tcg-stage"></div>
+
+    <div class="hub-footer">
+      <button class="action-btn-big" onclick="openHubScreen()">◀ Volver al Umbral</button>
+      <div id="tcg-hint-text" style="font-size:12px; color:var(--text-dim);">Elige un sobre sellado para rasgarlo</div>
+      <button class="action-btn-big" onclick="goToTitle()">Portada</button>
+    </div>
+  </section>
+
+  <!-- ==================== PANTALLA 4: EN PARTIDA (COMBATE / PUERTAS / TIENDA) ==================== -->
+  <section id="screen-run" class="screen">
+    <div class="arena-viewport">
+      <canvas id="battle-canvas" width="960" height="378"></canvas>
+
+      <!-- HUD Superior -->
+      <div class="run-hud-top">
+        <div id="held-icons-strip" class="held-icons-strip"></div>
+        <div class="run-floor-info pr-text-shadow">
+          <div id="hud-biome-floor" style="color:#fff;">Bosque - 1</div>
+          <div id="hud-money" style="color:var(--gold);">1.000 ₽</div>
+          <div id="hud-luck-mini" style="font-size:0.8em; color:var(--cyan);">Suerte: D</div>
+        </div>
+      </div>
+
+      <!-- Tooltip de objeto/reliquia -->
+      <div id="hud-tooltip" class="hud-tooltip-box pr-box">
+        <div id="tooltip-title" style="color:var(--crimson); font-size:13px; margin-bottom:4px;"></div>
+        <div id="tooltip-desc" style="font-size:11px; color:#fff;"></div>
+      </div>
+
+      <!-- Caja de estado Enemigo -->
+      <div id="enemy-hud" class="mon-hud-box">
+        <div class="mon-hud-header">
+          <div><span id="enemy-boss-badge" class="boss-tag" style="display:none">JEFE</span><span id="enemy-name">---</span></div>
+          <div style="color:var(--gold)">N.<span id="enemy-lvl">5</span></div>
+        </div>
+        <div class="hp-bar-wrap">
+          <span class="hp-label">PS</span>
+          <div class="hp-track"><div id="enemy-hp-bar" class="hp-fill"></div></div>
+        </div>
+        <div id="enemy-type-line" style="font-size:10px; color:var(--text-dim); margin-top:3px;"></div>
+      </div>
+
+      <!-- Caja de estado Jugador -->
+      <div id="player-hud" class="mon-hud-box">
+        <div class="mon-hud-header">
+          <div id="player-name">---</div>
+          <div style="color:var(--gold)">N.<span id="player-lvl">5</span></div>
+        </div>
+        <div class="hp-bar-wrap">
+          <span class="hp-label">PS</span>
+          <div class="hp-track"><div id="player-hp-bar" class="hp-fill"></div></div>
+        </div>
+        <div style="display:flex; justify-content:space-between; font-size:11px; margin-top:3px;">
+          <span id="player-status-tag" style="color:var(--cyan)"></span>
+          <span id="player-hp-num">20/20</span>
+        </div>
+        <div class="exp-track"><div id="player-exp-bar" class="exp-fill"></div></div>
+      </div>
+
+      <!-- Overlay Recompensas post-combate con sprites reales -->
+      <div id="reward-overlay">
+        <div id="reward-sprites-row" class="reward-sprites-row"></div>
+      </div>
+
+      <!-- Overlay Tienda Visual (mostrador con sprites) -->
+      <div id="shop-overlay">
+        <div id="shop-counter-items" class="shop-counter-items"></div>
+      </div>
+
+      <!-- Overlay 3 Puertas integradas en el fondo -->
+      <div id="doors-overlay"></div>
+    </div>
+
+    <!-- Panel Inferior Integrado estilo PokéRogue -->
+    <div class="run-bottom-panel">
+      <div id="run-dialogue" class="dialogue-pane pr-text-shadow"></div>
+      <div id="run-commands" class="command-pane"></div>
+    </div>
+  </section>
+
+  <!-- Botón discreto Sandbox para pruebas rápidas -->
+  <button id="dev-toggle-btn" onclick="toggleDevDrawer()">⚙ TEST</button>
+  <div id="dev-drawer" class="pr-box">
+    <button class="mini-btn" onclick="devAddPack('basic')">+Sobre Abismo</button>
+    <button class="mini-btn" onclick="devAddPack('elite')">+Sobre Espectral</button>
+    <button class="mini-btn" onclick="devAddPack('master')">+Sobre Primordial</button>
+    <button class="mini-btn" onclick="devAddMoney()">+5.000₽</button>
+    <button class="mini-btn" onclick="devJumpFloor(99)">Ir Piso 99 (Yveltal)</button>
+    <button class="mini-btn" onclick="devJumpFloor(199)">Ir Piso 199 (Necrozma)</button>
+    <button class="mini-btn" onclick="devJumpFloor(299)">Ir Piso 299 (Anti-Arceus)</button>
+    <button class="mini-btn" onclick="devForceShop()">Ir a Tienda</button>
+    <button class="mini-btn" onclick="devForceDoors()">Ver 3 Puertas</button>
+  </div>
+</div>
+
+<script>
+/* ============================================================================
+   1. MOTOR DE SONIDO RETRO (WEB AUDIO API - SIN ARCHIVOS EXTERNOS)
+   ============================================================================ */
+const SFX = (() => {
+  let ctx = null;
+  let enabled = true;
+
+  function ensureCtx() {
+    if (!enabled) return null;
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) ctx = new AC();
+    }
+    if (ctx && ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  }
+
+  function tone(freq, dur, type = 'square', vol = 0.08, delay = 0, slideTo = null) {
+    const c = ensureCtx();
+    if (!c) return;
+    const t0 = c.currentTime + delay;
+    const osc = c.createOscillator();
+    const gain = c.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t0);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+    gain.gain.setValueAtTime(vol, t0);
+    gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+    osc.connect(gain);
+    gain.connect(c.destination);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.01);
+  }
+
+  return {
+    get enabled() { return enabled; },
+    toggle() { enabled = !enabled; return enabled; },
+    click() { tone(660, 0.06, 'square', 0.06); },
+    hit(eff = 1) {
+      if (eff > 1) {
+        tone(220, 0.14, 'sawtooth', 0.12, 0, 90);
+        tone(440, 0.12, 'square', 0.08, 0.05, 180);
+      } else if (eff < 1) {
+        tone(160, 0.12, 'triangle', 0.08, 0, 110);
+      } else {
+        tone(260, 0.11, 'square', 0.09, 0, 120);
+      }
+    },
+    faint() {
+      tone(340, 0.14, 'sawtooth', 0.09, 0, 220);
+      tone(220, 0.16, 'sawtooth', 0.09, 0.13, 130);
+      tone(130, 0.28, 'sawtooth', 0.09, 0.27, 65);
+    },
+    ballThrow() {
+      tone(320, 0.18, 'triangle', 0.08, 0, 740);
+    },
+    ballWobble() {
+      tone(420, 0.07, 'square', 0.06, 0, 310);
+    },
+    ballCatch() {
+      tone(523.25, 0.1, 'square', 0.08, 0);
+      tone(659.25, 0.1, 'square', 0.08, 0.1);
+      tone(783.99, 0.1, 'square', 0.08, 0.2);
+      tone(1046.5, 0.26, 'square', 0.09, 0.3);
+    },
+    heal() {
+      tone(440, 0.1, 'triangle', 0.08, 0);
+      tone(554.37, 0.1, 'triangle', 0.08, 0.1);
+      tone(659.25, 0.18, 'triangle', 0.09, 0.2);
+    },
+    packTear() {
+      tone(280, 0.22, 'sawtooth', 0.1, 0, 880);
+      tone(740, 0.18, 'square', 0.07, 0.12, 1180);
+    },
+    cardReveal(tier) {
+      if (tier === 'common') {
+        tone(392, 0.09, 'triangle', 0.07);
+      } else if (tier === 'special') {
+        tone(523.25, 0.09, 'triangle', 0.08, 0);
+        tone(659.25, 0.16, 'triangle', 0.08, 0.09);
+      } else if (tier === 'epic') {
+        tone(523.25, 0.09, 'square', 0.08, 0);
+        tone(659.25, 0.09, 'square', 0.08, 0.08);
+        tone(783.99, 0.09, 'square', 0.08, 0.16);
+        tone(1046.5, 0.28, 'square', 0.09, 0.24);
+      } else {
+        [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
+          tone(f, 0.14 + (i === 4 ? 0.25 : 0), 'square', 0.09, i * 0.07);
+        });
+      }
+    },
+    doorStep() {
+      tone(190, 0.1, 'triangle', 0.07, 0);
+      tone(240, 0.14, 'triangle', 0.07, 0.11);
+    }
+  };
+})();
+
+/* ============================================================================
+   2. SPRITES REALES (POKÉAPI + ICONOS PIXEL ART PARA RELIQUIAS Y JEFES CUSTOM)
+   ============================================================================ */
+const POKEAPI_MON = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon';
+const POKEAPI_ITEM = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items';
+
+function getMonSpriteUrl(id, isBack = false, isShiny = false) {
+  if (id === 9999) return ''; // Anti-Arceus custom canvas sprite
+  const base = POKEAPI_MON;
+  if (isBack && isShiny) return `${base}/back/shiny/${id}.png`;
+  if (isBack) return `${base}/back/${id}.png`;
+  if (isShiny) return `${base}/shiny/${id}.png`;
+  return `${base}/${id}.png`;
+}
+
+function getItemSpriteUrl(slug) {
+  return `${POKEAPI_ITEM}/${slug}.png`;
+}
+
+// Dibuja sprite pixel-art exclusivo de Anti-Arceus (El Arquitecto Invertido) en canvas
+function drawAntiArceusSprite(ctx, cx, cy, scale = 1, auraType = 'Siniestro', time = 0) {
+  const auraColors = {
+    Siniestro: '#a855f7', Fuego: '#ef4444', Agua: '#38bdf8', Planta: '#4ade80',
+    Eléctrico: '#facc15', Hielo: '#7dd3fc', Lucha: '#fb923c', Veneno: '#c084fc',
+    Tierra: '#d97706', Volador: '#93c5fd', Psíquico: '#f472b6', Bicho: '#a3e635',
+    Roca: '#ca8a04', Fantasma: '#818cf8', Dragón: '#6366f1', Acero: '#cbd5e1',
+    Hada: '#f9a8d4', Normal: '#e2e8f0'
+  };
+  const glow = auraColors[auraType] || '#ff3366';
+
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(scale, scale);
+
+  // Aura abisal pulsante
+  const pulse = 1 + Math.sin(time * 5) * 0.08;
+  const grad = ctx.createRadialGradient(0, -10, 6, 0, -10, 58 * pulse);
+  grad.addColorStop(0, glow + 'aa');
+  grad.addColorStop(0.55, '#4c1d9555');
+  grad.addColorStop(1, 'transparent');
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.arc(0, -10, 58 * pulse, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Rueda dorsal fracturada (carmesí / energía del tipo mutado)
+  ctx.strokeStyle = glow;
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.ellipse(0, -14, 34, 22, -0.2, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Puntas de la rueda dorsal
+  [0, Math.PI * 0.5, Math.PI, Math.PI * 1.5].forEach((ang, idx) => {
+    const px = Math.cos(ang + Math.sin(time * 2) * 0.08) * 38;
+    const py = -14 + Math.sin(ang) * 25;
+    ctx.fillStyle = idx % 2 === 0 ? '#ff2a5f' : glow;
+    ctx.fillRect(px - 4, py - 4, 8, 8);
+  });
+
+  // Cuerpo abisal negro con grietas violeta
+  ctx.fillStyle = '#0e0b16';
+  ctx.strokeStyle = '#7e22ce';
+  ctx.lineWidth = 2;
+  // Torso y patas estilizadas
+  ctx.fillRect(-14, -18, 28, 22);
+  ctx.strokeRect(-14, -18, 28, 22);
+  ctx.fillRect(-12, 4, 6, 22);
+  ctx.fillRect(6, 4, 6, 22);
+  // Cuello y cabeza coronada
+  ctx.fillRect(-6, -38, 12, 22);
+  ctx.fillRect(-12, -46, 22, 12);
+  // Cresta invertida
+  ctx.fillStyle = '#ff2a5f';
+  ctx.fillRect(-16, -52, 10, 6);
+  ctx.fillRect(6, -50, 12, 4);
+  // Ojo carmesí brillante
+  ctx.fillStyle = '#fde047';
+  ctx.fillRect(-9, -42, 4, 3);
+
+  ctx.restore();
+}
+
+// Dibuja icono pixel-art para Reliquias exclusivas (32x32)
+function createRelicCanvas(relicId, size = 28) {
+  const c = document.createElement('canvas');
+  c.width = 32;
+  c.height = 32;
+  c.style.width = size + 'px';
+  c.style.height = size + 'px';
+  const ctx = c.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+
+  const palettes = {
+    fortune_prism: ['#38bdf8', '#f472b6', '#fde047'],
+    luxury_bag: ['#b45309', '#f59e0b', '#fef3c7'],
+    sharp_everstone: ['#64748b', '#cbd5e1', '#38bdf8'],
+    alchemist_flask: ['#10b981', '#6ee7b7', '#ffffff'],
+    vanguard_stone: ['#ef4444', '#fca5a5', '#fde047'],
+    specialist_banner: ['#8b5cf6', '#c4b5fd', '#f43f5e'],
+    broken_coffee: ['#78350f', '#d97706', '#ef4444'],
+    abyss_pact: ['#7e22ce', '#e879f9', '#ff2a5f'],
+    void_shard: ['#1e1b4b', '#818cf8', '#22d3ee']
+  };
+  const [c1, c2, c3] = palettes[relicId] || ['#a855f7', '#e879f9', '#fff'];
+
+  // Marco sutil
+  ctx.fillStyle = '#0f0c1d';
+  ctx.fillRect(6, 4, 20, 24);
+  ctx.fillStyle = c1;
+  ctx.fillRect(8, 6, 16, 20);
+  ctx.fillStyle = c2;
+  ctx.fillRect(10, 8, 12, 14);
+  ctx.fillStyle = c3;
+  ctx.fillRect(13, 10, 6, 6);
+  ctx.fillRect(14, 18, 4, 4);
+  return c;
+}
+
+/* ============================================================================
+   3. TABLA DE TIPOS, MOVIMIENTOS Y CATÁLOGO DE ESPECIES
+   ============================================================================ */
+const TYPE_COLORS = {
+  Normal: '#9ca3af', Fuego: '#f97316', Agua: '#3b82f6', Planta: '#22c55e',
+  Eléctrico: '#eab308', Hielo: '#38bdf8', Lucha: '#dc2626', Veneno: '#a855f7',
+  Tierra: '#ca8a04', Volador: '#818cf8', Psíquico: '#ec4899', Bicho: '#84cc16',
+  Roca: '#a16207', Fantasma: '#6366f1', Dragón: '#4f46e5', Siniestro: '#475569',
+  Acero: '#94a3b8', Hada: '#f472b6'
+};
+
+const TYPE_CHART = {
+  Normal: { Roca: 0.5, Fantasma: 0, Acero: 0.5 },
+  Fuego: { Fuego: 0.5, Agua: 0.5, Planta: 2, Hielo: 2, Bicho: 2, Roca: 0.5, Dragón: 0.5, Acero: 2 },
+  Agua: { Fuego: 2, Agua: 0.5, Planta: 0.5, Tierra: 2, Roca: 2, Dragón: 0.5 },
+  Planta: { Fuego: 0.5, Agua: 2, Planta: 0.5, Veneno: 0.5, Tierra: 2, Volador: 0.5, Bicho: 0.5, Roca: 2, Dragón: 0.5, Acero: 0.5 },
+  Eléctrico: { Agua: 2, Planta: 0.5, Eléctrico: 0.5, Tierra: 0, Volador: 2, Dragón: 0.5 },
+  Hielo: { Fuego: 0.5, Agua: 0.5, Planta: 2, Hielo: 0.5, Tierra: 2, Volador: 2, Dragón: 2, Acero: 0.5 },
+  Lucha: { Normal: 2, Hielo: 2, Veneno: 0.5, Volador: 0.5, Psíquico: 0.5, Bicho: 0.5, Roca: 2, Fantasma: 0, Siniestro: 2, Acero: 2, Hada: 0.5 },
+  Veneno: { Planta: 2, Veneno: 0.5, Tierra: 0.5, Roca: 0.5, Fantasma: 0.5, Acero: 0, Hada: 2 },
+  Tierra: { Fuego: 2, Planta: 0.5, Eléctrico: 2, Veneno: 2, Volador: 0, Bicho: 0.5, Roca: 2, Acero: 2 },
+  Volador: { Planta: 2, Eléctrico: 0.5, Lucha: 2, Bicho: 2, Roca: 0.5, Acero: 0.5 },
+  Psíquico: { Lucha: 2, Veneno: 2, Psíquico: 0.5, Siniestro: 0, Acero: 0.5 },
+  Bicho: { Fuego: 0.5, Planta: 2, Lucha: 0.5, Veneno: 0.5, Volador: 0.5, Psíquico: 2, Fantasma: 0.5, Siniestro: 2, Acero: 0.5, Hada: 0.5 },
+  Roca: { Fuego: 2, Hielo: 2, Lucha: 0.5, Tierra: 0.5, Volador: 2, Bicho: 2, Acero: 0.5 },
+  Fantasma: { Normal: 0, Psíquico: 2, Fantasma: 2, Siniestro: 0.5 },
+  Dragón: { Dragón: 2, Acero: 0.5, Hada: 0 },
+  Siniestro: { Lucha: 0.5, Psíquico: 2, Fantasma: 2, Siniestro: 0.5, Hada: 0.5 },
+  Acero: { Fuego: 0.5, Agua: 0.5, Eléctrico: 0.5, Hielo: 2, Roca: 2, Acero: 0.5, Hada: 2 },
+  Hada: { Fuego: 0.5, Lucha: 2, Veneno: 0.5, Dragón: 2, Siniestro: 2, Acero: 0.5 }
+};
+
+function getTypeEffectiveness(moveType, defTypes, invertTable = false) {
+  let mult = 1;
+  defTypes.forEach(dt => {
+    const m = (TYPE_CHART[moveType] && TYPE_CHART[moveType][dt] !== undefined) ? TYPE_CHART[moveType][dt] : 1;
+    mult *= m;
+  });
+  if (invertTable) {
+    if (mult === 0 || mult < 1) mult = 2;
+    else if (mult > 1) mult = 0.5;
+  }
+  return mult;
+}
+
+const MOVES_DB = {
+  placaje: { name: 'Placaje', type: 'Normal', cat: 'phys', power: 45, acc: 100, pp: 35, anim: 'dash' },
+  ataque_rapido: { name: 'Ataque Rápido', type: 'Normal', cat: 'phys', power: 45, acc: 100, pp: 30, prio: 1, anim: 'dash' },
+  cuchillada: { name: 'Cuchillada', type: 'Normal', cat: 'phys', power: 70, acc: 100, pp: 20, crit: 1, anim: 'slash' },
+  hiperrayo: { name: 'Hiperrayo', type: 'Normal', cat: 'spec', power: 115, acc: 95, pp: 5, anim: 'beam' },
+  danza_espada: { name: 'Danza Espada', type: 'Normal', cat: 'status', power: 0, acc: 100, pp: 20, buff: { atk: 2 }, anim: 'buff' },
+  ascuas: { name: 'Ascuas', type: 'Fuego', cat: 'spec', power: 45, acc: 100, pp: 25, anim: 'fire' },
+  lanzallamas: { name: 'Lanzallamas', type: 'Fuego', cat: 'spec', power: 90, acc: 100, pp: 15, anim: 'fire' },
+  envite_igneo: { name: 'Envite Ígneo', type: 'Fuego', cat: 'phys', power: 110, acc: 100, pp: 10, anim: 'fire' },
+  pistola_agua: { name: 'Pistola Agua', type: 'Agua', cat: 'spec', power: 45, acc: 100, pp: 25, anim: 'water' },
+  surf: { name: 'Surf', type: 'Agua', cat: 'spec', power: 90, acc: 100, pp: 15, anim: 'water' },
+  hidrobomba: { name: 'Hidrobomba', type: 'Agua', cat: 'spec', power: 110, acc: 85, pp: 5, anim: 'water' },
+  latigo_cepa: { name: 'Látigo Cepa', type: 'Planta', cat: 'phys', power: 45, acc: 100, pp: 25, anim: 'leaf' },
+  hoja_aguda: { name: 'Hoja Aguda', type: 'Planta', cat: 'phys', power: 85, acc: 100, pp: 15, anim: 'leaf' },
+  gigadrenado: { name: 'Gigadrenado', type: 'Planta', cat: 'spec', power: 75, acc: 100, pp: 10, drain: 0.5, anim: 'leaf' },
+  impactrueno: { name: 'Impactrueno', type: 'Eléctrico', cat: 'spec', power: 45, acc: 100, pp: 30, anim: 'thunder' },
+  rayo: { name: 'Rayo', type: 'Eléctrico', cat: 'spec', power: 90, acc: 100, pp: 15, anim: 'thunder' },
+  voltio_cruel: { name: 'Voltio Cruel', type: 'Eléctrico', cat: 'phys', power: 95, acc: 100, pp: 15, anim: 'thunder' },
+  viento_hielo: { name: 'Viento Hielo', type: 'Hielo', cat: 'spec', power: 55, acc: 95, pp: 15, anim: 'ice' },
+  rayo_hielo: { name: 'Rayo Hielo', type: 'Hielo', cat: 'spec', power: 90, acc: 100, pp: 10, anim: 'ice' },
+  ventisca: { name: 'Ventisca', type: 'Hielo', cat: 'spec', power: 110, acc: 80, pp: 5, anim: 'ice' },
+  ultrapuno: { name: 'Ultrapuño', type: 'Lucha', cat: 'phys', power: 45, acc: 100, pp: 30, prio: 1, anim: 'punch' },
+  a_bocajarro: { name: 'A Bocajarro', type: 'Lucha', cat: 'phys', power: 115, acc: 100, pp: 5, anim: 'punch' },
+  esfera_aural: { name: 'Esfera Aural', type: 'Lucha', cat: 'spec', power: 85, acc: 100, pp: 15, anim: 'beam' },
+  bomba_lodo: { name: 'Bomba Lodo', type: 'Veneno', cat: 'spec', power: 90, acc: 100, pp: 10, anim: 'void' },
+  terremoto: { name: 'Terremoto', type: 'Tierra', cat: 'phys', power: 100, acc: 100, pp: 10, anim: 'rock' },
+  tierra_viva: { name: 'Tierra Viva', type: 'Tierra', cat: 'spec', power: 90, acc: 100, pp: 10, anim: 'rock' },
+  golpe_aereo: { name: 'Golpe Aéreo', type: 'Volador', cat: 'phys', power: 65, acc: 100, pp: 20, anim: 'slash' },
+  pajaro_osado: { name: 'Pájaro Osado', type: 'Volador', cat: 'phys', power: 110, acc: 100, pp: 10, anim: 'slash' },
+  ala_mortifera: { name: 'Ala Mortífera', type: 'Volador', cat: 'spec', power: 90, acc: 100, pp: 10, drain: 0.75, anim: 'void' },
+  psicorrayo: { name: 'Psicorrayo', type: 'Psíquico', cat: 'spec', power: 65, acc: 100, pp: 20, anim: 'psychic' },
+  psiquico: { name: 'Psíquico', type: 'Psíquico', cat: 'spec', power: 90, acc: 100, pp: 10, anim: 'psychic' },
+  geiser_fotonico: { name: 'Géiser Fotónico', type: 'Psíquico', cat: 'spec', power: 105, acc: 100, pp: 5, anim: 'beam' },
+  tijera_x: { name: 'Tijera X', type: 'Bicho', cat: 'phys', power: 80, acc: 100, pp: 15, anim: 'slash' },
+  avalancha: { name: 'Avalancha', type: 'Roca', cat: 'phys', power: 75, acc: 95, pp: 10, anim: 'rock' },
+  roca_afilada: { name: 'Roca Afilada', type: 'Roca', cat: 'phys', power: 100, acc: 85, pp: 5, anim: 'rock' },
+  sombra_vil: { name: 'Sombra Vil', type: 'Fantasma', cat: 'phys', power: 45, acc: 100, pp: 30, prio: 1, anim: 'void' },
+  bola_sombra: { name: 'Bola Sombra', type: 'Fantasma', cat: 'spec', power: 85, acc: 100, pp: 15, anim: 'void' },
+  garra_umbria: { name: 'Garra Umbría', type: 'Fantasma', cat: 'phys', power: 75, acc: 100, pp: 15, anim: 'slash' },
+  garra_dragon: { name: 'Garra Dragón', type: 'Dragón', cat: 'phys', power: 80, acc: 100, pp: 15, anim: 'slash' },
+  cometa_draco: { name: 'Cometa Draco', type: 'Dragón', cat: 'spec', power: 115, acc: 90, pp: 5, anim: 'beam' },
+  triturar: { name: 'Triturar', type: 'Siniestro', cat: 'phys', power: 80, acc: 100, pp: 15, anim: 'slash' },
+  pulso_umbrio: { name: 'Pulso Umbrío', type: 'Siniestro', cat: 'spec', power: 85, acc: 100, pp: 15, anim: 'void' },
+  cabeza_hierro: { name: 'Cabeza de Hierro', type: 'Acero', cat: 'phys', power: 80, acc: 100, pp: 15, anim: 'rock' },
+  foco_resplandor: { name: 'Foco Resplandor', type: 'Acero', cat: 'spec', power: 85, acc: 100, pp: 10, anim: 'beam' },
+  brillo_magico: { name: 'Brillo Mágico', type: 'Hada', cat: 'spec', power: 80, acc: 100, pp: 10, anim: 'psychic' },
+  fuerza_lunar: { name: 'Fuerza Lunar', type: 'Hada', cat: 'spec', power: 95, acc: 100, pp: 10, anim: 'psychic' },
+  juicio_abisal: { name: 'Juicio Abisal', type: 'Siniestro', cat: 'spec', power: 105, acc: 100, pp: 10, anim: 'beam' }
+};
+
+// Catálogo base: al principio SOLO los iniciales (starter: true) están desbloqueados!
+const SPECIES_DB = [
+  // Iniciales Clásicos (Coste 3 pts - Desbloqueados desde el inicio)
+  { id: 1, name: 'Bulbasaur', types: ['Planta', 'Veneno'], cost: 3, starter: true, evoId: 3, evoLvl: 18, base: { hp: 62, atk: 65, def: 65, spa: 82, spd: 82, spe: 60 }, moves: ['latigo_cepa', 'placaje', 'bomba_lodo', 'gigadrenado'], eggMove: 'tierra_viva', passive: 'Espesura +25%' },
+  { id: 4, name: 'Charmander', types: ['Fuego'], cost: 3, starter: true, evoId: 6, evoLvl: 18, base: { hp: 58, atk: 72, def: 60, spa: 84, spd: 68, spe: 82 }, moves: ['ascuas', 'cuchillada', 'lanzallamas', 'garra_dragon'], eggMove: 'rayo', passive: 'Poder Solar' },
+  { id: 7, name: 'Squirtle', types: ['Agua'], cost: 3, starter: true, evoId: 9, evoLvl: 18, base: { hp: 64, atk: 65, def: 82, spa: 72, spd: 80, spe: 62 }, moves: ['pistola_agua', 'placaje', 'surf', 'rayo_hielo'], eggMove: 'esfera_aural', passive: 'Coraza Agua' },
+  { id: 152, name: 'Chikorita', types: ['Planta'], cost: 3, starter: true, evoId: 154, evoLvl: 18, base: { hp: 68, atk: 65, def: 82, spa: 68, spd: 82, spe: 60 }, moves: ['latigo_cepa', 'placaje', 'gigadrenado', 'brillo_magico'], eggMove: 'fuerza_lunar', passive: 'Velo Flor' },
+  { id: 155, name: 'Cyndaquil', types: ['Fuego'], cost: 3, starter: true, evoId: 157, evoLvl: 18, base: { hp: 58, atk: 70, def: 60, spa: 88, spd: 68, spe: 84 }, moves: ['ascuas', 'ataque_rapido', 'lanzallamas', 'bola_sombra'], eggMove: 'tierra_viva', passive: 'Absorbe Fuego' },
+  { id: 158, name: 'Totodile', types: ['Agua'], cost: 3, starter: true, evoId: 160, evoLvl: 18, base: { hp: 68, atk: 88, def: 78, spa: 60, spd: 65, spe: 66 }, moves: ['pistola_agua', 'triturar', 'surf', 'rayo_hielo'], eggMove: 'danza_espada', passive: 'Potencia Bruta' },
+  { id: 252, name: 'Treecko', types: ['Planta'], cost: 3, starter: true, evoId: 254, evoLvl: 18, base: { hp: 58, atk: 68, def: 58, spa: 88, spd: 72, spe: 92 }, moves: ['latigo_cepa', 'ataque_rapido', 'hoja_aguda', 'garra_dragon'], eggMove: 'esfera_aural', passive: 'Liviano' },
+  { id: 255, name: 'Torchic', types: ['Fuego'], cost: 3, starter: true, evoId: 257, evoLvl: 18, base: { hp: 60, atk: 86, def: 60, spa: 84, spd: 62, spe: 72 }, moves: ['ascuas', 'ultrapuno', 'envite_igneo', 'a_bocajarro'], eggMove: 'pajaro_osado', passive: 'Impulso' },
+  { id: 258, name: 'Mudkip', types: ['Agua'], cost: 3, starter: true, evoId: 260, evoLvl: 18, base: { hp: 72, atk: 88, def: 76, spa: 66, spd: 74, spe: 56 }, moves: ['pistola_agua', 'placaje', 'surf', 'terremoto'], eggMove: 'avalancha', passive: 'Humedad' },
+  { id: 387, name: 'Turtwig', types: ['Planta'], cost: 3, starter: true, evoId: 389, evoLvl: 18, base: { hp: 76, atk: 86, def: 84, spa: 62, spd: 72, spe: 48 }, moves: ['latigo_cepa', 'placaje', 'hoja_aguda', 'terremoto'], eggMove: 'roca_afilada', passive: 'Caparazón' },
+  { id: 390, name: 'Chimchar', types: ['Fuego'], cost: 3, starter: true, evoId: 392, evoLvl: 18, base: { hp: 60, atk: 84, def: 58, spa: 84, spd: 58, spe: 86 }, moves: ['ascuas', 'ultrapuno', 'lanzallamas', 'a_bocajarro'], eggMove: 'voltio_cruel', passive: 'Puño Férreo' },
+  { id: 393, name: 'Piplup', types: ['Agua'], cost: 3, starter: true, evoId: 395, evoLvl: 18, base: { hp: 68, atk: 68, def: 74, spa: 86, spd: 82, spe: 54 }, moves: ['pistola_agua', 'golpe_aereo', 'surf', 'foco_resplandor'], eggMove: 'rayo_hielo', passive: 'Tenacidad' },
+  { id: 495, name: 'Snivy', types: ['Planta'], cost: 3, starter: true, evoId: 497, evoLvl: 18, base: { hp: 62, atk: 62, def: 78, spa: 74, spd: 78, spe: 86 }, moves: ['latigo_cepa', 'placaje', 'gigadrenado', 'pulso_umbrio'], eggMove: 'cometa_draco', passive: 'Respondón' },
+  { id: 498, name: 'Tepig', types: ['Fuego'], cost: 3, starter: true, evoId: 500, evoLvl: 18, base: { hp: 82, atk: 88, def: 64, spa: 68, spd: 64, spe: 55 }, moves: ['ascuas', 'ultrapuno', 'envite_igneo', 'a_bocajarro'], eggMove: 'voltio_cruel', passive: 'Audaz' },
+  { id: 501, name: 'Oshawott', types: ['Agua'], cost: 3, starter: true, evoId: 503, evoLvl: 18, base: { hp: 68, atk: 84, def: 68, spa: 80, spd: 64, spe: 66 }, moves: ['pistola_agua', 'cuchillada', 'surf', 'tijera_x'], eggMove: 'espada_santa', passive: 'Cortante' },
+  { id: 656, name: 'Froakie', types: ['Agua'], cost: 3, starter: true, evoId: 658, evoLvl: 18, base: { hp: 58, atk: 76, def: 56, spa: 86, spd: 60, spe: 96 }, moves: ['pistola_agua', 'ataque_rapido', 'surf', 'pulso_umbrio'], eggMove: 'rayo_hielo', passive: 'Mutatipo' },
+  { id: 722, name: 'Rowlet', types: ['Planta', 'Volador'], cost: 3, starter: true, evoId: 724, evoLvl: 18, base: { hp: 72, atk: 78, def: 68, spa: 76, spd: 74, spe: 62 }, moves: ['latigo_cepa', 'golpe_aereo', 'hoja_aguda', 'garra_umbria'], eggMove: 'pajaro_osado', passive: 'Remoto' },
+  { id: 725, name: 'Litten', types: ['Fuego'], cost: 3, starter: true, evoId: 727, evoLvl: 18, base: { hp: 68, atk: 86, def: 64, spa: 72, spd: 64, spe: 76 }, moves: ['ascuas', 'triturar', 'envite_igneo', 'a_bocajarro'], eggMove: 'terremoto', passive: 'Intimidación' },
+  { id: 728, name: 'Popplio', types: ['Agua'], cost: 3, starter: true, evoId: 730, evoLvl: 18, base: { hp: 68, atk: 64, def: 68, spa: 90, spd: 84, spe: 56 }, moves: ['pistola_agua', 'brillo_magico', 'surf', 'fuerza_lunar'], eggMove: 'psiquico', passive: 'Voz Fluida' },
+  { id: 813, name: 'Scorbunny', types: ['Fuego'], cost: 3, starter: true, evoId: 815, evoLvl: 18, base: { hp: 64, atk: 88, def: 60, spa: 64, spd: 60, spe: 94 }, moves: ['ascuas', 'ataque_rapido', 'envite_igneo', 'a_bocajarro'], eggMove: 'cabeza_hierro', passive: 'Líbero' },
+  { id: 909, name: 'Fuecoco', types: ['Fuego'], cost: 3, starter: true, evoId: 911, evoLvl: 18, base: { hp: 82, atk: 65, def: 78, spa: 88, spd: 72, spe: 52 }, moves: ['ascuas', 'sombra_vil', 'lanzallamas', 'bola_sombra'], eggMove: 'tierra_viva', passive: 'Ignorante' },
+
+  // Especies desbloqueables por captura o Sobres TCG (Bloqueadas al empezar!)
+  { id: 10, name: 'Caterpie', types: ['Bicho'], cost: 1, starter: false, evoId: 12, evoLvl: 10, base: { hp: 52, atk: 45, def: 50, spa: 68, spd: 62, spe: 65 }, moves: ['placaje', 'psicorrayo', 'tijera_x', 'brillo_magico'], eggMove: 'vendaval', passive: 'Ojo Compuesto' },
+  { id: 263, name: 'Zigzagoon', types: ['Normal'], cost: 1, starter: false, evoId: 264, evoLvl: 14, base: { hp: 55, atk: 62, def: 55, spa: 48, spd: 55, spe: 82 }, moves: ['placaje', 'ataque_rapido', 'cuchillada', 'triturar'], eggMove: 'velocidad_extrema', passive: 'Recogida' },
+  { id: 821, name: 'Rookidee', types: ['Volador'], cost: 2, starter: false, evoId: 823, evoLvl: 18, base: { hp: 62, atk: 68, def: 72, spa: 48, spd: 64, spe: 72 }, moves: ['golpe_aereo', 'ataque_rapido', 'pajaro_osado', 'cabeza_hierro'], eggMove: 'danza_espada', passive: 'Coraza Reflejo' },
+  { id: 280, name: 'Ralts', types: ['Psíquico', 'Hada'], cost: 2, starter: false, evoId: 282, evoLvl: 18, base: { hp: 54, atk: 50, def: 52, spa: 88, spd: 82, spe: 72 }, moves: ['psicorrayo', 'brillo_magico', 'psiquico', 'fuerza_lunar'], eggMove: 'bola_sombra', passive: 'Rastro' },
+  { id: 92, name: 'Gastly', types: ['Fantasma', 'Veneno'], cost: 2, starter: false, evoId: 94, evoLvl: 18, base: { hp: 52, atk: 50, def: 50, spa: 98, spd: 62, spe: 92 }, moves: ['sombra_vil', 'bola_sombra', 'bomba_lodo', 'pulso_umbrio'], eggMove: 'rayo', passive: 'Levitación' },
+  { id: 25, name: 'Pikachu', types: ['Eléctrico'], cost: 2, starter: false, evoId: 26, evoLvl: 18, base: { hp: 56, atk: 74, def: 54, spa: 78, spd: 62, spe: 95 }, moves: ['impactrueno', 'ataque_rapido', 'rayo', 'voltio_cruel'], eggMove: 'surf', passive: 'Pararrayos' },
+  { id: 220, name: 'Swinub', types: ['Hielo', 'Tierra'], cost: 2, starter: false, evoId: 473, evoLvl: 20, base: { hp: 72, atk: 88, def: 64, spa: 55, spd: 58, spe: 68 }, moves: ['viento_hielo', 'terremoto', 'rayo_hielo', 'avalancha'], eggMove: 'roca_afilada', passive: 'Sebo' },
+  { id: 133, name: 'Eevee', types: ['Normal'], cost: 2, starter: false, evoId: 197, evoLvl: 18, base: { hp: 66, atk: 68, def: 68, spa: 68, spd: 76, spe: 70 }, moves: ['ataque_rapido', 'cuchillada', 'pulso_umbrio', 'fuerza_lunar'], eggMove: 'bola_sombra', passive: 'Adaptable' },
+  { id: 129, name: 'Magikarp', types: ['Agua'], cost: 2, starter: false, evoId: 130, evoLvl: 16, base: { hp: 45, atk: 42, def: 55, spa: 35, spd: 40, spe: 75 }, moves: ['placaje', 'surf', 'terremoto', 'pajaro_osado'], eggMove: 'danza_espada', passive: 'Autoestima' },
+  { id: 218, name: 'Slugma', types: ['Fuego'], cost: 2, starter: false, evoId: 219, evoLvl: 18, base: { hp: 58, atk: 55, def: 78, spa: 82, spd: 72, spe: 38 }, moves: ['ascuas', 'lanzallamas', 'avalancha', 'tierra_viva'], eggMove: 'rayo', passive: 'Cuerpo Llama' },
+  { id: 935, name: 'Charcadet', types: ['Fuego'], cost: 3, starter: false, evoId: 937, evoLvl: 20, base: { hp: 62, atk: 84, def: 64, spa: 84, spd: 64, spe: 74 }, moves: ['ascuas', 'sombra_vil', 'envite_igneo', 'garra_umbria'], eggMove: 'danza_espada', passive: 'Absorbe Fuego' },
+  { id: 447, name: 'Riolu', types: ['Lucha'], cost: 3, starter: false, evoId: 448, evoLvl: 18, base: { hp: 58, atk: 88, def: 62, spa: 88, spd: 62, spe: 84 }, moves: ['ultrapuno', 'ataque_rapido', 'esfera_aural', 'cabeza_hierro'], eggMove: 'a_bocajarro', passive: 'Justiciero' },
+  { id: 570, name: 'Zorua', types: ['Siniestro'], cost: 3, starter: false, evoId: 571, evoLvl: 18, base: { hp: 56, atk: 82, def: 54, spa: 92, spd: 56, spe: 88 }, moves: ['sombra_vil', 'pulso_umbrio', 'bola_sombra', 'lanzallamas'], eggMove: 'psiquico', passive: 'Ilusión' },
+  { id: 304, name: 'Aron', types: ['Acero', 'Roca'], cost: 3, starter: false, evoId: 306, evoLvl: 20, base: { hp: 66, atk: 86, def: 112, spa: 48, spd: 56, spe: 45 }, moves: ['cabeza_hierro', 'avalancha', 'terremoto', 'roca_afilada'], eggMove: 'danza_espada', passive: 'Cabeza Roca' },
+
+  // Semi-legendarios & Élite (Coste 4-6 pts)
+  { id: 443, name: 'Gible', types: ['Dragón', 'Tierra'], cost: 4, starter: false, evoId: 445, evoLvl: 22, base: { hp: 78, atk: 96, def: 74, spa: 64, spd: 68, spe: 84 }, moves: ['garra_dragon', 'terremoto', 'roca_afilada', 'envite_igneo'], eggMove: 'danza_espada', passive: 'Piel Tosca' },
+  { id: 374, name: 'Beldum', types: ['Acero', 'Psíquico'], cost: 4, starter: false, evoId: 376, evoLvl: 22, base: { hp: 68, atk: 98, def: 96, spa: 72, spd: 76, spe: 66 }, moves: ['cabeza_hierro', 'psiquico', 'terremoto', 'ultrapuno'], eggMove: 'avalancha', passive: 'Garra Dura' },
+  { id: 885, name: 'Dreepy', types: ['Dragón', 'Fantasma'], cost: 4, starter: false, evoId: 887, evoLvl: 22, base: { hp: 66, atk: 92, def: 64, spa: 86, spd: 64, spe: 108 }, moves: ['garra_dragon', 'bola_sombra', 'lanzallamas', 'rayo'], eggMove: 'sombra_vil', passive: 'Allanamiento' },
+  { id: 246, name: 'Larvitar', types: ['Roca', 'Tierra'], cost: 4, starter: false, evoId: 248, evoLvl: 22, base: { hp: 78, atk: 98, def: 86, spa: 72, spd: 82, spe: 58 }, moves: ['avalancha', 'triturar', 'terremoto', 'roca_afilada'], eggMove: 'danza_espada', passive: 'Chorro Arena' },
+  { id: 987, name: 'Flutter Mane', types: ['Fantasma', 'Hada'], cost: 6, starter: false, base: { hp: 64, atk: 60, def: 64, spa: 128, spd: 125, spe: 128 }, moves: ['bola_sombra', 'fuerza_lunar', 'rayo', 'psiquico'], eggMove: 'lanzallamas', passive: 'Paleosíntesis' },
+  { id: 1006, name: 'Iron Valiant', types: ['Hada', 'Lucha'], cost: 6, starter: false, base: { hp: 78, atk: 124, def: 88, spa: 116, spd: 66, spe: 114 }, moves: ['fuerza_lunar', 'a_bocajarro', 'psiquico', 'rayo'], eggMove: 'danza_espada', passive: 'Carga Cuark' },
+  { id: 145, name: 'Zapdos', types: ['Eléctrico', 'Volador'], cost: 6, starter: false, base: { hp: 90, atk: 88, def: 85, spa: 122, spd: 90, spe: 100 }, moves: ['rayo', 'pajaro_osado', 'foco_resplandor', 'esfera_aural'], eggMove: 'rayo_hielo', passive: 'Electricidad Estática' },
+  { id: 245, name: 'Suicune', types: ['Agua'], cost: 6, starter: false, base: { hp: 100, atk: 75, def: 112, spa: 95, spd: 112, spe: 86 }, moves: ['surf', 'rayo_hielo', 'esfera_aural', 'bola_sombra'], eggMove: 'hidrobomba', passive: 'Foco Interno' },
+
+  // Deidades & Legendarios de Portada (Coste 7-9 pts - Solo Sobres Élite/Maestro o Nivel 4)
+  { id: 487, name: 'Giratina', types: ['Fantasma', 'Dragón'], cost: 8, starter: false, base: { hp: 135, atk: 112, def: 105, spa: 112, spd: 105, spe: 92 }, moves: ['garra_umbria', 'garra_dragon', 'esfera_aural', 'bola_sombra'], eggMove: 'terremoto', passive: 'Levitación Abisal' },
+  { id: 491, name: 'Darkrai', types: ['Siniestro'], cost: 7, starter: false, base: { hp: 75, atk: 90, def: 90, spa: 132, spd: 90, spe: 124 }, moves: ['pulso_umbrio', 'bola_sombra', 'rayo_hielo', 'psiquico'], eggMove: 'esfera_aural', passive: 'Mal Sueño' },
+  { id: 717, name: 'Yveltal', types: ['Siniestro', 'Volador'], cost: 8, starter: false, base: { hp: 122, atk: 124, def: 94, spa: 126, spd: 96, spe: 98 }, moves: ['ala_mortifera', 'pulso_umbrio', 'esfera_aural', 'lanzallamas'], eggMove: 'pajaro_osado', passive: 'Aura Oscura' },
+  { id: 800, name: 'Necrozma', types: ['Psíquico'], cost: 8, starter: false, base: { hp: 98, atk: 114, def: 102, spa: 128, spd: 94, spe: 88 }, moves: ['geiser_fotonico', 'foco_resplandor', 'bola_sombra', 'tierra_viva'], eggMove: 'cometa_draco', passive: 'Armadura Prisma' },
+  { id: 384, name: 'Rayquaza', types: ['Dragón', 'Volador'], cost: 9, starter: false, base: { hp: 105, atk: 138, def: 90, spa: 138, spd: 90, spe: 102 }, moves: ['cometa_draco', 'pajaro_osado', 'terremoto', 'envite_igneo'], eggMove: 'danza_espada', passive: 'Bucle Aire' },
+  { id: 150, name: 'Mewtwo', types: ['Psíquico'], cost: 9, starter: false, base: { hp: 106, atk: 110, def: 90, spa: 146, spd: 90, spe: 128 }, moves: ['psiquico', 'esfera_aural', 'rayo_hielo', 'bola_sombra'], eggMove: 'lanzallamas', passive: 'Neurofuerza' }
+];
+
+// Formas evolucionadas para combate / evolución automática
+const EVOLVED_FORMS = {
+  3: { name: 'Venusaur', types: ['Planta', 'Veneno'], base: { hp: 85, atk: 88, def: 90, spa: 108, spd: 106, spe: 82 } },
+  6: { name: 'Charizard', types: ['Fuego', 'Volador'], base: { hp: 82, atk: 90, def: 82, spa: 114, spd: 88, spe: 104 } },
+  9: { name: 'Blastoise', types: ['Agua'], base: { hp: 86, atk: 88, def: 105, spa: 95, spd: 108, spe: 80 } },
+  154: { name: 'Meganium', types: ['Planta'], base: { hp: 90, atk: 86, def: 104, spa: 88, spd: 104, spe: 82 } },
+  157: { name: 'Typhlosion', types: ['Fuego'], base: { hp: 82, atk: 88, def: 80, spa: 114, spd: 88, spe: 104 } },
+  160: { name: 'Feraligatr', types: ['Agua'], base: { hp: 90, atk: 110, def: 102, spa: 82, spd: 86, spe: 82 } },
+  254: { name: 'Sceptile', types: ['Planta'], base: { hp: 78, atk: 90, def: 72, spa: 112, spd: 88, spe: 120 } },
+  257: { name: 'Blaziken', types: ['Fuego', 'Lucha'], base: { hp: 84, atk: 120, def: 74, spa: 112, spd: 74, spe: 88 } },
+  260: { name: 'Swampert', types: ['Agua', 'Tierra'], base: { hp: 102, atk: 112, def: 94, spa: 88, spd: 94, spe: 66 } },
+  389: { name: 'Torterra', types: ['Planta', 'Tierra'], base: { hp: 98, atk: 112, def: 106, spa: 78, spd: 88, spe: 60 } },
+  392: { name: 'Infernape', types: ['Fuego', 'Lucha'], base: { hp: 80, atk: 108, def: 75, spa: 108, spd: 75, spe: 110 } },
+  395: { name: 'Empoleon', types: ['Agua', 'Acero'], base: { hp: 88, atk: 88, def: 92, spa: 114, spd: 104, spe: 66 } },
+  497: { name: 'Serperior', types: ['Planta'], base: { hp: 80, atk: 78, def: 98, spa: 86, spd: 98, spe: 114 } },
+  500: { name: 'Emboar', types: ['Fuego', 'Lucha'], base: { hp: 110, atk: 122, def: 70, spa: 100, spd: 70, spe: 68 } },
+  503: { name: 'Samurott', types: ['Agua'], base: { hp: 96, atk: 104, def: 88, spa: 108, spd: 74, spe: 74 } },
+  658: { name: 'Greninja', types: ['Agua', 'Siniestro'], base: { hp: 76, atk: 98, def: 70, spa: 106, spd: 74, spe: 124 } },
+  724: { name: 'Decidueye', types: ['Planta', 'Fantasma'], base: { hp: 82, atk: 108, def: 78, spa: 102, spd: 102, spe: 74 } },
+  727: { name: 'Incineroar', types: ['Fuego', 'Siniestro'], base: { hp: 98, atk: 116, def: 92, spa: 82, spd: 92, spe: 64 } },
+  730: { name: 'Primarina', types: ['Agua', 'Hada'], base: { hp: 84, atk: 76, def: 78, spa: 126, spd: 116, spe: 64 } },
+  815: { name: 'Cinderace', types: ['Fuego'], base: { hp: 84, atk: 116, def: 78, spa: 68, spd: 78, spe: 119 } },
+  911: { name: 'Skeledirge', types: ['Fuego', 'Fantasma'], base: { hp: 106, atk: 78, def: 102, spa: 112, spd: 80, spe: 68 } },
+  12: { name: 'Butterfree', types: ['Bicho', 'Volador'], base: { hp: 72, atk: 52, def: 62, spa: 96, spd: 86, spe: 78 } },
+  264: { name: 'Linoone', types: ['Normal'], base: { hp: 82, atk: 80, def: 68, spa: 55, spd: 68, spe: 104 } },
+  823: { name: 'Corviknight', types: ['Volador', 'Acero'], base: { hp: 100, atk: 90, def: 108, spa: 56, spd: 88, spe: 70 } },
+  282: { name: 'Gardevoir', types: ['Psíquico', 'Hada'], base: { hp: 74, atk: 68, def: 70, spa: 126, spd: 116, spe: 86 } },
+  94: { name: 'Gengar', types: ['Fantasma', 'Veneno'], base: { hp: 68, atk: 68, def: 64, spa: 132, spd: 80, spe: 114 } },
+  26: { name: 'Raichu', types: ['Eléctrico'], base: { hp: 68, atk: 92, def: 60, spa: 94, spd: 82, spe: 112 } },
+  473: { name: 'Mamoswine', types: ['Hielo', 'Tierra'], base: { hp: 110, atk: 128, def: 84, spa: 72, spd: 66, spe: 82 } },
+  197: { name: 'Umbreon', types: ['Siniestro'], base: { hp: 98, atk: 68, def: 112, spa: 66, spd: 130, spe: 68 } },
+  130: { name: 'Gyarados', types: ['Agua', 'Volador'], base: { hp: 98, atk: 126, def: 82, spa: 66, spd: 102, spe: 84 } },
+  219: { name: 'Magcargo', types: ['Fuego', 'Roca'], base: { hp: 72, atk: 60, def: 124, spa: 96, spd: 88, spe: 38 } },
+  937: { name: 'Ceruledge', types: ['Fuego', 'Fantasma'], base: { hp: 80, atk: 126, def: 82, spa: 66, spd: 100, spe: 88 } },
+  448: { name: 'Lucario', types: ['Lucha', 'Acero'], base: { hp: 76, atk: 114, def: 74, spa: 118, spd: 74, spe: 94 } },
+  571: { name: 'Zoroark', types: ['Siniestro'], base: { hp: 68, atk: 106, def: 64, spa: 122, spd: 64, spe: 108 } },
+  306: { name: 'Aggron', types: ['Acero', 'Roca'], base: { hp: 78, atk: 112, def: 165, spa: 62, spd: 66, spe: 54 } },
+  445: { name: 'Garchomp', types: ['Dragón', 'Tierra'], base: { hp: 110, atk: 132, def: 96, spa: 82, spd: 86, spe: 104 } },
+  376: { name: 'Metagross', types: ['Acero', 'Psíquico'], base: { hp: 86, atk: 135, def: 130, spa: 96, spd: 92, spe: 74 } },
+  887: { name: 'Dragapult', types: ['Dragón', 'Fantasma'], base: { hp: 92, atk: 122, def: 78, spa: 104, spd: 78, spe: 142 } },
+  248: { name: 'Tyranitar', types: ['Roca', 'Siniestro'], base: { hp: 104, atk: 136, def: 112, spa: 96, spd: 102, spe: 64 } }
+};
+
+/* ============================================================================
+   4. CATÁLOGO DE 32 BIOMAS CON ARQUETIPOS VISUALES RICOS
+   ============================================================================ */
+const BIOMES_DB = [
+  // Nivel 1-4 (28 biomas abiertos desde sala 1)
+  { id: 'bosque', name: 'Bosque', theme: 'forest', types: ['Planta', 'Bicho', 'Volador'], minFloor: 1 },
+  { id: 'pradera', name: 'Pradera', theme: 'forest', types: ['Normal', 'Planta', 'Eléctrico'], minFloor: 1 },
+  { id: 'hierba_alta', name: 'Hierba Alta', theme: 'forest', types: ['Bicho', 'Planta', 'Normal'], minFloor: 1 },
+  { id: 'prado_florido', name: 'Prado Florido', theme: 'fairy', types: ['Hada', 'Planta', 'Bicho'], minFloor: 1 },
+  { id: 'pueblo', name: 'Pueblo', theme: 'urban', types: ['Normal', 'Eléctrico', 'Psíquico'], minFloor: 1 },
+  { id: 'playa', name: 'Playa', theme: 'water', types: ['Agua', 'Tierra', 'Volador'], minFloor: 1 },
+  { id: 'lago', name: 'Lago', theme: 'water', types: ['Agua', 'Planta', 'Bicho'], minFloor: 1 },
+  { id: 'rio', name: 'Río', theme: 'water', types: ['Agua', 'Tierra', 'Lucha'], minFloor: 1 },
+  { id: 'cueva', name: 'Cueva', theme: 'cave', types: ['Roca', 'Tierra', 'Siniestro'], minFloor: 1 },
+  { id: 'montana', name: 'Montaña', theme: 'cave', types: ['Roca', 'Volador', 'Lucha'], minFloor: 1 },
+  { id: 'desierto', name: 'Desierto', theme: 'desert', types: ['Tierra', 'Roca', 'Fuego'], minFloor: 1 },
+  { id: 'tierras_baldias', name: 'Tierras Baldías', theme: 'swamp', types: ['Veneno', 'Siniestro', 'Volador'], minFloor: 1 },
+  { id: 'pantano', name: 'Pantano', theme: 'swamp', types: ['Veneno', 'Agua', 'Planta'], minFloor: 1 },
+  { id: 'jungla', name: 'Jungla', theme: 'forest', types: ['Planta', 'Veneno', 'Bicho'], minFloor: 1 },
+  { id: 'mar_abierto', name: 'Mar Abierto', theme: 'water', types: ['Agua', 'Volador', 'Hielo'], minFloor: 1 },
+  { id: 'bosque_nevado', name: 'Bosque Nevado', theme: 'ice', types: ['Hielo', 'Planta', 'Normal'], minFloor: 1 },
+  { id: 'volcan', name: 'Volcán', theme: 'volcano', types: ['Fuego', 'Roca', 'Tierra'], minFloor: 1 },
+  { id: 'cueva_helada', name: 'Cueva Helada', theme: 'ice', types: ['Hielo', 'Agua', 'Roca'], minFloor: 1 },
+  { id: 'central_electrica', name: 'Central Eléctrica', theme: 'urban', types: ['Eléctrico', 'Acero'], minFloor: 1 },
+  { id: 'fabrica', name: 'Fábrica', theme: 'urban', types: ['Acero', 'Eléctrico', 'Veneno'], minFloor: 1 },
+  { id: 'metropolis', name: 'Metrópolis', theme: 'urban', types: ['Normal', 'Acero', 'Psíquico'], minFloor: 1 },
+  { id: 'suburbio', name: 'Suburbio', theme: 'urban', types: ['Normal', 'Siniestro', 'Hada'], minFloor: 1 },
+  { id: 'dojo', name: 'Dojo', theme: 'ruins', types: ['Lucha', 'Acero', 'Psíquico'], minFloor: 1 },
+  { id: 'templo', name: 'Templo', theme: 'ruins', types: ['Psíquico', 'Roca', 'Fuego'], minFloor: 1 },
+  { id: 'ruinas', name: 'Ruinas Antiguas', theme: 'ruins', types: ['Psíquico', 'Fantasma', 'Roca'], minFloor: 1 },
+  { id: 'cementerio', name: 'Cementerio', theme: 'swamp', types: ['Fantasma', 'Siniestro', 'Veneno'], minFloor: 1 },
+  { id: 'lecho_marino', name: 'Lecho Marino', theme: 'water', types: ['Agua', 'Roca', 'Dragón'], minFloor: 1 },
+  { id: 'cueva_hadas', name: 'Cueva de Hadas', theme: 'fairy', types: ['Hada', 'Psíquico', 'Roca'], minFloor: 1 },
+  // 4 Biomas exclusivos Endgame (Pisos 101+)
+  { id: 'laboratorio', name: 'Laboratorio', theme: 'urban', types: ['Psíquico', 'Eléctrico', 'Acero'], minFloor: 101 },
+  { id: 'abismo', name: 'Abismo', theme: 'abyss', types: ['Siniestro', 'Fantasma', 'Dragón'], minFloor: 101 },
+  { id: 'espacio', name: 'Espacio', theme: 'abyss', types: ['Psíquico', 'Dragón', 'Hada'], minFloor: 101 },
+  { id: 'nucleo_cristalino', name: 'Núcleo Cristalino', theme: 'abyss', types: ['Dragón', 'Hada', 'Acero'], minFloor: 101 }
+];
+
+/* ============================================================================
+   5. OBJETOS (CON SPRITES REALES DE POKÉAPI) Y RELIQUIAS EXCLUSIVAS
+   ============================================================================ */
+const ITEMS_DB = {
+  poke_ball: { id: 'poke_ball', name: 'Poké Ball x5', slug: 'poke-ball', tier: 1, price: 200, cat: 'ball', qty: 5, rate: 1.0, desc: '5 Poké Balls estándar para capturar salvajes.' },
+  great_ball: { id: 'great_ball', name: 'Super Ball x3', slug: 'great-ball', tier: 1, price: 320, cat: 'ball', qty: 3, rate: 1.5, desc: '3 Super Balls con ratio de captura 1.5x.' },
+  ultra_ball: { id: 'ultra_ball', name: 'Ultra Ball x3', slug: 'ultra-ball', tier: 2, price: 550, cat: 'ball', qty: 3, rate: 2.0, desc: '3 Ultra Balls con alto ratio de captura (2x).' },
+  master_ball: { id: 'master_ball', name: 'Master Ball', slug: 'master-ball', tier: 5, price: 2800, cat: 'ball', qty: 1, rate: 999, desc: 'Captura garantizada al 100 %.' },
+
+  potion: { id: 'potion', name: 'Poción', slug: 'potion', tier: 1, price: 160, cat: 'heal', healPct: 0.30, desc: 'Restaura un 30 % de los PS máximos de un Pokémon.' },
+  super_potion: { id: 'super_potion', name: 'Superpoción', slug: 'super-potion', tier: 1, price: 280, cat: 'heal', healPct: 0.55, desc: 'Restaura un 55 % de los PS máximos.' },
+  hyper_potion: { id: 'hyper_potion', name: 'Hiperpoción', slug: 'hyper-potion', tier: 2, price: 460, cat: 'heal', healPct: 0.85, desc: 'Restaura un 85 % de los PS máximos.' },
+  max_potion: { id: 'max_potion', name: 'Poción Máxima', slug: 'max-potion', tier: 3, price: 720, cat: 'heal', healPct: 1.0, desc: 'Restaura el 100 % de los PS de un Pokémon.' },
+  ether: { id: 'ether', name: 'Éter Máximo', slug: 'max-ether', tier: 2, price: 340, cat: 'pp', desc: 'Restaura todos los PP de los ataques de un Pokémon.' },
+  revive: { id: 'revive', name: 'Revivir', slug: 'revive', tier: 2, price: 480, cat: 'revive', healPct: 0.5, desc: 'Revive a un Pokémon debilitado con el 50 % de PS.' },
+  max_revive: { id: 'max_revive', name: 'Max. Revivir', slug: 'max-revive', tier: 3, price: 850, cat: 'revive', healPct: 1.0, desc: 'Revive a un Pokémon debilitado al 100 % de PS.' },
+
+  rare_candy: { id: 'rare_candy', name: 'Caramelo Raro', slug: 'rare-candy', tier: 3, price: 650, cat: 'candy', desc: 'Sube 1 nivel al Pokémon activo al instante.' },
+  bottle_cap: { id: 'bottle_cap', name: 'Chapa Plateada', slug: 'bottle-cap', tier: 3, price: 900, cat: 'iv_one', desc: 'Maximiza a 31 un IV aleatorio y lo guarda para siempre en el Hub.' },
+  gold_bottle_cap: { id: 'gold_bottle_cap', name: 'Chapa Dorada', slug: 'gold-bottle-cap', tier: 5, price: 2400, cat: 'iv_all', desc: 'Sube TODOS los IVs a 31 para toda la run y para siempre en el Hub.' },
+
+  // Objetos equipables acumulables (aparecen en la barra superior como en PokéRogue)
+  amulet_coin: { id: 'amulet_coin', name: 'Moneda Amuleto', slug: 'amulet-coin', tier: 3, price: 780, cat: 'held', max: 5, desc: 'Aumenta el dinero ganado tras cada combate en un +20 %.' },
+  leftovers: { id: 'leftovers', name: 'Restos', slug: 'leftovers', tier: 4, price: 1100, cat: 'held', max: 4, desc: 'Recupera 1/16 de los PS máximos al final de cada turno.' },
+  shell_bell: { id: 'shell_bell', name: 'Campana Concha', slug: 'shell-bell', tier: 4, price: 1050, cat: 'held', max: 4, desc: 'Cura un 12 % del daño infligido al golpear al rival.' },
+  life_orb: { id: 'life_orb', name: 'Vidasfera', slug: 'life-orb', tier: 3, price: 950, cat: 'held', max: 3, desc: 'Potencia los ataques un +25 % a cambio de perder 8 % PS al atacar.' },
+  focus_band: { id: 'focus_band', name: 'Banda Focus', slug: 'focus-band', tier: 4, price: 1150, cat: 'held', max: 3, desc: '+12 % de probabilidad por copia de resistir un golpe mortal con 1 PS.' },
+  kings_rock: { id: 'kings_rock', name: 'Roca del Rey', slug: 'kings-rock', tier: 4, price: 1100, cat: 'held', max: 3, desc: '+12 % de probabilidad por copia de hacer retroceder al rival.' },
+  lucky_egg: { id: 'lucky_egg', name: 'Huevo Suerte', slug: 'lucky-egg', tier: 3, price: 750, cat: 'held', max: 4, desc: 'Aumenta la experiencia ganada por todo el equipo en un +25 %.' },
+  nugget: { id: 'nugget', name: 'Pepita de Oro', slug: 'nugget', tier: 1, price: 0, cat: 'gold', amount: 450, desc: 'Se convierte inmediatamente en 450 ₽.' },
+
+  // Vales de Sobres TCG (raros, para que cueste conseguir sobres!)
+  pack_voucher_basic: { id: 'pack_voucher_basic', name: 'Sobre del Abismo', slug: 'card-key', tier: 3, price: 1250, cat: 'pack', packType: 'basic', desc: 'Añade 1 Sobre TCG del Abismo a tu Altar.' },
+  pack_voucher_elite: { id: 'pack_voucher_elite', name: 'Sobre Espectral', slug: 'secret-key', tier: 4, price: 2200, cat: 'pack', packType: 'elite', desc: 'Añade 1 Sobre TCG Espectral a tu Altar.' }
+};
+
+const RELICS_DB = [
+  { id: 'fortune_prism', name: 'Prisma de Fortuna', tier: 4, desc: 'Cada Shiny en tu equipo gana +8 % en todas sus estadísticas.' },
+  { id: 'luxury_bag', name: 'Saco de Lujo', tier: 4, desc: 'En Campamentos puedes realizar 2 acciones en lugar de 1.' },
+  { id: 'sharp_everstone', name: 'Piedra Eterna Afilada', tier: 4, desc: 'Los Pokémon sin evolucionar reciben +25 % en Ataque y Defensas.' },
+  { id: 'alchemist_flask', name: 'Frasco Alquimista', tier: 3, desc: 'Todas las curaciones restauran un +40 % adicional.' },
+  { id: 'vanguard_stone', name: 'Piedra Vanguardia', tier: 4, desc: 'El primer ataque de cada Pokémon al entrar gana +1 prioridad.' },
+  { id: 'specialist_banner', name: 'Estandarte Especialista', tier: 3, desc: 'Si llevas 3+ Pokémon del mismo tipo, sus ataques hacen +20 % daño.' },
+  { id: 'abyss_pact', name: 'Pacto del Abismo', tier: 5, desc: '+1 prioridad en el primer turno, pero entras con -12 % PS.' },
+  { id: 'void_shard', name: 'Fragmento de Vacío', tier: 5, desc: 'Tus ataques supereficaces infligen un +25 % de daño extra.' }
+];
+
+/* ============================================================================
+   6. ESTADO PERSISTENTE (METAPROGRESIÓN) Y ESTADO DE PARTIDA (RUN)
+   ============================================================================ */
+const STORAGE_KEY = 'pokeabyss_save_v1';
+
+function defaultMetaState() {
+  const speciesData = {};
+  SPECIES_DB.forEach(s => {
+    speciesData[s.id] = {
+      unlocked: !!s.starter, // SOLO iniciales al empezar!
+      candies: 0,
+      costDiscount: 0,
+      passiveUnlocked: false,
+      eggMoveUnlocked: false,
+      shinyTier: 0, // 0=normal, 1=común, 2=raro, 3=épico
+      ivs: { hp: 12, atk: 12, def: 12, spa: 12, spd: 12, spe: 12 }
+    };
+  });
+  return {
+    maxFloor: 1,
+    cleared100: false,
+    cleared200: false,
+    cleared300: false,
+    packs: { basic: 1, elite: 0, master: 0 }, // 1 sobre de bienvenida; los demás hay que ganarlos!
+    species: speciesData,
+    selectedTeamIds: [4, 7, 1], // Charmander, Squirtle, Bulbasaur (3+3+3 = 9/10 pts)
+    activeRun: null
+  };
+}
+
+let meta = loadMeta();
+
+function loadMeta() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return defaultMetaState();
+    const parsed = JSON.parse(raw);
+    const def = defaultMetaState();
+    // Asegurar nuevas especies si se añaden
+    Object.keys(def.species).forEach(id => {
+      if (!parsed.species[id]) parsed.species[id] = def.species[id];
+    });
+    return { ...def, ...parsed };
+  } catch (e) {
+    return defaultMetaState();
+  }
+}
+
+function saveMeta() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(meta));
+  } catch (e) {}
+  updateTitleStats();
+}
+
+/* ============================================================================
+   7. RENDERIZADO PIXEL ART DE ESCENARIOS, BIOMAS, PUERTAS Y TIENDA
+   ============================================================================ */
+let animTime = 0;
+let battleFx = []; // Partículas/animaciones de ataques y captura
+let cameraState = { mode: 'battle', panY: 0, zoom: 1, targetDoorIdx: -1, fadeAlpha: 0 };
+let spriteAnim = {
+  playerOffsetX: 0, playerOffsetY: 0, playerFlash: 0, playerFaintY: 0, playerAlpha: 1,
+  enemyOffsetX: 0, enemyOffsetY: 0, enemyFlash: 0, enemyFaintY: 0, enemyAlpha: 1,
+  ball: null // { x, y, wobble, visible }
+};
+
+const spriteImageCache = {};
+function getCachedImage(url) {
+  if (!url) return null;
+  if (spriteImageCache[url]) return spriteImageCache[url];
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.src = url;
+  spriteImageCache[url] = img;
+  return img;
+}
+
+// Fondo pixel art animado de respaldo para el Menú Principal (si portada.png no existe)
+function drawTitleFallbackCanvas() {
+  const c = document.getElementById('title-bg-canvas');
+  if (!c) return;
+  const ctx = c.getContext('2d');
+  const w = c.width, h = c.height;
+
+  // Cielo/caverna abisal
+  const grad = ctx.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0, '#0d091c');
+  grad.addColorStop(0.5, '#1e1238');
+  grad.addColorStop(1, '#090612');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+
+  // Vórtice dimensional animado
+  const vx = w * 0.34, vy = h * 0.56;
+  for (let r = 170; r > 15; r -= 14) {
+    ctx.strokeStyle = r % 28 === 0 ? '#7e22ce' : '#22d3ee';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.ellipse(vx, vy, r * 1.25, r * 0.65, Math.sin(animTime + r * 0.03) * 0.15, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // Islas flotantes y cristales pixelados
+  const rocks = [
+    { x: 140, y: 240, w: 120, h: 45 },
+    { x: 430, y: 420, w: 140, h: 50 },
+    { x: 740, y: 260, w: 160, h: 55 }
+  ];
+  rocks.forEach((rk, i) => {
+    const bob = Math.sin(animTime * 1.6 + i) * 5;
+    ctx.fillStyle = '#1f1a30';
+    ctx.fillRect(rk.x, rk.y + bob, rk.w, rk.h);
+    ctx.fillStyle = '#342c4f';
+    ctx.fillRect(rk.x, rk.y + bob, rk.w, 8);
+    // Cristales brillantes
+    ctx.fillStyle = i % 2 === 0 ? '#38bdf8' : '#e879f9';
+    ctx.fillRect(rk.x + 20, rk.y - 18 + bob, 10, 18);
+    ctx.fillRect(rk.x + 32, rk.y - 12 + bob, 8, 12);
+  });
+
+  // Logo fallback si no está portada.png
+  ctx.fillStyle = '#120d24';
+  ctx.font = 'bold 46px "Press Start 2P", monospace';
+  ctx.fillText('PokéAbyss', 246, 114);
+  ctx.fillStyle = '#e879f9';
+  ctx.fillText('PokéAbyss', 242, 110);
+}
+
+// Renderizado detallado de los escenarios de bioma (lava, hielo, cristales, ruinas, ciudad, bosque, etc.)
+function drawBiomeScenery(ctx, w, h, biome, time) {
+  const theme = biome ? biome.theme : 'forest';
+
+  // 1. Cielo / Fondo atmosférico con bandas pixel-art estilo PokéRogue
+  const palettes = {
+    forest:  ['#1b3b2b', '#27593d', '#34754e', '#1e4630', '#163323'],
+    ice:     ['#17324d', '#244f75', '#3675a8', '#1f4263', '#152d45'],
+    volcano: ['#2b0d0e', '#4d1414', '#7a1c16', '#3d1010', '#1f0808'],
+    water:   ['#102e4a', '#194a73', '#23699e', '#163d61', '#0e2840'],
+    cave:    ['#1c1926', '#2b263b', '#3b3452', '#231f30', '#16131f'],
+    desert:  ['#4a2f18', '#734922', '#9c642d', '#5c3a1c', '#382210'],
+    swamp:   ['#1f182e', '#2f2445', '#3f315c', '#261d38', '#171124'],
+    urban:   ['#1a2030', '#273147', '#354361', '#21293d', '#141926'],
+    ruins:   ['#29231d', '#40362c', '#574a3b', '#332b23', '#1f1a15'],
+    fairy:   ['#2e173d', '#4b2463', '#6b328c', '#381c4a', '#21102b'],
+    abyss:   ['#120a24', '#221142', '#371a69', '#190d30', '#0c0617']
+  };
+  const [sky1, sky2, sky3, ground1, ground2] = palettes[theme] || palettes.forest;
+
+  // Mitad superior (Horizonte con franjas pixel retro)
+  const horizonY = Math.floor(h * 0.54);
+  ctx.fillStyle = sky1;
+  ctx.fillRect(0, 0, w, horizonY);
+  ctx.fillStyle = sky2;
+  ctx.fillRect(0, Math.floor(horizonY * 0.35), w, Math.floor(horizonY * 0.35));
+  ctx.fillStyle = sky3;
+  ctx.fillRect(0, Math.floor(horizonY * 0.68), w, Math.floor(horizonY * 0.32));
+
+  // 2. Elementos arquitectónicos y naturales de fondo según tema
+  if (theme === 'volcano') {
+    // Volcanes lejanos, ríos de lava hirviendo y chispas
+    ctx.fillStyle = '#170708';
+    for (let i = 0; i < 5; i++) {
+      const vx = i * 230 - 40;
+      ctx.beginPath();
+      ctx.moveTo(vx, horizonY);
+      ctx.lineTo(vx + 95, 45);
+      ctx.lineTo(vx + 135, 45);
+      ctx.lineTo(vx + 240, horizonY);
+      ctx.fill();
+      // Cráter incandescente
+      ctx.fillStyle = '#f97316';
+      ctx.fillRect(vx + 100, 46, 30, 6);
+      ctx.fillStyle = '#170708';
+    }
+    // Suelo de basalto con grietas de lava animadas
+    ctx.fillStyle = ground1;
+    ctx.fillRect(0, horizonY, w, h - horizonY);
+    const lavaShift = Math.sin(time * 2.5) * 12;
+    ctx.fillStyle = '#ea580c';
+    ctx.fillRect(0, horizonY + 14, w, 14);
+    ctx.fillStyle = '#facc15';
+    for (let lx = 20; lx < w; lx += 85) {
+      ctx.fillRect(lx + lavaShift, horizonY + 18, 36, 5);
+    }
+    // Rocas volcánicas y brasas ascendentes
+    for (let i = 0; i < 16; i++) {
+      const ex = ((i * 73 + time * 24) % w);
+      const ey = h - ((i * 41 + time * 45) % h);
+      ctx.fillStyle = i % 2 === 0 ? '#fb923c' : '#fde047';
+      ctx.fillRect(ex, ey, 4, 4);
+    }
+  } else if (theme === 'ice') {
+    // Estalactitas de hielo arriba, picos cristalinos y nieve cayendo
+    for (let ix = 0; ix < w; ix += 48) {
+      const icicleH = 26 + ((ix * 7) % 38);
+      ctx.fillStyle = '#7dd3fc';
+      ctx.beginPath();
+      ctx.moveTo(ix, 0);
+      ctx.lineTo(ix + 24, 0);
+      ctx.lineTo(ix + 12, icicleH);
+      ctx.fill();
+      ctx.fillStyle = '#e0f2fe';
+      ctx.fillRect(ix + 8, 2, 4, icicleH * 0.65);
+    }
+    // Cristales de hielo en el horizonte
+    for (let cx = 30; cx < w; cx += 130) {
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.moveTo(cx, horizonY);
+      ctx.lineTo(cx + 18, horizonY - 52);
+      ctx.lineTo(cx + 36, horizonY);
+      ctx.fill();
+      ctx.fillStyle = '#bae6fd';
+      ctx.fillRect(cx + 14, horizonY - 40, 5, 36);
+    }
+    ctx.fillStyle = ground1;
+    ctx.fillRect(0, horizonY, w, h - horizonY);
+    // Copos de nieve pixelados
+    ctx.fillStyle = '#ffffff';
+    for (let i = 0; i < 24; i++) {
+      const sx = (i * 53 + Math.sin(time + i) * 18 + w) % w;
+      const sy = (i * 37 + time * 32) % h;
+      ctx.fillRect(sx, sy, 4, 4);
+    }
+  } else if (theme === 'forest' || theme === 'fairy') {
+    // Árboles en capas, lianas, setas luminosas o luciérnagas
+    for (let tx = -10; tx < w; tx += 76) {
+      const th = 70 + ((tx * 3) % 36);
+      ctx.fillStyle = theme === 'fairy' ? '#241236' : '#10261b';
+      ctx.fillRect(tx + 24, horizonY - th + 30, 14, th - 30);
+      ctx.fillStyle = theme === 'fairy' ? '#581c87' : '#19402b';
+      ctx.beginPath();
+      ctx.arc(tx + 31, horizonY - th + 24, 32, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = ground1;
+    ctx.fillRect(0, horizonY, w, h - horizonY);
+    // Briznas de hierba / flores
+    for (let gx = 16; gx < w; gx += 44) {
+      ctx.fillStyle = theme === 'fairy' ? '#f472b6' : '#4ade80';
+      ctx.fillRect(gx, horizonY + 12 + ((gx * 5) % 24), 4, 8);
+      ctx.fillRect(gx + 6, horizonY + 15 + ((gx * 5) % 24), 4, 6);
+    }
+    // Luciérnagas / polvo de hadas
+    for (let i = 0; i < 16; i++) {
+      const fx = (i * 67 + Math.cos(time * 1.4 + i) * 20 + w) % w;
+      const fy = (i * 29 + Math.sin(time * 1.8 + i) * 14 + horizonY) % (h - 20);
+      ctx.fillStyle = theme === 'fairy' ? '#f9a8d4' : '#bef264';
+      ctx.fillRect(fx, fy, 4, 4);
+    }
+  } else if (theme === 'water') {
+    // Olas animadas, islas o corales y burbujas
+    ctx.fillStyle = ground1;
+    ctx.fillRect(0, horizonY, w, h - horizonY);
+    for (let wy = horizonY + 8; wy < h; wy += 22) {
+      ctx.fillStyle = '#38bdf844';
+      const shift = Math.sin(time * 2 + wy * 0.1) * 18;
+      for (let wx = 10; wx < w; wx += 90) {
+        ctx.fillRect(wx + shift, wy, 48, 4);
+      }
+    }
+  } else if (theme === 'urban') {
+    // Siluetas de edificios / torres eléctricas / luces
+    for (let bx = 10; bx < w; bx += 92) {
+      const bh = 65 + ((bx * 11) % 65);
+      ctx.fillStyle = '#111624';
+      ctx.fillRect(bx, horizonY - bh, 68, bh);
+      ctx.fillStyle = '#facc15aa';
+      for (let wy = horizonY - bh + 10; wy < horizonY - 12; wy += 16) {
+        ctx.fillRect(bx + 12, wy, 8, 8);
+        ctx.fillRect(bx + 36, wy, 8, 8);
+      }
+    }
+    ctx.fillStyle = ground1;
+    ctx.fillRect(0, horizonY, w, h - horizonY);
+  } else if (theme === 'ruins' || theme === 'cave' || theme === 'desert') {
+    // Columnas antiguas / estalactitas / dunas
+    for (let rx = 35; rx < w; rx += 145) {
+      ctx.fillStyle = theme === 'desert' ? '#b45309' : '#1c1824';
+      ctx.fillRect(rx, horizonY - 68, 22, 68);
+      ctx.fillRect(rx - 6, horizonY - 74, 34, 8);
+      if (theme === 'ruins') {
+        ctx.fillStyle = '#38bdf888';
+        ctx.fillRect(rx + 8, horizonY - 48, 6, 16); // runa brillante
+      }
+    }
+    ctx.fillStyle = ground1;
+    ctx.fillRect(0, horizonY, w, h - horizonY);
+  } else if (theme === 'swamp') {
+    // Árboles muertos, lápidas y fuegos fatuos
+    for (let sx = 45; sx < w; sx += 120) {
+      ctx.fillStyle = '#140f21';
+      ctx.fillRect(sx, horizonY - 34, 22, 34);
+      ctx.fillRect(sx - 4, horizonY - 24, 30, 6);
+      // Fuego fatuo
+      const wy = horizonY - 44 + Math.sin(time * 3 + sx) * 6;
+      ctx.fillStyle = '#a855f7';
+      ctx.fillRect(sx + 34, wy, 6, 6);
+    }
+    ctx.fillStyle = ground1;
+    ctx.fillRect(0, horizonY, w, h - horizonY);
+  } else {
+    // ABYSS / ESPACIO / NÚCLEO CRISTALINO
+    // Grietas dimensionales, islas flotantes y cristales prismáticos
+    for (let i = 0; i < 35; i++) {
+      const sx = (i * 97) % w;
+      const sy = (i * 43) % horizonY;
+      ctx.fillStyle = i % 3 === 0 ? '#38bdf8' : '#e879f9';
+      ctx.fillRect(sx, sy, 3, 3);
+    }
+    for (let cx = 50; cx < w; cx += 170) {
+      const bob = Math.sin(time * 2 + cx) * 6;
+      ctx.fillStyle = '#241347';
+      ctx.fillRect(cx, horizonY - 62 + bob, 54, 22);
+      ctx.fillStyle = '#22d3ee';
+      ctx.fillRect(cx + 12, horizonY - 82 + bob, 10, 20);
+      ctx.fillStyle = '#e879f9';
+      ctx.fillRect(cx + 28, horizonY - 76 + bob, 8, 14);
+    }
+    ctx.fillStyle = ground1;
+    ctx.fillRect(0, horizonY, w, h - horizonY);
+  }
+
+  // Bandas horizontales pixel-art en el suelo (exactamente como la captura de PokéRogue!)
+  ctx.fillStyle = ground2;
+  ctx.fillRect(0, horizonY + Math.floor((h - horizonY) * 0.48), w, Math.floor((h - horizonY) * 0.52));
+}
+
+// Dibuja plataformas de combate detalladas según el bioma
+function drawBattlePlatform(ctx, cx, cy, rx, ry, theme) {
+  const platColors = {
+    forest:  { outer: '#163322', inner: '#2e6b46', rim: '#4ade80' },
+    ice:     { outer: '#1e4263', inner: '#7dd3fc', rim: '#e0f2fe' },
+    volcano: { outer: '#1c0a0a', inner: '#451a1a', rim: '#f97316' },
+    water:   { outer: '#0f2942', inner: '#1d5b8c', rim: '#38bdf8' },
+    cave:    { outer: '#1c1926', inner: '#47405e', rim: '#94a3b8' },
+    desert:  { outer: '#452811', inner: '#b46f32', rim: '#fcd34d' },
+    swamp:   { outer: '#171124', inner: '#392c54', rim: '#a855f7' },
+    urban:   { outer: '#141926', inner: '#3b4866', rim: '#cbd5e1' },
+    ruins:   { outer: '#241e18', inner: '#5e503f', rim: '#d6d3d1' },
+    fairy:   { outer: '#241130', inner: '#6b328c', rim: '#f472b6' },
+    abyss:   { outer: '#0f071c', inner: '#361966', rim: '#22d3ee' }
+  };
+  const p = platColors[theme] || platColors.forest;
+
+  ctx.save();
+  ctx.fillStyle = p.outer;
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + 5, rx + 8, ry + 4, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = p.inner;
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = p.rim;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, rx - 3, ry - 2, 0, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Detalles sobre la plataforma (matojos, cristales, grietas)
+  ctx.fillStyle = p.outer;
+  ctx.fillRect(cx - rx * 0.55, cy - 3, 12, 5);
+  ctx.fillRect(cx + rx * 0.35, cy + 2, 14, 5);
+  ctx.restore();
+}
+
+// Dibuja las 3 puertas/entradas personalizadas integradas en el fondo
+function drawIntegratedDoors(ctx, w, h, doors, time) {
+  const positions = [w * 0.20, w * 0.50, w * 0.80];
+  const baseY = h * 0.80;
+
+  doors.forEach((door, idx) => {
+    const cx = positions[idx];
+    ctx.save();
+
+    if (door.kind === 'campfire') {
+      // Claro con piedras y hoguera animada
+      ctx.fillStyle = '#29221c';
+      ctx.beginPath();
+      ctx.ellipse(cx, baseY, 72, 22, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Troncos
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(cx - 22, baseY - 12, 44, 10);
+      // Llamas animadas
+      const flicker = Math.sin(time * 10 + idx) * 6;
+      ctx.fillStyle = '#f97316';
+      ctx.beginPath();
+      ctx.moveTo(cx - 20, baseY - 10);
+      ctx.lineTo(cx, baseY - 56 - flicker);
+      ctx.lineTo(cx + 20, baseY - 10);
+      ctx.fill();
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.moveTo(cx - 10, baseY - 10);
+      ctx.lineTo(cx, baseY - 38 + flicker * 0.5);
+      ctx.lineTo(cx + 10, baseY - 10);
+      ctx.fill();
+    } else if (door.kind === 'shop') {
+      // Puesto de Mercader con toldo y farolillos
+      ctx.fillStyle = '#451a03';
+      ctx.fillRect(cx - 58, baseY - 88, 10, 88);
+      ctx.fillRect(cx + 48, baseY - 88, 10, 88);
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(cx - 62, baseY - 32, 124, 32);
+      // Toldo rayado
+      ctx.fillStyle = '#7e22ce';
+      ctx.fillRect(cx - 68, baseY - 104, 136, 22);
+      ctx.fillStyle = '#facc15';
+      for (let sx = -60; sx < 60; sx += 28) {
+        ctx.fillRect(cx + sx, baseY - 104, 14, 22);
+      }
+      // Farolillo brillante
+      ctx.fillStyle = '#fde047';
+      ctx.fillRect(cx - 6, baseY - 78, 12, 14);
+    } else if (door.kind === 'shrine') {
+      // Santuario de Ascensión con pilares rúnicos y cristal flotante
+      ctx.fillStyle = '#312e81';
+      ctx.fillRect(cx - 52, baseY - 96, 18, 96);
+      ctx.fillRect(cx + 34, baseY - 96, 18, 96);
+      ctx.fillStyle = '#4338ca';
+      ctx.fillRect(cx - 60, baseY - 106, 120, 14);
+      const bob = Math.sin(time * 3) * 6;
+      ctx.fillStyle = '#22d3ee';
+      ctx.beginPath();
+      ctx.moveTo(cx, baseY - 74 + bob);
+      ctx.lineTo(cx + 14, baseY - 54 + bob);
+      ctx.lineTo(cx, baseY - 34 + bob);
+      ctx.lineTo(cx - 14, baseY - 54 + bob);
+      ctx.fill();
+    } else if (door.kind === 'anomaly') {
+      // Grieta Distorsionada con estática púrpura/carmesí
+      const pulse = 1 + Math.sin(time * 6) * 0.1;
+      ctx.fillStyle = '#1e0936';
+      ctx.beginPath();
+      ctx.ellipse(cx, baseY - 52, 42 * pulse, 58 * pulse, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ff2a5f';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(cx, baseY - 52, 24 * pulse, 36 * pulse, 0.2, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (door.kind === 'shiny') {
+      // Arco Dorado Destellante (Sala Shiny)
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(cx - 54, baseY - 98, 108, 98);
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(cx - 58, baseY - 104, 116, 12);
+      ctx.fillRect(cx - 58, baseY - 104, 12, 104);
+      ctx.fillRect(cx + 46, baseY - 104, 12, 104);
+      ctx.fillStyle = '#fef08a';
+      ctx.fillRect(cx - 42, baseY - 90, 84, 90);
+      // Estrellas
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(cx - 16, baseY - 62 + Math.sin(time * 4) * 5, 8, 8);
+      ctx.fillRect(cx + 12, baseY - 42 - Math.sin(time * 4) * 5, 8, 8);
+    } else {
+      // Entrada de cueva / arco personalizado según el tema del bioma destino
+      const bTheme = door.biome ? door.biome.theme : 'cave';
+      const archColor = bTheme === 'ice' ? '#38bdf8' : bTheme === 'volcano' ? '#7f1d1d' : bTheme === 'forest' ? '#14532d' : '#2e293d';
+      const trimColor = bTheme === 'ice' ? '#bae6fd' : bTheme === 'volcano' ? '#f97316' : bTheme === 'forest' ? '#4ade80' : '#64748b';
+
+      // Boca de cueva / arco de piedra
+      ctx.fillStyle = archColor;
+      ctx.beginPath();
+      ctx.arc(cx, baseY - 46, 54, Math.PI, 0);
+      ctx.lineTo(cx + 54, baseY);
+      ctx.lineTo(cx - 54, baseY);
+      ctx.fill();
+
+      ctx.strokeStyle = trimColor;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(cx, baseY - 46, 54, Math.PI, 0);
+      ctx.stroke();
+
+      // Interior oscuro profundo de la ruta
+      ctx.fillStyle = '#090710';
+      ctx.beginPath();
+      ctx.arc(cx, baseY - 42, 38, Math.PI, 0);
+      ctx.lineTo(cx + 38, baseY);
+      ctx.lineTo(cx - 38, baseY);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  });
+}
+
+// Dibuja el interior visual de la Tienda del Mercader Abisal
+function drawShopScene(ctx, w, h, time) {
+  // Fondo de caverna iluminada con farolillos
+  const grad = ctx.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0, '#1a112b');
+  grad.addColorStop(0.6, '#2d1c47');
+  grad.addColorStop(1, '#120b1f');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+
+  // Estanterías superiores con pociones y pergaminos
+  ctx.fillStyle = '#3f2310';
+  ctx.fillRect(90, 56, w - 180, 12);
+  ctx.fillRect(90, 124, w - 180, 12);
+  for (let px = 120; px < w - 130; px += 65) {
+    ctx.fillStyle = px % 2 === 0 ? '#a855f7' : '#38bdf8';
+    ctx.fillRect(px, 36, 12, 20);
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(px + 24, 106, 14, 18);
+  }
+
+  // Mercader Abisal encapuchado detrás del mostrador
+  const mx = w * 0.5, my = h * 0.48;
+  const bob = Math.sin(time * 2.4) * 3;
+  ctx.fillStyle = '#1e1035';
+  ctx.beginPath();
+  ctx.moveTo(mx - 42, my + 48);
+  ctx.lineTo(mx - 26, my - 34 + bob);
+  ctx.lineTo(mx + 26, my - 34 + bob);
+  ctx.lineTo(mx + 42, my + 48);
+  ctx.fill();
+  ctx.strokeStyle = '#a855f7';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  // Ojos brillantes bajo la capucha
+  ctx.fillStyle = '#fde047';
+  ctx.fillRect(mx - 12, my - 14 + bob, 7, 5);
+  ctx.fillRect(mx + 5, my - 14 + bob, 7, 5);
+
+  // Mostrador largo de piedra/madera donde se apoyan los objetos
+  ctx.fillStyle = '#451a03';
+  ctx.fillRect(50, h * 0.62, w - 100, h * 0.38);
+  ctx.fillStyle = '#78350f';
+  ctx.fillRect(44, h * 0.60, w - 88, 16);
+  ctx.strokeStyle = '#f59e0b';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(44, h * 0.60, w - 88, 16);
+}
+
+// Dibuja efectos visuales de ataques sobre el canvas
+function spawnMoveAnimation(animType, targetIsEnemy) {
+  const tx = targetIsEnemy ? 680 : 285;
+  const ty = targetIsEnemy ? 132 : 258;
+  const sx = targetIsEnemy ? 285 : 680;
+  const sy = targetIsEnemy ? 258 : 132;
+
+  battleFx.push({
+    type: animType || 'dash',
+    sx, sy, tx, ty,
+    t: 0,
+    dur: 0.48
+  });
+}
+
+function renderBattleFx(ctx, dt) {
+  for (let i = battleFx.length - 1; i >= 0; i--) {
+    const fx = battleFx[i];
+    fx.t += dt;
+    const p = Math.min(1, fx.t / fx.dur);
+
+    ctx.save();
+    if (fx.type === 'fire') {
+      const cx = fx.sx + (fx.tx - fx.sx) * p;
+      const cy = fx.sy + (fx.ty - fx.sy) * p;
+      for (let k = 0; k < 6; k++) {
+        ctx.fillStyle = k % 2 === 0 ? '#f97316' : '#fde047';
+        ctx.beginPath();
+        ctx.arc(cx + Math.cos(p * 12 + k) * 18, cy + Math.sin(p * 12 + k) * 18, 14 * (1 - p * 0.4), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (fx.type === 'water') {
+      const cx = fx.sx + (fx.tx - fx.sx) * p;
+      const cy = fx.sy + (fx.ty - fx.sy) * p;
+      ctx.fillStyle = '#38bdf8cc';
+      ctx.beginPath();
+      ctx.arc(cx, cy, 24 + p * 18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#e0f2fe';
+      ctx.fillRect(cx - 12, cy - 8, 10, 10);
+    } else if (fx.type === 'thunder') {
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(fx.tx, 0);
+      ctx.lineTo(fx.tx - 18, fx.ty * 0.4);
+      ctx.lineTo(fx.tx + 16, fx.ty * 0.7);
+      ctx.lineTo(fx.tx, fx.ty);
+      ctx.stroke();
+    } else if (fx.type === 'leaf') {
+      for (let k = 0; k < 7; k++) {
+        const lp = Math.min(1, p * 1.2);
+        const cx = fx.sx + (fx.tx - fx.sx) * lp + Math.sin(lp * 10 + k) * 20;
+        const cy = fx.sy + (fx.ty - fx.sy) * lp + (k - 3) * 10;
+        ctx.fillStyle = '#4ade80';
+        ctx.fillRect(cx - 6, cy - 3, 12, 6);
+      }
+    } else if (fx.type === 'ice') {
+      for (let k = 0; k < 5; k++) {
+        const cx = fx.sx + (fx.tx - fx.sx) * p + (k - 2) * 14;
+        const cy = fx.sy + (fx.ty - fx.sy) * p + (k % 2) * 12;
+        ctx.fillStyle = '#bae6fd';
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - 12);
+        ctx.lineTo(cx + 10, cy);
+        ctx.lineTo(cx, cy + 12);
+        ctx.lineTo(cx - 10, cy);
+        ctx.fill();
+      }
+    } else if (fx.type === 'beam') {
+      ctx.strokeStyle = '#e879f9';
+      ctx.lineWidth = 18 * (1 - p * 0.5);
+      ctx.beginPath();
+      ctx.moveTo(fx.sx, fx.sy);
+      ctx.lineTo(fx.tx, fx.ty);
+      ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 6;
+      ctx.stroke();
+    } else if (fx.type === 'void' || fx.type === 'psychic') {
+      ctx.strokeStyle = fx.type === 'void' ? '#a855f7' : '#f472b6';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(fx.tx, fx.ty, 12 + p * 48, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (fx.type === 'rock') {
+      for (let k = 0; k < 5; k++) {
+        const rx = fx.tx - 32 + k * 16;
+        const ry = fx.ty + 24 - Math.sin(p * Math.PI) * (36 + (k % 2) * 18);
+        ctx.fillStyle = '#a16207';
+        ctx.fillRect(rx - 7, ry - 12, 14, 24);
+      }
+    } else if (fx.type === 'buff') {
+      for (let k = 0; k < 8; k++) {
+        const bx = fx.sx - 28 + k * 8;
+        const by = fx.sy + 20 - p * 64 - (k % 3) * 10;
+        ctx.fillStyle = '#4ade80';
+        ctx.fillRect(bx, by, 5, 10);
+      }
+    } else {
+      // slash / punch / dash impact
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(fx.tx - 26, fx.ty - 26);
+      ctx.lineTo(fx.tx + 26, fx.ty + 26);
+      ctx.moveTo(fx.tx + 26, fx.ty - 26);
+      ctx.lineTo(fx.tx - 26, fx.ty + 26);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    if (fx.t >= fx.dur) battleFx.splice(i, 1);
+  }
+}
+
+// Bucle principal de renderizado del canvas de batalla/escena
+let lastFrameTs = performance.now();
+function mainRenderLoop(now) {
+  const dt = Math.min(0.05, (now - lastFrameTs) / 1000);
+  lastFrameTs = now;
+  animTime += dt;
+
+  // Render título si está activo
+  if (document.getElementById('screen-title').classList.contains('active')) {
+    drawTitleFallbackCanvas();
+  }
+
+  // Render escena de partida si está activa
+  if (document.getElementById('screen-run').classList.contains('active') && run) {
+    const c = document.getElementById('battle-canvas');
+    const ctx = c.getContext('2d');
+    const w = c.width, h = c.height;
+    ctx.clearRect(0, 0, w, h);
+
+    if (run.phase === 'shop') {
+      drawShopScene(ctx, w, h, animTime);
+    } else {
+      ctx.save();
+      // Cámara con transición hacia las 3 puertas o al entrar en una puerta
+      if (cameraState.mode === 'doors') {
+        cameraState.zoom += (1.12 - cameraState.zoom) * 0.08;
+        cameraState.panY += (-18 - cameraState.panY) * 0.08;
+      } else if (cameraState.mode === 'entering') {
+        cameraState.zoom += (1.85 - cameraState.zoom) * 0.09;
+        cameraState.fadeAlpha = Math.min(1, cameraState.fadeAlpha + dt * 2.1);
+      } else {
+        cameraState.zoom += (1 - cameraState.zoom) * 0.14;
+        cameraState.panY += (0 - cameraState.panY) * 0.14;
+        cameraState.fadeAlpha = Math.max(0, cameraState.fadeAlpha - dt * 2.5);
+      }
+
+      ctx.translate(w / 2, h / 2 + cameraState.panY);
+      ctx.scale(cameraState.zoom, cameraState.zoom);
+      ctx.translate(-w / 2, -h / 2);
+
+      drawBiomeScenery(ctx, w, h, run.biome, animTime);
+
+      if (cameraState.mode === 'doors' || cameraState.mode === 'entering') {
+        drawIntegratedDoors(ctx, w, h, run.doors, animTime);
+      } else {
+        // Plataformas de combate estilo PokéRogue
+        drawBattlePlatform(ctx, 685, 174, 118, 28, run.biome.theme);
+        drawBattlePlatform(ctx, 275, 315, 138, 32, run.biome.theme);
+
+        // Dibujar Pokémon Enemigo
+        const enemy = getActiveEnemy();
+        if (enemy && spriteAnim.enemyAlpha > 0.01) {
+          const idleBob = Math.sin(animTime * 3.2) * 3;
+          const ex = 685 + spriteAnim.enemyOffsetX;
+          const ey = 115 + idleBob + spriteAnim.enemyOffsetY + spriteAnim.enemyFaintY;
+          ctx.save();
+          ctx.globalAlpha = spriteAnim.enemyAlpha;
+          if (spriteAnim.enemyFlash > 0) {
+            ctx.filter = 'brightness(3)';
+            spriteAnim.enemyFlash = Math.max(0, spriteAnim.enemyFlash - dt);
+          }
+          if (enemy.speciesId === 9999) {
+            drawAntiArceusSprite(ctx, ex, ey + 15, 1.45, enemy.types[0], animTime);
+          } else {
+            const img = getCachedImage(getMonSpriteUrl(enemy.speciesId, false, enemy.shinyTier > 0));
+            if (img && img.complete && img.naturalWidth > 0) {
+              ctx.drawImage(img, ex - 76, ey - 76, 152, 152);
+            }
+          }
+          ctx.restore();
+        }
+
+        // Dibujar Pokémon Jugador
+        const player = getActivePlayer();
+        if (player && spriteAnim.playerAlpha > 0.01) {
+          const idleBob = Math.cos(animTime * 3.2) * 3;
+          const px = 275 + spriteAnim.playerOffsetX;
+          const py = 252 + idleBob + spriteAnim.playerOffsetY + spriteAnim.playerFaintY;
+          ctx.save();
+          ctx.globalAlpha = spriteAnim.playerAlpha;
+          if (spriteAnim.playerFlash > 0) {
+            ctx.filter = 'brightness(3)';
+            spriteAnim.playerFlash = Math.max(0, spriteAnim.playerFlash - dt);
+          }
+          const img = getCachedImage(getMonSpriteUrl(player.speciesId, true, player.shinyTier > 0));
+          if (img && img.complete && img.naturalWidth > 0) {
+            ctx.drawImage(img, px - 86, py - 86, 172, 172);
+          }
+          ctx.restore();
+        }
+
+        // Poké Ball animada en lanzamiento/captura
+        if (spriteAnim.ball && spriteAnim.ball.visible) {
+          const b = spriteAnim.ball;
+          const bImg = getCachedImage(getItemSpriteUrl(b.slug || 'poke-ball'));
+          ctx.save();
+          ctx.translate(b.x, b.y);
+          ctx.rotate(b.angle || 0);
+          if (bImg && bImg.complete && bImg.naturalWidth > 0) {
+            ctx.drawImage(bImg, -18, -18, 36, 36);
+          } else {
+            ctx.fillStyle = '#ef4444';
+            ctx.beginPath();
+            ctx.arc(0, 0, 12, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        renderBattleFx(ctx, dt);
+      }
+
+      ctx.restore();
+
+      // Cortina de transición al cruzar puerta
+      if (cameraState.fadeAlpha > 0.01) {
+        ctx.fillStyle = `rgba(10, 8, 18, ${cameraState.fadeAlpha})`;
+        ctx.fillRect(0, 0, w, h);
+      }
+    }
+  }
+
+  requestAnimationFrame(mainRenderLoop);
+}
+requestAnimationFrame(mainRenderLoop);
+
+/* ============================================================================
+   8. NAVEGACIÓN ENTRE PANTALLAS Y LÓGICA DEL HUB
+   ============================================================================ */
+let hubFilter = 'all';
+let hubSelectedSpeciesId = 4;
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function goToTitle() {
+  SFX.click();
+  updateTitleStats();
+  showScreen('screen-title');
+}
+
+function toggleAudio() {
+  const on = SFX.toggle();
+  document.getElementById('audio-status-label').textContent = on ? 'ON' : 'OFF';
+  document.getElementById('audio-status-label').style.color = on ? 'var(--green)' : 'var(--crimson)';
+  if (on) SFX.click();
+}
+
+function updateTitleStats() {
+  const totalPacks = (meta.packs.basic || 0) + (meta.packs.elite || 0) + (meta.packs.master || 0);
+  const unlockedCount = Object.values(meta.species).filter(s => s.unlocked).length;
+  document.getElementById('title-max-floor').textContent = meta.maxFloor;
+  document.getElementById('title-unlocked-count').textContent = unlockedCount;
+  document.getElementById('title-total-count').textContent = SPECIES_DB.length;
+  document.getElementById('title-pack-count').textContent = totalPacks;
+  document.getElementById('menu-pack-badge').textContent = totalPacks;
+  document.getElementById('hub-pack-btn-count').textContent = totalPacks;
+  document.getElementById('btn-menu-continue').disabled = !meta.activeRun;
+}
+
+function getEffectiveCost(spId) {
+  const sp = SPECIES_DB.find(x => x.id === spId);
+  const st = meta.species[spId];
+  return Math.max(1, sp.cost - (st.costDiscount || 0));
+}
+
+function getHubTeamPointsUsed() {
+  return meta.selectedTeamIds.reduce((acc, id) => acc + getEffectiveCost(id), 0);
+}
+
+function getHubLuckPoints() {
+  return meta.selectedTeamIds.reduce((acc, id) => acc + (meta.species[id]?.shinyTier || 0), 0);
+}
+
+function getLuckRankLabel(pts) {
+  if (pts >= 14) return `SSS (${pts})`;
+  if (pts >= 11) return `SS (${pts})`;
+  if (pts >= 8) return `S (${pts})`;
+  if (pts >= 5) return `A (${pts})`;
+  if (pts >= 3) return `B (${pts})`;
+  if (pts >= 1) return `C (${pts})`;
+  return `D (0)`;
+}
+
+function openHubScreen() {
+  SFX.click();
+  renderHub();
+  showScreen('screen-hub');
+}
+
+function setHubFilter(f, btn) {
+  SFX.click();
+  hubFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderHub();
+}
+
+function renderHub() {
+  const used = getHubTeamPointsUsed();
+  const left = 10 - used;
+  document.getElementById('hub-points-left').textContent = left;
+  document.getElementById('hub-luck-rank').textContent = getLuckRankLabel(getHubLuckPoints());
+  document.getElementById('hub-record-badge').textContent = `PISO ${meta.maxFloor}`;
+  document.getElementById('hub-team-count').textContent = meta.selectedTeamIds.length;
+  document.getElementById('btn-start-run').disabled = meta.selectedTeamIds.length === 0;
+
+  if (meta.cleared100) document.getElementById('ms-100').classList.add('cleared');
+  if (meta.cleared200) document.getElementById('ms-200').classList.add('cleared');
+  if (meta.cleared300) document.getElementById('ms-300').classList.add('cleared');
+
+  // Render slots de equipo
+  const slotsEl = document.getElementById('hub-team-slots');
+  slotsEl.innerHTML = '';
+  for (let i = 0; i < 6; i++) {
+    const id = meta.selectedTeamIds[i];
+    const div = document.createElement('div');
+    div.className = 'team-slot-card' + (id ? ' filled' : '');
+    if (id) {
+      const st = meta.species[id];
+      div.innerHTML = `
+        <span class="slot-cost-badge">${getEffectiveCost(id)}p</span>
+        <img src="${getMonSpriteUrl(id, false, st.shinyTier > 0)}" alt="" />
+      `;
+      div.onclick = () => {
+        SFX.click();
+        meta.selectedTeamIds.splice(i, 1);
+        saveMeta();
+        renderHub();
+      };
+    } else {
+      div.innerHTML = `<span style="font-size:10px; color:#524973;">VACÍO</span>`;
+    }
+    slotsEl.appendChild(div);
+  }
+
+  // Render cuadrícula de especies
+  const gridEl = document.getElementById('hub-species-grid');
+  gridEl.innerHTML = '';
+  SPECIES_DB.forEach(sp => {
+    const st = meta.species[sp.id];
+    if (hubFilter === 'unlocked' && !st.unlocked) return;
+    if (hubFilter === 'starters' && !sp.starter) return;
+    if (hubFilter === 'shiny' && st.shinyTier === 0) return;
+
+    const inTeam = meta.selectedTeamIds.includes(sp.id);
+    const tile = document.createElement('div');
+    tile.className = 'species-tile' +
+      (!st.unlocked ? ' locked' : '') +
+      (hubSelectedSpeciesId === sp.id ? ' selected' : '') +
+      (inTeam ? ' in-team' : '');
+
+    tile.innerHTML = `
+      <span class="tile-cost">${getEffectiveCost(sp.id)}</span>
+      ${st.shinyTier > 0 ? `<span class="tile-shiny">★${st.shinyTier}</span>` : ''}
+      <img src="${getMonSpriteUrl(sp.id, false, st.shinyTier > 0)}" alt="${sp.name}" />
+    `;
+
+    tile.onclick = () => {
+      SFX.click();
+      hubSelectedSpeciesId = sp.id;
+      if (st.unlocked) {
+        if (inTeam) {
+          meta.selectedTeamIds = meta.selectedTeamIds.filter(x => x !== sp.id);
+        } else if (meta.selectedTeamIds.length < 6 && getHubTeamPointsUsed() + getEffectiveCost(sp.id) <= 10) {
+          meta.selectedTeamIds.push(sp.id);
+        }
+        saveMeta();
+      }
+      renderHub();
+    };
+    gridEl.appendChild(tile);
+  });
+
+  renderGrimorio(hubSelectedSpeciesId);
+}
+
+function renderGrimorio(spId) {
+  const sp = SPECIES_DB.find(x => x.id === spId) || SPECIES_DB[0];
+  const st = meta.species[sp.id];
+  document.getElementById('grim-candies').textContent = `${st.candies} 🍬`;
+
+  const el = document.getElementById('grimorio-content');
+  if (!st.unlocked) {
+    el.innerHTML = `
+      <div style="text-align:center; padding:12px 6px;">
+        <img src="${getMonSpriteUrl(sp.id)}" style="width:72px; filter:brightness(0) invert(0.2);" />
+        <div style="color:var(--crimson); margin:6px 0;">ALMA SELLADA (Coste ${sp.cost} pts)</div>
+        <div style="color:var(--text-dim); font-size:11px;">Captúrala durante el ascenso o desbloquéala abriendo Sobres TCG.</div>
+      </div>
+    `;
+    return;
+  }
+
+  const statLabels = [
+    ['PS', st.ivs.hp], ['ATQ', st.ivs.atk], ['DEF', st.ivs.def],
+    ['SPA', st.ivs.spa], ['SPD', st.ivs.spd], ['VEL', st.ivs.spe]
+  ];
+  const ivHtml = statLabels.map(([lbl, val]) => `
+    <div class="iv-row">
+      <span>${lbl}</span>
+      <div class="iv-bar-bg"><div class="iv-bar-fill ${val >= 31 ? 'maxed' : ''}" style="width:${(val / 31) * 100}%"></div></div>
+      <span style="color:${val >= 31 ? 'var(--gold)' : '#fff'}">${val}</span>
+    </div>
+  `).join('');
+
+  const eggName = MOVES_DB[sp.eggMove]?.name || sp.eggMove;
+
+  el.innerHTML = `
+    <div style="display:flex; align-items:center; gap:10px;">
+      <img src="${getMonSpriteUrl(sp.id, false, st.shinyTier > 0)}" style="width:58px; height:58px;" />
+      <div>
+        <div style="font-size:14px; color:#fff;">${sp.name} ${st.shinyTier > 0 ? '★' : ''}</div>
+        <div style="font-size:11px; color:var(--cyan);">${sp.types.join(' / ')} • Coste ${getEffectiveCost(sp.id)}</div>
+      </div>
+    </div>
+    <div style="margin-top:4px;">${ivHtml}</div>
+    <button class="mini-btn" ${st.passiveUnlocked || st.candies < 15 ? 'disabled' : ''} onclick="buyMastery(${sp.id}, 'passive')">
+      ${st.passiveUnlocked ? '✓ Pasiva: ' + sp.passive : 'Desbloquear Pasiva (15 🍬): ' + sp.passive}
+    </button>
+    <button class="mini-btn" ${st.eggMoveUnlocked || st.candies < 12 ? 'disabled' : ''} onclick="buyMastery(${sp.id}, 'egg')">
+      ${st.eggMoveUnlocked ? '✓ Mov. Especial: ' + eggName : 'Desbloquear Mov. Esp. (12 🍬): ' + eggName}
+    </button>
+    <button class="mini-btn" ${st.costDiscount >= 2 || getEffectiveCost(sp.id) <= 1 || st.candies < 20 ? 'disabled' : ''} onclick="buyMastery(${sp.id}, 'cost')">
+      ${st.costDiscount >= 2 || getEffectiveCost(sp.id) <= 1 ? '✓ Coste mínimo alcanzado' : 'Reducir Coste -1 pt (20 🍬)'}
+    </button>
+  `;
+}
+
+function buyMastery(spId, kind) {
+  const st = meta.species[spId];
+  if (kind === 'passive' && st.candies >= 15 && !st.passiveUnlocked) {
+    st.candies -= 15;
+    st.passiveUnlocked = true;
+  } else if (kind === 'egg' && st.candies >= 12 && !st.eggMoveUnlocked) {
+    st.candies -= 12;
+    st.eggMoveUnlocked = true;
+  } else if (kind === 'cost' && st.candies >= 20 && st.costDiscount < 2) {
+    st.candies -= 20;
+    st.costDiscount += 1;
+  }
+  SFX.heal();
+  saveMeta();
+  renderHub();
+}
+
+/* ============================================================================
+   9. ALTAR DE SOBRES TCG (APERTURA REALISTA 1 A 1 CON ANIMACIONES ESCALONADAS)
+   ============================================================================ */
+let tcgSession = null; // { packType, cards: [], index: 0, flipped: false }
+
+function openTcgScreen() {
+  SFX.click();
+  tcgSession = null;
+  renderTcgStage();
+  showScreen('screen-tcg');
+}
+
+function generatePackCards(packType) {
+  const cards = [];
+  const unlockedList = SPECIES_DB.filter(s => meta.species[s.id].unlocked);
+  const lockedLow = SPECIES_DB.filter(s => !meta.species[s.id].unlocked && s.cost <= 3);
+  const lockedMid = SPECIES_DB.filter(s => !meta.species[s.id].unlocked && s.cost >= 4 && s.cost <= 6);
+  const lockedHigh = SPECIES_DB.filter(s => !meta.species[s.id].unlocked && s.cost >= 6);
+
+  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+
+  // Cartas 1 a 3: Comunes (Caramelos de Maestría — animación simple sin florituras)
+  for (let i = 0; i < 3; i++) {
+    const sp = pick(unlockedList.length ? unlockedList : SPECIES_DB);
+    const candyAmt = packType === 'basic' ? 4 : packType === 'elite' ? 8 : 15;
+    meta.species[sp.id].candies += candyAmt;
+    cards.push({
+      rarity: 'common',
+      rarityLabel: 'COMÚN',
+      sp,
+      title: `+${candyAmt} Caramelos ${sp.name}`,
+      subtitle: 'Maestría acumulada'
+    });
+  }
+
+  // Carta 4: Especial (brilla un poco — desbloqueo especie media o caramelos extra)
+  if (packType === 'basic') {
+    const pool = lockedLow.length ? lockedLow : unlockedList;
+    const sp = pick(pool);
+    const wasLocked = !meta.species[sp.id].unlocked;
+    meta.species[sp.id].unlocked = true;
+    if (!wasLocked) meta.species[sp.id].candies += 10;
+    cards.push({
+      rarity: 'special',
+      rarityLabel: 'ESPECIAL',
+      sp,
+      title: wasLocked ? `¡ALMA DESBLOQUEADA!` : `+10 Caramelos ${sp.name}`,
+      subtitle: wasLocked ? `${sp.name} (Coste ${sp.cost} pts)` : 'Especie ya obtenida'
+    });
+  } else {
+    const pool = lockedMid.length ? lockedMid : (lockedLow.length ? lockedLow : unlockedList);
+    const sp = pick(pool);
+    const wasLocked = !meta.species[sp.id].unlocked;
+    meta.species[sp.id].unlocked = true;
+    if (!wasLocked) meta.species[sp.id].candies += 16;
+    cards.push({
+      rarity: 'special',
+      rarityLabel: 'ESPECIAL',
+      sp,
+      title: wasLocked ? `¡ALMA ÉLITE!` : `+16 Caramelos ${sp.name}`,
+      subtitle: wasLocked ? `${sp.name} (Coste ${sp.cost} pts)` : 'Maestría Élite'
+    });
+  }
+
+  // Carta 5: Épica (brilla y da vuelta) o Full Art (explosión prismática)
+  if (packType === 'basic') {
+    const sp = pick(unlockedList);
+    const st = meta.species[sp.id];
+    const unlockedNewEgg = !st.eggMoveUnlocked;
+    st.eggMoveUnlocked = true;
+    if (!unlockedNewEgg) st.candies += 14;
+    cards.push({
+      rarity: 'epic',
+      rarityLabel: 'ÉPICA HOLO',
+      sp,
+      title: unlockedNewEgg ? `¡MOV. ESPECIAL!` : `+14 Caramelos ${sp.name}`,
+      subtitle: unlockedNewEgg ? `${sp.name}: ${MOVES_DB[sp.eggMove]?.name}` : 'Duplicado convertido'
+    });
+  } else if (packType === 'elite') {
+    const sp = pick(unlockedList);
+    const st = meta.species[sp.id];
+    const unlockedNewPas = !st.passiveUnlocked;
+    st.passiveUnlocked = true;
+    if (!unlockedNewPas) st.candies += 20;
+    cards.push({
+      rarity: 'epic',
+      rarityLabel: 'ÉPICA HOLO',
+      sp,
+      title: unlockedNewPas ? `¡PASIVA DESPERTADA!` : `+20 Caramelos ${sp.name}`,
+      subtitle: unlockedNewPas ? `${sp.name}: ${sp.passive}` : 'Maestría Suprema'
+    });
+  } else {
+    // Sobre Primordial -> Full Art garantizada
+    const pool = lockedHigh.length ? lockedHigh : SPECIES_DB.filter(s => s.cost >= 6);
+    const sp = pick(pool);
+    const st = meta.species[sp.id];
+    st.unlocked = true;
+    st.passiveUnlocked = true;
+    st.eggMoveUnlocked = true;
+    if (Math.random() < 0.25 && st.shinyTier === 0) st.shinyTier = 1;
+    cards.push({
+      rarity: 'fullart',
+      rarityLabel: 'FULL ART PRIMORDIAL',
+      sp,
+      title: `¡DEIDAD FULL ART!`,
+      subtitle: `${sp.name} + Pasiva + Mov. Especial`
+    });
+  }
+
+  saveMeta();
+  return cards;
+}
+
+function renderTcgStage() {
+  const stage = document.getElementById('tcg-stage');
+  const invText = document.getElementById('tcg-inventory-text');
+  const hint = document.getElementById('tcg-hint-text');
+
+  invText.textContent = `Abismo: ${meta.packs.basic} | Espectral: ${meta.packs.elite} | Primordial: ${meta.packs.master}`;
+
+  // Fase 0: Selección de sobre sellado
+  if (!tcgSession) {
+    hint.textContent = 'Consigue nuevos sobres derrotando Jefes de piso, Anomalías o en Tiendas';
+    stage.innerHTML = `
+      <div class="pack-selector-row">
+        ${renderPackChoice('basic', 'SOBRE DEL ABISMO', 'Base + Especie Coste 1-3', meta.packs.basic, 717)}
+        ${renderPackChoice('elite', 'SOBRE ESPECTRAL', 'Élite + Pasiva Holográfica', meta.packs.elite, 491)}
+        ${renderPackChoice('master', 'SOBRE PRIMORDIAL', 'Deidad Full Art Garantizada', meta.packs.master, 487)}
+      </div>
+    `;
+    return;
+  }
+
+  // Fase 1: Rasgar el sobre sellado
+  if (!tcgSession.ripped) {
+    hint.textContent = 'Haz clic sobre el sello superior para rasgar el sobre';
+    const bgClass = tcgSession.packType;
+    const label = bgClass === 'basic' ? 'SOBRE DEL ABISMO' : bgClass === 'elite' ? 'SOBRE ESPECTRAL' : 'SOBRE PRIMORDIAL';
+    stage.innerHTML = `
+      <div id="tear-pack-box" class="tear-pack-wrapper" onclick="ripOpenPack()">
+        <div class="tear-top-flap">✂ RASGAR AQUÍ ✂</div>
+        <div class="tear-body booster-pack-item ${bgClass}" style="width:100%; border-radius:0 0 12px 12px;">
+          <div class="tear-glow-line"></div>
+          <div style="font-size:13px; color:#fff; text-align:center;">${label}</div>
+          <img src="${getMonSpriteUrl(bgClass === 'basic' ? 717 : bgClass === 'elite' ? 491 : 487)}" style="width:110px; height:110px;" />
+          <div style="font-size:10px; color:var(--gold);">5 CARTAS EN EL INTERIOR</div>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  // Fase 2: Revelar las 5 cartas UNA A UNA
+  if (tcgSession.index < tcgSession.cards.length) {
+    const idx = tcgSession.index;
+    const card = tcgSession.cards[idx];
+
+    if (!tcgSession.flipped) {
+      hint.textContent = `Carta ${idx + 1} de 5 — Haz clic en la carta para voltearla`;
+      stage.innerHTML = `
+        <div class="single-card-stage">
+          <div style="font-size:12px; color:var(--text-dim);">CARTA ${idx + 1} / 5 (Quedan ${5 - idx})</div>
+          <div class="tcg-card facedown" onclick="flipCurrentCard()">
+            <div style="font-size:15px; color:var(--cyan); margin-bottom:10px;">PokéAbyss</div>
+            <div style="width:52px; height:52px; border-radius:50%; border:4px solid #818cf8; background:linear-gradient(180deg, #ef4444 48%, #fff 52%);"></div>
+            <div style="font-size:10px; color:var(--text-dim); margin-top:14px;">TOCA PARA REVELAR</div>
+          </div>
+        </div>
+      `;
+    } else {
+      const animClass = `reveal-${card.rarity}`;
+      const isHolo = card.rarity === 'epic' || card.rarity === 'fullart';
+      const borderCol = card.rarity === 'fullart' ? '#facc15' : card.rarity === 'epic' ? '#e879f9' : card.rarity === 'special' ? '#38bdf8' : '#64748b';
+      const bgGrad = card.rarity === 'fullart'
+        ? 'linear-gradient(145deg, #4c1d95 0%, #831843 50%, #78350f 100%)'
+        : card.rarity === 'epic'
+        ? 'linear-gradient(145deg, #311042 0%, #1e1b4b 100%)'
+        : 'linear-gradient(145deg, #1e293b 0%, #0f172a 100%)';
+
+      hint.textContent = idx < 4 ? 'Pulsa "Siguiente Carta" para ver la siguiente del mazo' : '¡Sobre completado!';
+      stage.innerHTML = `
+        <div class="single-card-stage">
+          <div style="font-size:12px; color:${borderCol};">${card.rarityLabel} (${idx + 1} / 5)</div>
+          <div class="tcg-card ${animClass}" style="background:${bgGrad}; border:4px solid ${borderCol}; padding:14px; display:flex; flex-direction:column; align-items:center; justify-content:space-between;" onclick="nextTcgCard()">
+            ${isHolo ? '<div class="card-holo-sheen"></div>' : ''}
+            <div style="width:100%; display:flex; justify-content:space-between; font-size:12px;">
+              <span>${card.sp.name}</span>
+              <span style="color:var(--gold)">${card.sp.types[0]}</span>
+            </div>
+            <img src="${getMonSpriteUrl(card.sp.id, false, meta.species[card.sp.id].shinyTier > 0)}" style="width:128px; height:128px;" />
+            <div style="text-align:center; background:rgba(10,8,18,0.78); padding:8px; border-radius:6px; width:100%;">
+              <div style="color:${borderCol}; font-size:12px; margin-bottom:4px;">${card.title}</div>
+              <div style="color:#e2e8f0; font-size:10px;">${card.subtitle}</div>
+            </div>
+          </div>
+          <button class="action-btn-big primary" onclick="nextTcgCard()">
+            ${idx < 4 ? 'Siguiente Carta ▶' : 'Ver Resumen del Sobre ▶'}
+          </button>
+        </div>
+      `;
+    }
+    return;
+  }
+
+  // Fase 3: Resumen final de las 5 cartas del sobre
+  hint.textContent = 'Todas las mejoras ya están guardadas en tu Umbral del Abismo';
+  const summaryHtml = tcgSession.cards.map(c => `
+    <div style="background:rgba(20,17,34,0.9); border:2px solid #4c436e; border-radius:6px; padding:8px; width:145px; text-align:center;">
+      <div style="font-size:9px; color:var(--gold);">${c.rarityLabel}</div>
+      <img src="${getMonSpriteUrl(c.sp.id)}" style="width:64px; height:64px;" />
+      <div style="font-size:10px; color:#fff;">${c.title}</div>
+    </div>
+  `).join('');
+
+  stage.innerHTML = `
+    <div style="display:flex; flex-direction:column; align-items:center; gap:14px;">
+      <div style="font-size:15px; color:var(--gold);">RESUMEN DEL SOBRE</div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center;">${summaryHtml}</div>
+      <button class="action-btn-big primary" onclick="tcgSession = null; renderTcgStage();">Continuar</button>
+    </div>
+  `;
+}
+
+function renderPackChoice(type, title, desc, count, artId) {
+  return `
+    <div class="booster-pack-item ${type}" style="${count <= 0 ? 'opacity:0.42; pointer-events:none;' : ''}" onclick="selectPackToOpen('${type}')">
+      <div class="pack-crimp-top"></div>
+      <div style="font-size:11px; text-align:center; color:#fff;">${title}</div>
+      <img src="${getMonSpriteUrl(artId)}" style="width:84px; height:84px;" />
+      <div style="font-size:9px; text-align:center; color:#e2e8f0;">${desc}</div>
+      <div style="background:rgba(0,0,0,0.65); padding:3px 10px; border-radius:4px; font-size:11px; color:var(--gold);">
+        Disponibles: ${count}
+      </div>
+    </div>
+  `;
+}
+
+function selectPackToOpen(packType) {
+  if ((meta.packs[packType] || 0) <= 0) return;
+  SFX.click();
+  meta.packs[packType] -= 1;
+  const cards = generatePackCards(packType);
+  tcgSession = { packType, cards, ripped: false, index: 0, flipped: false };
+  renderTcgStage();
+}
+
+function ripOpenPack() {
+  if (!tcgSession || tcgSession.ripped) return;
+  SFX.packTear();
+  const box = document.getElementById('tear-pack-box');
+  if (box) box.classList.add('ripped');
+  setTimeout(() => {
+    tcgSession.ripped = true;
+    renderTcgStage();
+  }, 460);
+}
+
+function flipCurrentCard() {
+  if (!tcgSession || tcgSession.flipped) return;
+  const card = tcgSession.cards[tcgSession.index];
+  SFX.cardReveal(card.rarity);
+  tcgSession.flipped = true;
+  renderTcgStage();
+}
+
+function nextTcgCard() {
+  if (!tcgSession) return;
+  SFX.click();
+  tcgSession.index += 1;
+  tcgSession.flipped = false;
+  renderTcgStage();
+}
+
+/* ============================================================================
+   10. MOTOR DE PARTIDA (RUN, COMBATE, RECOMPENSAS, TIENDA VISUAL Y 3 PUERTAS)
+   ============================================================================ */
+let run = null;
+
+function createMonInstance(speciesId, level, shinyTier = 0, isEnemy = false, bossTier = 0) {
+  const sp = SPECIES_DB.find(s => s.id === speciesId) || SPECIES_DB[0];
+  const st = meta.species[sp.id] || { ivs: { hp: 15, atk: 15, def: 15, spa: 15, spd: 15, spe: 15 }, passiveUnlocked: false, eggMoveUnlocked: false };
+
+  let activeId = sp.id;
+  let name = sp.name;
+  let types = [...sp.types];
+  let base = { ...sp.base };
+
+  if (sp.evoId && level >= (sp.evoLvl || 18) && EVOLVED_FORMS[sp.evoId]) {
+    const evo = EVOLVED_FORMS[sp.evoId];
+    activeId = sp.evoId;
+    name = evo.name;
+    types = [...evo.types];
+    base = { ...evo.base };
+  }
+
+  const ivs = isEnemy
+    ? { hp: 15 + bossTier * 5, atk: 15 + bossTier * 5, def: 15 + bossTier * 5, spa: 15 + bossTier * 5, spd: 15 + bossTier * 5, spe: 15 + bossTier * 5 }
+    : { ...st.ivs };
+
+  const calcStat = (b, iv, isHp) => {
+    if (isHp) return Math.floor(((2 * b + iv) * level) / 100) + level + 12;
+    return Math.floor(((2 * b + iv) * level) / 100) + 6;
+  };
+
+  const maxHp = Math.floor(calcStat(base.hp, ivs.hp, true) * (bossTier > 0 ? (1.8 + bossTier * 0.5) : 1));
+  const moveKeys = sp.moves.slice(0, 4);
+  if (!isEnemy && st.eggMoveUnlocked && sp.eggMove && !moveKeys.includes(sp.eggMove)) {
+    moveKeys[moveKeys.length - 1] = sp.eggMove;
+  }
+
+  return {
+    baseSpeciesId: sp.id,
+    speciesId: activeId,
+    name,
+    types,
+    level,
+    exp: 0,
+    nextExp: level * 22,
+    shinyTier,
+    isBoss: bossTier > 0,
+    bossTier,
+    maxHp,
+    hp: maxHp,
+    stats: {
+      atk: calcStat(base.atk, ivs.atk, false),
+      def: calcStat(base.def, ivs.def, false),
+      spa: calcStat(base.spa, ivs.spa, false),
+      spd: calcStat(base.spd, ivs.spd, false),
+      spe: calcStat(base.spe, ivs.spe, false)
+    },
+    stages: { atk: 0, def: 0, spa: 0, spd: 0, spe: 0 },
+    passiveActive: !isEnemy && st.passiveUnlocked,
+    passiveName: sp.passive,
+    moves: moveKeys.map(k => ({ id: k, pp: MOVES_DB[k].pp, maxPp: MOVES_DB[k].pp })),
+    firstTurn: true,
+    bossPhase: 1
+  };
+}
+
+function getActivePlayer() {
+  return run ? run.team[run.activeIdx] : null;
+}
+
+function getActiveEnemy() {
+  return run && run.enemies ? run.enemies[run.enemyIdx] : null;
+}
+
+function startNewRun() {
+  if (meta.selectedTeamIds.length === 0) return;
+  SFX.doorStep();
+  const team = meta.selectedTeamIds.map(id => createMonInstance(id, 5, meta.species[id].shinyTier, false, 0));
+  run = {
+    floor: 1,
+    biome: BIOMES_DB[0],
+    money: 1000,
+    team,
+    activeIdx: 0,
+    bag: { poke_ball: 5, potion: 2 },
+    heldItems: {}, // { amulet_coin: 1, leftovers: 1 ... }
+    relics: [],
+    shopCooldown: 0,
+    phase: 'battle', // 'battle' | 'rewards' | 'shop' | 'campfire' | 'shrine' | 'doors'
+    enemies: [],
+    enemyIdx: 0,
+    isTrainer: false,
+    invertTypesTurns: 0,
+    rewards: [],
+    rerollCost: 150,
+    shopStock: [],
+    doors: [],
+    busy: false
+  };
+  setupFloorEncounter();
+  showScreen('screen-run');
+}
+
+function continueSavedRun() {
+  if (!meta.activeRun) return;
+  SFX.click();
+  run = meta.activeRun;
+  cameraState = { mode: run.phase === 'doors' ? 'doors' : 'battle', panY: 0, zoom: 1, targetDoorIdx: -1, fadeAlpha: 0 };
+  spriteAnim.playerAlpha = 1;
+  spriteAnim.playerFaintY = 0;
+  spriteAnim.enemyAlpha = 1;
+  spriteAnim.enemyFaintY = 0;
+  showScreen('screen-run');
+  refreshRunUI();
+}
+
+function persistRun() {
+  if (!run) return;
+  meta.activeRun = run;
+  if (run.floor > meta.maxFloor) meta.maxFloor = run.floor;
+  saveMeta();
+}
+
+function hasRelic(id) {
+  return run && run.relics.includes(id);
+}
+
+function getRunLuck() {
+  if (!run) return 0;
+  return run.team.reduce((acc, m) => acc + (m.shinyTier || 0), 0);
+}
+
+// Genera el encuentro del piso actual (Jefes 100/200/300, Anomalías o Bioma)
+function setupFloorEncounter() {
+  cameraState.mode = 'battle';
+  spriteAnim.enemyAlpha = 1;
+  spriteAnim.enemyFaintY = 0;
+  spriteAnim.enemyOffsetX = 90;
+  spriteAnim.ball = null;
+  run.invertTypesTurns = 0;
+  run.rerollCost = 150;
+
+  const fl = run.floor;
+  const enemyLvl = Math.max(5, Math.floor(fl * 1.05) + 4);
+
+  // Jefe Parte 1: Piso 100 (Zygarde -> Yveltal)
+  if (fl === 100) {
+    run.biome = BIOMES_DB.find(b => b.id === 'abismo');
+    run.isTrainer = true;
+    const boss = createMonInstance(717, enemyLvl + 4, 0, true, 2);
+    boss.name = 'Yveltal (Sello Ceniza)';
+    boss.bossPhase = 1;
+    run.enemies = [boss];
+    run.enemyIdx = 0;
+    run.phase = 'battle';
+    slideEnemyIn(`¡El Guardián del Abismo ${boss.name} bloquea el ascenso!`);
+    return;
+  }
+
+  // Jefe Parte 2: Piso 200 (Necrozma Eclipse Binario)
+  if (fl === 200) {
+    run.biome = BIOMES_DB.find(b => b.id === 'espacio');
+    run.isTrainer = true;
+    const boss = createMonInstance(800, enemyLvl + 6, 0, true, 3);
+    boss.name = 'Necrozma Eclipse';
+    boss.types = ['Acero', 'Psíquico'];
+    boss.bossPhase = 1;
+    run.enemies = [boss];
+    run.enemyIdx = 0;
+    run.phase = 'battle';
+    slideEnemyIn(`¡La Fractura Prismática desata a ${boss.name}!`);
+    return;
+  }
+
+  // Jefe Final Parte 3: Piso 300 (Anti-Arceus con Reflejo Inverso)
+  if (fl === 300) {
+    run.biome = BIOMES_DB.find(b => b.id === 'nucleo_cristalino');
+    run.isTrainer = true;
+    const boss = {
+      baseSpeciesId: 9999,
+      speciesId: 9999,
+      name: 'Anti-Arceus',
+      types: ['Siniestro', 'Fantasma'],
+      level: enemyLvl + 8,
+      shinyTier: 0,
+      isBoss: true,
+      bossTier: 4,
+      maxHp: enemyLvl * 18,
+      hp: enemyLvl * 18,
+      stats: { atk: enemyLvl * 3, def: enemyLvl * 3, spa: enemyLvl * 3.2, spd: enemyLvl * 3, spe: enemyLvl * 3.1 },
+      stages: { atk: 0, def: 0, spa: 0, spd: 0, spe: 0 },
+      moves: ['juicio_abisal', 'geiser_fotonico', 'cometa_draco', 'ala_mortifera'].map(k => ({ id: k, pp: 20, maxPp: 20 })),
+      firstTurn: true,
+      bossPhase: 1
+    };
+    run.enemies = [boss];
+    run.enemyIdx = 0;
+    run.phase = 'battle';
+    slideEnemyIn(`¡ANTI-ARCEUS desciende! Su habilidad Reflejo Inverso distorsiona la sala.`);
+    return;
+  }
+
+  // Encuentro de Anomalía (Puerta Distorsionada)
+  if (run.currentDoorKind === 'anomaly') {
+    run.isTrainer = true;
+    run.invertTypesTurns = 4;
+    const anomBoss = createMonInstance(491, enemyLvl + 3, 1, true, 2);
+    anomBoss.name = 'Anomalía Sombra';
+    run.enemies = [anomBoss];
+    run.enemyIdx = 0;
+    run.phase = 'battle';
+    slideEnemyIn(`¡ANOMALÍA! La tabla de tipos se invierte durante 4 turnos.`);
+    return;
+  }
+
+  // Encuentro estándar o Jefe cada 10 pisos
+  const isMiniBoss = fl % 10 === 0;
+  const isShinyRoom = run.currentDoorKind === 'shiny';
+  const pool = SPECIES_DB.filter(s => {
+    if (fl < 100 && s.cost >= 7) return false;
+    return s.types.some(t => run.biome.types.includes(t));
+  });
+  const candidates = pool.length ? pool : SPECIES_DB.filter(s => s.cost <= 5);
+  const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+
+  let shinyRoll = 0;
+  if (isShinyRoom) {
+    shinyRoll = Math.random() < 0.75 ? (Math.random() < 0.25 ? 2 : 1) : 0;
+  } else if (Math.random() < 0.03 + getRunLuck() * 0.008) {
+    shinyRoll = 1;
+  }
+
+  const enemy = createMonInstance(chosen.id, enemyLvl + (isMiniBoss ? 2 : 0), shinyRoll, true, isMiniBoss ? 1 : 0);
+  run.isTrainer = isMiniBoss;
+  run.enemies = [enemy];
+  run.enemyIdx = 0;
+  run.phase = 'battle';
+
+  const prefix = isMiniBoss ? `¡El Guardián ${enemy.name} desafía tu ascenso!` : `¡Un ${enemy.name}${shinyRoll > 0 ? ' ★SHINY' : ''} salvaje apareció!`;
+  slideEnemyIn(prefix);
+}
+
+function slideEnemyIn(msg) {
+  let step = 0;
+  const iv = setInterval(() => {
+    step++;
+    spriteAnim.enemyOffsetX = Math.max(0, 90 - step * 15);
+    if (step >= 6) clearInterval(iv);
+  }, 24);
+  persistRun();
+  refreshRunUI(msg);
+}
+
+// Ejecución de turno de combate
+function playerUseMove(moveIndex) {
+  if (run.busy || run.phase !== 'battle') return;
+  const player = getActivePlayer();
+  const enemy = getActiveEnemy();
+  const moveSlot = player.moves[moveIndex];
+  if (!moveSlot || moveSlot.pp <= 0) return;
+
+  run.busy = true;
+  moveSlot.pp -= 1;
+  SFX.click();
+
+  const pMove = MOVES_DB[moveSlot.id];
+  const eMoveSlot = enemy.moves[Math.floor(Math.random() * enemy.moves.length)];
+  const eMove = MOVES_DB[eMoveSlot.id];
+
+  let pPrio = pMove.prio || 0;
+  if (player.firstTurn && (hasRelic('vanguard_stone') || hasRelic('abyss_pact'))) pPrio += 1;
+  const ePrio = eMove.prio || 0;
+
+  const pSpd = player.stats.spe * (1 + player.stages.spe * 0.25);
+  const eSpd = enemy.stats.spe * (1 + enemy.stages.spe * 0.25);
+  const playerFirst = pPrio !== ePrio ? pPrio > ePrio : pSpd >= eSpd;
+
+  const queue = playerFirst
+    ? [{ attacker: 'player', move: pMove }, { attacker: 'enemy', move: eMove }]
+    : [{ attacker: 'enemy', move: eMove }, { attacker: 'player', move: pMove }];
+
+  executeTurnQueue(queue, 0, pMove.type);
+}
+
+function executeTurnQueue(queue, idx, lastPlayerMoveType) {
+  const player = getActivePlayer();
+  const enemy = getActiveEnemy();
+
+  if (idx >= queue.length || player.hp <= 0 || enemy.hp <= 0) {
+    finishCombatRound(lastPlayerMoveType);
+    return;
+  }
+
+  const action = queue[idx];
+  const isPlayer = action.attacker === 'player';
+  const atkMon = isPlayer ? player : enemy;
+  const defMon = isPlayer ? enemy : player;
+  const mv = action.move;
+
+  if (atkMon.hp <= 0) {
+    executeTurnQueue(queue, idx + 1, lastPlayerMoveType);
+    return;
+  }
+
+  // Embestida del atacante + animación específica del movimiento
+  if (isPlayer) spriteAnim.playerOffsetX = 24;
+  else spriteAnim.enemyOffsetX = -24;
+  setTimeout(() => {
+    spriteAnim.playerOffsetX = 0;
+    spriteAnim.enemyOffsetX = 0;
+  }, 180);
+
+  spawnMoveAnimation(mv.anim, isPlayer);
+
+  // Movimiento de estado / mejora
+  if (mv.cat === 'status') {
+    if (mv.buff && mv.buff.atk) atkMon.stages.atk = Math.min(4, atkMon.stages.atk + mv.buff.atk);
+    SFX.heal();
+    refreshRunUI(`¡${atkMon.name} usó ${mv.name}! Aumentó su Ataque.`);
+    setTimeout(() => executeTurnQueue(queue, idx + 1, lastPlayerMoveType), 780);
+    return;
+  }
+
+  // Cálculo de daño
+  const atkStat = mv.cat === 'phys'
+    ? atkMon.stats.atk * (1 + atkMon.stages.atk * 0.25)
+    : atkMon.stats.spa * (1 + atkMon.stages.spa * 0.25);
+  const defStat = mv.cat === 'phys'
+    ? defMon.stats.def * (1 + defMon.stages.def * 0.25)
+    : defMon.stats.spd * (1 + defMon.stages.spd * 0.25);
+
+  const stab = atkMon.types.includes(mv.type) ? 1.5 : 1;
+  const eff = getTypeEffectiveness(mv.type, defMon.types, run.invertTypesTurns > 0);
+  let mult = stab * eff * (0.9 + Math.random() * 0.2);
+
+  if (isPlayer) {
+    if (atkMon.shinyTier > 0 && hasRelic('fortune_prism')) mult *= 1 + atkMon.shinyTier * 0.08;
+    if (hasRelic('sharp_everstone') && SPECIES_DB.find(s => s.id === atkMon.baseSpeciesId)?.evoId && atkMon.speciesId === atkMon.baseSpeciesId) mult *= 1.25;
+    if (hasRelic('void_shard') && eff > 1) mult *= 1.25;
+    if (run.heldItems.life_orb) mult *= 1 + run.heldItems.life_orb * 0.25;
+  }
+
+  const rawDmg = (((2 * atkMon.level / 5 + 2) * mv.power * (atkStat / Math.max(1, defStat))) / 18 + 2) * mult;
+  const dmg = eff === 0 ? 0 : Math.max(1, Math.floor(rawDmg));
+
+  if (dmg > 0) {
+    if (isPlayer) spriteAnim.enemyFlash = 0.22;
+    else spriteAnim.playerFlash = 0.22;
+  }
+  SFX.hit(eff);
+
+  defMon.hp = Math.max(0, defMon.hp - dmg);
+
+  // Drenaje / Campana Concha
+  if (mv.drain && dmg > 0) {
+    const heal = Math.max(1, Math.floor(dmg * mv.drain));
+    atkMon.hp = Math.min(atkMon.maxHp, atkMon.hp + heal);
+  }
+  if (isPlayer && run.heldItems.shell_bell && dmg > 0) {
+    atkMon.hp = Math.min(atkMon.maxHp, atkMon.hp + Math.max(1, Math.floor(dmg * 0.12 * run.heldItems.shell_bell)));
+  }
+  if (isPlayer && run.heldItems.life_orb && dmg > 0) {
+    atkMon.hp = Math.max(1, atkMon.hp - Math.floor(atkMon.maxHp * 0.08));
+  }
+
+  let effText = '';
+  if (eff === 0) effText = ' No afecta al rival...';
+  else if (eff > 1) effText = ' ¡Es supereficaz!';
+  else if (eff < 1) effText = ' No es muy eficaz...';
+
+  refreshRunUI(`¡${atkMon.name} usó ${mv.name}! (-${dmg} PS)${effText}`);
+
+  // Comprobar debilitamiento inmediato con animación y sonido
+  if (defMon.hp <= 0) {
+    setTimeout(() => {
+      SFX.faint();
+      let fStep = 0;
+      const fIv = setInterval(() => {
+        fStep++;
+        if (isPlayer) {
+          spriteAnim.enemyFaintY = fStep * 9;
+          spriteAnim.enemyAlpha = Math.max(0, 1 - fStep * 0.16);
+        } else {
+          spriteAnim.playerFaintY = fStep * 9;
+          spriteAnim.playerAlpha = Math.max(0, 1 - fStep * 0.16);
+        }
+        if (fStep >= 7) {
+          clearInterval(fIv);
+          if (isPlayer) handleEnemyDefeated();
+          else handlePlayerFainted();
+        }
+      }, 45);
+    }, 450);
+    return;
+  }
+
+  setTimeout(() => executeTurnQueue(queue, idx + 1, lastPlayerMoveType), 820);
+}
+
+function finishCombatRound(lastPlayerMoveType) {
+  const player = getActivePlayer();
+  const enemy = getActiveEnemy();
+  player.firstTurn = false;
+  if (run.invertTypesTurns > 0) run.invertTypesTurns--;
+
+  // Restos al final del turno
+  if (run.heldItems.leftovers && player.hp > 0 && player.hp < player.maxHp) {
+    const h = Math.max(1, Math.floor((player.maxHp / 16) * run.heldItems.leftovers));
+    player.hp = Math.min(player.maxHp, player.hp + h);
+  }
+
+  // Habilidad exclusiva de Anti-Arceus: REFLEJO INVERSO (muta tipo al contrarrestar el último ataque recibido!)
+  if (enemy && enemy.speciesId === 9999 && enemy.hp > 0 && lastPlayerMoveType) {
+    const counterMap = {
+      Fuego: ['Agua', 'Dragón'], Agua: ['Planta', 'Eléctrico'], Planta: ['Fuego', 'Volador'],
+      Eléctrico: ['Tierra', 'Dragón'], Hielo: ['Fuego', 'Acero'], Lucha: ['Hada', 'Psíquico'],
+      Veneno: ['Acero', 'Tierra'], Tierra: ['Volador', 'Hada'], Volador: ['Eléctrico', 'Roca'],
+      Psíquico: ['Siniestro', 'Acero'], Bicho: ['Fuego', 'Volador'], Roca: ['Acero', 'Lucha'],
+      Fantasma: ['Siniestro', 'Normal'], Dragón: ['Hada', 'Acero'], Siniestro: ['Hada', 'Lucha'],
+      Acero: ['Fuego', 'Agua'], Hada: ['Acero', 'Veneno'], Normal: ['Fantasma', 'Acero']
+    };
+    enemy.types = counterMap[lastPlayerMoveType] || ['Siniestro', 'Hada'];
+    SFX.packTear();
+    refreshRunUI(`¡REFLEJO INVERSO! Anti-Arceus muta a tipo ${enemy.types.join('/')} para contrarrestar tu ataque.`);
+  } else {
+    refreshRunUI(`¿Qué debería hacer ${player.name}?`);
+  }
+
+  run.busy = false;
+  persistRun();
+}
+
+function handleEnemyDefeated() {
+  const player = getActivePlayer();
+  const enemy = getActiveEnemy();
+
+  // Transformación de Fase 2 para Jefes Finales (Yveltal / Necrozma Eclipse)
+  if (enemy.isBoss && enemy.bossPhase === 1 && (run.floor === 100 || run.floor === 200)) {
+    enemy.bossPhase = 2;
+    enemy.hp = enemy.maxHp;
+    spriteAnim.enemyAlpha = 1;
+    spriteAnim.enemyFaintY = 0;
+    if (run.floor === 200) {
+      enemy.name = 'Ultra-Necrozma Eclipse';
+      enemy.types = ['Psíquico', 'Dragón'];
+      enemy.stats.spa = Math.floor(enemy.stats.spa * 1.2);
+    } else {
+      enemy.name = 'Yveltal Desatado';
+      enemy.stats.spa = Math.floor(enemy.stats.spa * 1.18);
+    }
+    SFX.packTear();
+    run.busy = false;
+    refreshRunUI(`¡${enemy.name} libera su verdadero poder en Fase 2!`);
+    return;
+  }
+
+  // Ganancia de experiencia, dinero y Caramelos de Maestría por uso
+  const expMult = 1 + (run.heldItems.lucky_egg || 0) * 0.25;
+  const gainedExp = Math.floor((enemy.level * 12 + (enemy.isBoss ? 80 : 0)) * expMult);
+  player.exp += gainedExp;
+  meta.species[player.baseSpeciesId].candies += enemy.isBoss ? 5 : 1;
+
+  while (player.exp >= player.nextExp) {
+    player.exp -= player.nextExp;
+    player.level += 1;
+    player.nextExp = player.level * 22;
+    player.maxHp += 4;
+    player.hp = Math.min(player.maxHp, player.hp + 6);
+    player.stats.atk += 2;
+    player.stats.def += 2;
+    player.stats.spa += 2;
+    player.stats.spd += 2;
+    player.stats.spe += 2;
+
+    // Evolución automática al alcanzar nivel
+    const baseSp = SPECIES_DB.find(s => s.id === player.baseSpeciesId);
+    if (baseSp && baseSp.evoId && player.speciesId === baseSp.id && player.level >= (baseSp.evoLvl || 18) && EVOLVED_FORMS[baseSp.evoId]) {
+      const evo = EVOLVED_FORMS[baseSp.evoId];
+      player.speciesId = baseSp.evoId;
+      player.name = evo.name;
+      player.types = [...evo.types];
+      player.maxHp += 18;
+      player.hp += 18;
+      SFX.ballCatch();
+    }
+  }
+
+  const coinMult = 1 + (run.heldItems.amulet_coin || 0) * 0.2;
+  const goldEarned = Math.floor((140 + run.floor * 14 + (enemy.isBoss ? 500 : 0)) * coinMult);
+  run.money += goldEarned;
+
+  // Marcar hitos de campaña y otorgar Sobres TCG SOLO en Jefes o Anomalías (para que cueste conseguirlos!)
+  let extraMsg = '';
+  if (run.floor === 100) {
+    meta.cleared100 = true;
+    meta.packs.elite += 1;
+    extraMsg = ' ¡Has ganado 1 Sobre Espectral!';
+  } else if (run.floor === 200) {
+    meta.cleared200 = true;
+    meta.packs.elite += 1;
+    extraMsg = ' ¡Has ganado 1 Sobre Espectral!';
+  } else if (run.floor === 300) {
+    meta.cleared300 = true;
+    meta.packs.master += 1;
+    extraMsg = ' ¡VICTORIA SUPREMA! Has ganado 1 Sobre Primordial y desbloqueado el Modo Infinito.';
+  } else if (run.floor % 20 === 0 || run.currentDoorKind === 'anomaly') {
+    meta.packs.basic += 1;
+    extraMsg = ' ¡Has obtenido 1 Sobre del Abismo!';
+  }
+
+  // Reliquia extra si era Jefe de 10 pisos o Anomalía
+  if (enemy.isBoss || run.currentDoorKind === 'anomaly') {
+    const availRelics = RELICS_DB.filter(r => !run.relics.includes(r.id));
+    if (availRelics.length) {
+      const rel = availRelics[Math.floor(Math.random() * availRelics.length)];
+      run.relics.push(rel.id);
+      extraMsg += ` Reliquia obtenida: ${rel.name}.`;
+    }
+  }
+
+  saveMeta();
+  generatePostBattleRewards();
+  run.phase = 'rewards';
+  run.busy = false;
+  persistRun();
+  refreshRunUI(`¡${enemy.name} debilitado! +${gainedExp} EXP y +${goldEarned} ₽.${extraMsg}`);
+}
+
+function handlePlayerFainted() {
+  const nextAlive = run.team.findIndex(m => m.hp > 0);
+  if (nextAlive !== -1) {
+    run.activeIdx = nextAlive;
+    spriteAnim.playerAlpha = 1;
+    spriteAnim.playerFaintY = 0;
+    run.team[nextAlive].firstTurn = true;
+    run.busy = false;
+    persistRun();
+    refreshRunUI(`¡Adelante, ${run.team[nextAlive].name}!`);
+    return;
+  }
+
+  // Derrota de la run (Permadeath, pero conservas todo lo desbloqueado en el Hub!)
+  meta.activeRun = null;
+  saveMeta();
+  run.busy = false;
+  document.getElementById('run-dialogue').innerHTML = `
+    <div style="color:var(--crimson);">¡Tu equipo ha caído en el Piso ${run.floor}!</div>
+    <div style="font-size:0.82em; color:var(--text-dim);">Tus especies capturadas, IVs récord y Caramelos de Maestría se han conservado en el Umbral del Abismo.</div>
+  `;
+  const cmd = document.getElementById('run-commands');
+  cmd.className = 'command-pane single-col';
+  cmd.innerHTML = `<button class="cmd-btn" onclick="openHubScreen()">▶ Volver al Umbral del Abismo</button>`;
+}
+
+// Lanzamiento y captura con Poké Ball animada
+function throwPokeball(ballId) {
+  if (run.busy || run.phase !== 'battle') return;
+  const enemy = getActiveEnemy();
+  if (run.isTrainer || enemy.isBoss) {
+    refreshRunUI('¡No puedes capturar este Pokémon!');
+    return;
+  }
+  if ((run.bag[ballId] || 0) <= 0) return;
+
+  run.busy = true;
+  run.bag[ballId] -= 1;
+  const ballDef = ITEMS_DB[ballId];
+  SFX.ballThrow();
+
+  // Parábola hacia el enemigo
+  let t = 0;
+  spriteAnim.ball = { x: 280, y: 245, angle: 0, slug: ballDef.slug, visible: true };
+  const throwIv = setInterval(() => {
+    t += 0.08;
+    spriteAnim.ball.x = 280 + (685 - 280) * t;
+    spriteAnim.ball.y = 245 + (135 - 245) * t - Math.sin(t * Math.PI) * 95;
+    spriteAnim.ball.angle += 0.45;
+    if (t >= 1) {
+      clearInterval(throwIv);
+      spriteAnim.enemyAlpha = 0; // Absorbe al Pokémon
+      wobblePokeball(ballDef);
+    }
+  }, 25);
+}
+
+function wobblePokeball(ballDef) {
+  const enemy = getActiveEnemy();
+  const hpFactor = (3 * enemy.maxHp - 2 * enemy.hp) / (3 * enemy.maxHp);
+  const catchChance = Math.min(1, Math.max(0.15, hpFactor * ballDef.rate * 0.55));
+  const caught = Math.random() < catchChance;
+
+  let wobbles = 0;
+  const wIv = setInterval(() => {
+    wobbles++;
+    SFX.ballWobble();
+    spriteAnim.ball.angle = wobbles % 2 === 0 ? -0.35 : 0.35;
+    if (wobbles >= 3) {
+      clearInterval(wIv);
+      spriteAnim.ball.angle = 0;
+      if (caught) {
+        SFX.ballCatch();
+        // Desbloqueo permanente en el Hub!
+        const spMeta = meta.species[enemy.baseSpeciesId];
+        if (spMeta) {
+          spMeta.unlocked = true;
+          spMeta.candies += 3;
+          if (enemy.shinyTier > spMeta.shinyTier) spMeta.shinyTier = enemy.shinyTier;
+        }
+        saveMeta();
+
+        if (run.team.length < 6) {
+          run.team.push(enemy);
+        }
+        spriteAnim.ball.visible = false;
+        generatePostBattleRewards();
+        run.phase = 'rewards';
+        run.busy = false;
+        persistRun();
+        refreshRunUI(`¡Ya está! ¡${enemy.name} ha sido capturado y desbloqueado en tu Hub!`);
+      } else {
+        spriteAnim.ball.visible = false;
+        spriteAnim.enemyAlpha = 1;
+        run.busy = false;
+        refreshRunUI(`¡Oh no! ¡${enemy.name} se ha liberado de la Poké Ball!`);
+      }
+    }
+  }, 420);
+}
+
+// Recompensas post-combate estilo PokéRogue (sprites reales sobre el escenario)
+function generatePostBattleRewards() {
+  const luck = getRunLuck();
+  const count = luck >= 8 ? 4 : 3;
+  const pool = Object.values(ITEMS_DB).filter(it => {
+    if (it.id === 'master_ball' && luck < 6) return false;
+    if (it.cat === 'pack' && Math.random() > 0.14) return false; // Sobres raros!
+    return true;
+  });
+
+  run.rewards = [];
+  for (let i = 0; i < count; i++) {
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    run.rewards.push(pick.id);
+  }
+}
+
+function claimRewardItem(itemId) {
+  const it = ITEMS_DB[itemId];
+  if (!it) return;
+  SFX.heal();
+  applyItemEffect(it);
+  transitionCameraToDoors();
+}
+
+function rerollRewards() {
+  if (run.money < run.rerollCost) return;
+  SFX.click();
+  run.money -= run.rerollCost;
+  run.rerollCost *= 2;
+  generatePostBattleRewards();
+  refreshRunUI(`Recompensas actualizadas. (Siguiente Reroll: ${run.rerollCost} ₽)`);
+}
+
+function applyItemEffect(it) {
+  const player = getActivePlayer();
+  if (it.cat === 'ball') {
+    run.bag[it.id] = (run.bag[it.id] || 0) + it.qty;
+  } else if (it.cat === 'heal') {
+    const mult = hasRelic('alchemist_flask') ? 1.4 : 1;
+    const heal = Math.floor(player.maxHp * it.healPct * mult);
+    player.hp = Math.min(player.maxHp, player.hp + heal);
+  } else if (it.cat === 'pp') {
+    player.moves.forEach(m => m.pp = m.maxPp);
+  } else if (it.cat === 'revive') {
+    const dead = run.team.find(m => m.hp <= 0) || player;
+    dead.hp = Math.max(1, Math.floor(dead.maxHp * it.healPct));
+  } else if (it.cat === 'candy') {
+    player.exp = player.nextExp;
+    player.level += 1;
+    player.maxHp += 4;
+    player.hp = Math.min(player.maxHp, player.hp + 4);
+  } else if (it.cat === 'iv_one') {
+    const keys = ['hp', 'atk', 'def', 'spa', 'spd', 'spe'];
+    const k = keys[Math.floor(Math.random() * keys.length)];
+    meta.species[player.baseSpeciesId].ivs[k] = 31;
+    saveMeta();
+  } else if (it.cat === 'iv_all') {
+    const ivs = meta.species[player.baseSpeciesId].ivs;
+    Object.keys(ivs).forEach(k => ivs[k] = 31);
+    saveMeta();
+  } else if (it.cat === 'held') {
+    run.heldItems[it.id] = Math.min(it.max || 5, (run.heldItems[it.id] || 0) + 1);
+  } else if (it.cat === 'gold') {
+    run.money += it.amount;
+  } else if (it.cat === 'pack') {
+    meta.packs[it.packType] = (meta.packs[it.packType] || 0) + 1;
+    saveMeta();
+  }
+}
+
+/* ============================================================================
+   11. TRANSICIÓN DE CÁMARA HACIA LAS 3 PUERTAS PERSONALIZADAS
+   ============================================================================ */
+function generateThreeDoors() {
+  const validBiomes = BIOMES_DB.filter(b => run.floor >= b.minFloor);
+  const doors = [];
+
+  for (let i = 0; i < 3; i++) {
+    const b = validBiomes[Math.floor(Math.random() * validBiomes.length)];
+    const roll = Math.random();
+
+    if (i === 1 && run.shopCooldown <= 0 && roll < 0.16) {
+      doors.push({ kind: 'shop', label: 'Puesto del Mercader', biome: b });
+    } else if (i === 2 && roll < 0.14) {
+      doors.push({ kind: 'campfire', label: 'Hoguera • Curar/Entrenar', biome: b });
+    } else if (i === 0 && roll < 0.12) {
+      doors.push({ kind: 'shiny', label: 'Destello • Sala Shiny', biome: b });
+    } else if (i === 2 && roll >= 0.14 && roll < 0.25) {
+      doors.push({ kind: 'shrine', label: 'Altar • Ascender Alma', biome: b });
+    } else if (i === 1 && roll >= 0.86) {
+      doors.push({ kind: 'anomaly', label: 'Grieta • Anomalía', biome: b });
+    } else {
+      const hintType = b.types[0];
+      doors.push({ kind: 'biome', label: `${b.name} • ${hintType}`, biome: b });
+    }
+  }
+  return doors;
+}
+
+function transitionCameraToDoors() {
+  if (run.shopCooldown > 0) run.shopCooldown--;
+  run.doors = generateThreeDoors();
+  run.phase = 'doors';
+  cameraState.mode = 'doors';
+  persistRun();
+  refreshRunUI('La cámara avanza hacia la bifurcación... Elige una ruta de ascenso.');
+}
+
+function chooseAscentDoor(doorIdx) {
+  if (run.busy || run.phase !== 'doors') return;
+  const door = run.doors[doorIdx];
+  if (!door) return;
+
+  run.busy = true;
+  SFX.doorStep();
+  cameraState.targetDoorIdx = doorIdx;
+  cameraState.mode = 'entering';
+
+  setTimeout(() => {
+    run.floor += 1;
+    run.biome = door.biome || run.biome;
+    run.currentDoorKind = door.kind;
+    cameraState.mode = 'battle';
+    cameraState.zoom = 1;
+    cameraState.panY = 0;
+    run.busy = false;
+
+    if (door.kind === 'shop') {
+      run.shopCooldown = 4;
+      openVisualShopRoom();
+    } else if (door.kind === 'campfire') {
+      run.phase = 'campfire';
+      persistRun();
+      refreshRunUI('Has llegado a un Campamento seguro. Elige una acción:');
+    } else if (door.kind === 'shrine') {
+      run.phase = 'shrine';
+      persistRun();
+      refreshRunUI('Un Santuario de Ascensión ilumina la sala. Elige una bendición:');
+    } else {
+      setupFloorEncounter();
+    }
+  }, 560);
+}
+
+/* ============================================================================
+   12. TIENDA VISUAL INTEGRADA, CAMPAMENTO Y SANTUARIO
+   ============================================================================ */
+let selectedShopIndex = 0;
+
+function openVisualShopRoom() {
+  run.phase = 'shop';
+  const shopPool = [
+    'super_potion', 'hyper_potion', 'ether', 'revive',
+    'great_ball', 'ultra_ball', 'rare_candy', 'bottle_cap',
+    'leftovers', 'life_orb', 'amulet_coin', 'pack_voucher_basic'
+  ];
+  const shuffled = shopPool.sort(() => Math.random() - 0.5).slice(0, 5);
+  run.shopStock = shuffled.map(id => {
+    const it = ITEMS_DB[id];
+    const scaledPrice = Math.floor(it.price * (1 + run.floor * 0.012));
+    return { itemId: id, price: scaledPrice, sold: false };
+  });
+  selectedShopIndex = 0;
+  persistRun();
+  refreshRunUI('El Mercader Abisal extiende sus mercancías sobre el mostrador.');
+}
+
+function selectShopPedestal(idx) {
+  SFX.click();
+  selectedShopIndex = idx;
+  refreshRunUI();
+}
+
+function buySelectedShopItem() {
+  const entry = run.shopStock[selectedShopIndex];
+  if (!entry || entry.sold) return;
+  if (run.money < entry.price) {
+    refreshRunUI('No tienes suficientes monedas (₽) para ese objeto.');
+    return;
+  }
+  run.money -= entry.price;
+  entry.sold = true;
+  SFX.heal();
+  applyItemEffect(ITEMS_DB[entry.itemId]);
+  persistRun();
+  refreshRunUI(`¡Has adquirido ${ITEMS_DB[entry.itemId].name}!`);
+}
+
+function executeCampfireAction(action) {
+  const player = getActivePlayer();
+  SFX.heal();
+  if (action === 'rest') {
+    run.team.forEach(m => {
+      m.hp = m.maxHp;
+      m.moves.forEach(mv => mv.pp = mv.maxPp);
+    });
+    spriteAnim.playerAlpha = 1;
+    spriteAnim.playerFaintY = 0;
+    refreshRunUI('¡Todo tu equipo ha descansado y recuperado el 100 % de PS y PP!');
+  } else if (action === 'train') {
+    player.level += 2;
+    player.maxHp += 8;
+    player.hp = Math.min(player.maxHp, player.hp + 8);
+    player.stats.atk += 4;
+    player.stats.spa += 4;
+    player.stats.spe += 4;
+    refreshRunUI(`¡${player.name} entrenó duro y subió 2 niveles!`);
+  } else if (action === 'tutor') {
+    const sp = SPECIES_DB.find(s => s.id === player.baseSpeciesId);
+    if (sp && sp.eggMove) {
+      player.moves[player.moves.length - 1] = { id: sp.eggMove, pp: MOVES_DB[sp.eggMove].pp, maxPp: MOVES_DB[sp.eggMove].pp };
+      refreshRunUI(`¡${player.name} aprendió ${MOVES_DB[sp.eggMove].name}!`);
+    }
+  }
+  setTimeout(() => transitionCameraToDoors(), 850);
+}
+
+function executeShrineBlessing(kind) {
+  const player = getActivePlayer();
+  SFX.cardReveal('epic');
+  if (kind === 'shiny') {
+    player.shinyTier = Math.min(3, (player.shinyTier || 0) + 1);
+    const spMeta = meta.species[player.baseSpeciesId];
+    if (spMeta && player.shinyTier > spMeta.shinyTier) spMeta.shinyTier = player.shinyTier;
+    saveMeta();
+    refreshRunUI(`¡${player.name} ascendió a Shiny Tier ★${player.shinyTier}! Aumenta tu Suerte.`);
+  } else if (kind === 'passive') {
+    player.passiveActive = true;
+    refreshRunUI(`¡Se ha despertado la pasiva "${player.passiveName}" en ${player.name} para toda la run!`);
+  } else if (kind === 'egg') {
+    const sp = SPECIES_DB.find(s => s.id === player.baseSpeciesId);
+    if (sp && sp.eggMove) {
+      meta.species[sp.id].eggMoveUnlocked = true;
+      saveMeta();
+      player.moves[player.moves.length - 1] = { id: sp.eggMove, pp: MOVES_DB[sp.eggMove].pp, maxPp: MOVES_DB[sp.eggMove].pp };
+      refreshRunUI(`¡${player.name} desbloqueó permanentemente ${MOVES_DB[sp.eggMove].name}!`);
+    }
+  }
+  setTimeout(() => transitionCameraToDoors(), 900);
+}
+
+/* ============================================================================
+   13. ACTUALIZACIÓN DE INTERFAZ EN PARTIDA (SIN VENTANAS EMERGENTES)
+   ============================================================================ */
+let commandSubmenu = 'main'; // 'main' | 'fight' | 'balls' | 'party'
+
+function refreshRunUI(customDialogue = null) {
+  if (!run) return;
+
+  // Barra superior
+  document.getElementById('hud-biome-floor').textContent = `${run.biome.name} - ${run.floor}`;
+  document.getElementById('hud-money').textContent = `${run.money.toLocaleString('es-ES')} ₽`;
+  document.getElementById('hud-luck-mini').textContent = `Suerte: ${getLuckRankLabel(getRunLuck())}`;
+
+  // Tira superior izquierda de iconos de objetos y reliquias (con tooltip al pasar ratón)
+  const strip = document.getElementById('held-icons-strip');
+  strip.innerHTML = '';
+  run.relics.forEach(relId => {
+    const rel = RELICS_DB.find(r => r.id === relId);
+    if (!rel) return;
+    const slot = document.createElement('div');
+    slot.className = 'hud-mini-icon';
+    slot.appendChild(createRelicCanvas(rel.id, 22));
+    slot.onmouseenter = () => showHudTooltip(rel.name, rel.desc);
+    slot.onmouseleave = hideHudTooltip;
+    strip.appendChild(slot);
+  });
+  Object.entries(run.heldItems).forEach(([itId, count]) => {
+    if (count <= 0) return;
+    const it = ITEMS_DB[itId];
+    if (!it) return;
+    const slot = document.createElement('div');
+    slot.className = 'hud-mini-icon';
+    slot.innerHTML = `<img src="${getItemSpriteUrl(it.slug)}" alt="" /><span class="hud-mini-count">${count}</span>`;
+    slot.onmouseenter = () => showHudTooltip(it.name, it.desc);
+    slot.onmouseleave = hideHudTooltip;
+    strip.appendChild(slot);
+  });
+
+  // Visibilidad de HUDs según fase
+  const enemyHud = document.getElementById('enemy-hud');
+  const playerHud = document.getElementById('player-hud');
+  const doorsOverlay = document.getElementById('doors-overlay');
+  const shopOverlay = document.getElementById('shop-overlay');
+  const rewardOverlay = document.getElementById('reward-overlay');
+
+  enemyHud.style.display = run.phase === 'battle' ? 'block' : 'none';
+  playerHud.style.display = (run.phase === 'battle' || run.phase === 'campfire' || run.phase === 'shrine') ? 'block' : 'none';
+  doorsOverlay.style.display = run.phase === 'doors' ? 'flex' : 'none';
+  shopOverlay.style.display = run.phase === 'shop' ? 'flex' : 'none';
+  rewardOverlay.style.display = run.phase === 'rewards' ? 'flex' : 'none';
+
+  // Actualizar HUD Enemigo
+  const enemy = getActiveEnemy();
+  if (enemy && run.phase === 'battle') {
+    document.getElementById('enemy-boss-badge').style.display = enemy.isBoss ? 'inline-block' : 'none';
+    document.getElementById('enemy-name').textContent = `${enemy.name}${enemy.shinyTier > 0 ? ' ★' : ''}`;
+    document.getElementById('enemy-lvl').textContent = enemy.level;
+    const ePct = Math.max(0, (enemy.hp / enemy.maxHp) * 100);
+    const eBar = document.getElementById('enemy-hp-bar');
+    eBar.style.width = `${ePct}%`;
+    eBar.style.backgroundColor = ePct > 50 ? '#4ade80' : ePct > 22 ? '#facc15' : '#ef4444';
+    document.getElementById('enemy-type-line').textContent = enemy.types.join(' / ');
+  }
+
+  // Actualizar HUD Jugador
+  const player = getActivePlayer();
+  if (player) {
+    document.getElementById('player-name').textContent = `${player.name}${player.shinyTier > 0 ? ' ★' : ''}`;
+    document.getElementById('player-lvl').textContent = player.level;
+    const pPct = Math.max(0, (player.hp / player.maxHp) * 100);
+    const pBar = document.getElementById('player-hp-bar');
+    pBar.style.width = `${pPct}%`;
+    pBar.style.backgroundColor = pPct > 50 ? '#4ade80' : pPct > 22 ? '#facc15' : '#ef4444';
+    document.getElementById('player-hp-num').textContent = `${player.hp}/${player.maxHp}`;
+    document.getElementById('player-exp-bar').style.width = `${Math.min(100, (player.exp / player.nextExp) * 100)}%`;
+    document.getElementById('player-status-tag').textContent = player.passiveActive ? `Pasiva: ${player.passiveName}` : player.types.join('/');
+  }
+
+  // Diálogo y panel de comandos según fase
+  const diag = document.getElementById('run-dialogue');
+  const cmd = document.getElementById('run-commands');
+  if (customDialogue) diag.textContent = customDialogue;
+
+  if (run.phase === 'battle') {
+    if (!customDialogue) diag.textContent = `¿Qué debería hacer ${player.name}?`;
+    renderBattleCommands(cmd);
+  } else if (run.phase === 'rewards') {
+    const row = document.getElementById('reward-sprites-row');
+    row.innerHTML = '';
+    run.rewards.forEach(itemId => {
+      const it = ITEMS_DB[itemId];
+      const node = document.createElement('div');
+      node.className = 'reward-choice-node';
+      node.innerHTML = `
+        <img src="${getItemSpriteUrl(it.slug)}" alt="${it.name}" />
+        <div style="font-size:11px; margin-top:4px; text-align:center;">${it.name}</div>
+      `;
+      node.onmouseenter = () => { diag.textContent = `${it.name}: ${it.desc}`; };
+      node.onclick = () => claimRewardItem(itemId);
+      row.appendChild(node);
+    });
+
+    cmd.className = 'command-pane single-col';
+    cmd.innerHTML = `
+      <button class="cmd-btn" ${run.money < run.rerollCost ? 'disabled' : ''} onclick="rerollRewards()">
+        Cambiar Objetos (${run.rerollCost} ₽)
+      </button>
+      <button class="cmd-btn" onclick="transitionCameraToDoors()">
+        Saltar y Avanzar ▶
+      </button>
+    `;
+  } else if (run.phase === 'doors') {
+    doorsOverlay.innerHTML = '';
+    run.doors.forEach((door, idx) => {
+      const spot = document.createElement('div');
+      spot.className = 'door-hotspot';
+      spot.innerHTML = `<div class="door-sign-integrated pr-text-shadow">${door.label}</div>`;
+      spot.onclick = () => chooseAscentDoor(idx);
+      doorsOverlay.appendChild(spot);
+    });
+    cmd.className = 'command-pane single-col';
+    cmd.innerHTML = `<div style="font-size:12px; color:var(--text-dim); text-align:center;">Haz clic directamente sobre una de las 3 entradas del escenario</div>`;
+  } else if (run.phase === 'shop') {
+    const counter = document.getElementById('shop-counter-items');
+    counter.innerHTML = '';
+    run.shopStock.forEach((entry, idx) => {
+      const it = ITEMS_DB[entry.itemId];
+      const ped = document.createElement('div');
+      ped.className = 'shop-item-pedestal' + (idx === selectedShopIndex ? ' selected' : '') + (entry.sold ? ' sold' : '');
+      ped.innerHTML = `
+        <img src="${getItemSpriteUrl(it.slug)}" alt="${it.name}" />
+        <div class="shop-item-name">${it.name}</div>
+        <div class="shop-item-price">${entry.sold ? 'AGOTADO' : entry.price + ' ₽'}</div>
+      `;
+      ped.onclick = () => selectShopPedestal(idx);
+      counter.appendChild(ped);
+    });
+
+    const sel = run.shopStock[selectedShopIndex];
+    const selItem = sel ? ITEMS_DB[sel.itemId] : null;
+    if (selItem && !sel.sold) {
+      diag.textContent = `${selItem.name} (${sel.price} ₽): ${selItem.desc}`;
+    }
+
+    cmd.className = 'command-pane single-col';
+    cmd.innerHTML = `
+      <button class="cmd-btn" ${!sel || sel.sold || run.money < sel.price ? 'disabled' : ''} onclick="buySelectedShopItem()">
+        Comprar Objeto Seleccionado
+      </button>
+      <button class="cmd-btn" onclick="transitionCameraToDoors()">
+        Salir de la Tienda ▶
+      </button>
+    `;
+  } else if (run.phase === 'campfire') {
+    cmd.className = 'command-pane single-col';
+    cmd.innerHTML = `
+      <button class="cmd-btn" onclick="executeCampfireAction('rest')">Descansar (Curar 100 % PS y PP)</button>
+      <button class="cmd-btn" onclick="executeCampfireAction('train')">Entrenar (+2 Niveles al líder)</button>
+      <button class="cmd-btn" onclick="executeCampfireAction('tutor')">Tutoría (Aprender Mov. Especial)</button>
+    `;
+  } else if (run.phase === 'shrine') {
+    cmd.className = 'command-pane single-col';
+    cmd.innerHTML = `
+      <button class="cmd-btn" onclick="executeShrineBlessing('shiny')">Ascender Nivel Shiny (+Suerte)</button>
+      <button class="cmd-btn" onclick="executeShrineBlessing('passive')">Despertar Pasiva en esta Run</button>
+      <button class="cmd-btn" onclick="executeShrineBlessing('egg')">Grabar Mov. Especial Permanente</button>
+    `;
+  }
+}
+
+function renderBattleCommands(cmd) {
+  const player = getActivePlayer();
+  if (commandSubmenu === 'main') {
+    cmd.className = 'command-pane';
+    cmd.innerHTML = `
+      <button class="cmd-btn" onclick="setCommandSubmenu('fight')">Luchar</button>
+      <button class="cmd-btn" onclick="setCommandSubmenu('balls')">Balls / Mochila</button>
+      <button class="cmd-btn" onclick="setCommandSubmenu('party')">Pokémon</button>
+      <button class="cmd-btn" onclick="goToTitle()">Guardar y Salir</button>
+    `;
+  } else if (commandSubmenu === 'fight') {
+    cmd.className = 'command-pane';
+    cmd.innerHTML = player.moves.map((m, idx) => {
+      const mv = MOVES_DB[m.id];
+      const bg = TYPE_COLORS[mv.type] || '#64748b';
+      return `
+        <button class="cmd-btn" ${m.pp <= 0 ? 'disabled' : ''} onclick="playerUseMove(${idx})">
+          <span>${mv.name}</span>
+          <span class="type-pill" style="background:${bg}">${mv.type} ${m.pp}/${m.maxPp}</span>
+        </button>
+      `;
+    }).join('') + `<button class="cmd-btn" style="grid-column: span 2; justify-content:center;" onclick="setCommandSubmenu('main')">◀ Atrás</button>`;
+  } else if (commandSubmenu === 'balls') {
+    cmd.className = 'command-pane';
+    const bagEntries = Object.entries(run.bag).filter(([, qty]) => qty > 0);
+    cmd.innerHTML = bagEntries.map(([id, qty]) => {
+      const it = ITEMS_DB[id];
+      if (!it) return '';
+      const fn = it.cat === 'ball' ? `throwPokeball('${id}')` : `useBagHealItem('${id}')`;
+      return `
+        <button class="cmd-btn" onclick="${fn}">
+          <img src="${getItemSpriteUrl(it.slug)}" alt="" />
+          <span>${it.name.split(' x')[0]} x${qty}</span>
+        </button>
+      `;
+    }).join('') + `<button class="cmd-btn" style="grid-column: span 2; justify-content:center;" onclick="setCommandSubmenu('main')">◀ Atrás</button>`;
+  } else if (commandSubmenu === 'party') {
+    cmd.className = 'command-pane';
+    cmd.innerHTML = run.team.map((m, idx) => `
+      <button class="cmd-btn" ${idx === run.activeIdx || m.hp <= 0 ? 'disabled' : ''} onclick="switchActiveMon(${idx})">
+        <img src="${getMonSpriteUrl(m.speciesId, false, m.shinyTier > 0)}" alt="" />
+        <span>${m.name} (${m.hp}/${m.maxHp})</span>
+      </button>
+    `).join('') + `<button class="cmd-btn" style="grid-column: span 2; justify-content:center;" onclick="setCommandSubmenu('main')">◀ Atrás</button>`;
+  }
+}
+
+function setCommandSubmenu(sub) {
+  SFX.click();
+  commandSubmenu = sub;
+  refreshRunUI();
+}
+
+function useBagHealItem(id) {
+  if (run.busy || (run.bag[id] || 0) <= 0) return;
+  run.bag[id] -= 1;
+  SFX.heal();
+  applyItemEffect(ITEMS_DB[id]);
+  commandSubmenu = 'main';
+  refreshRunUI(`Has usado ${ITEMS_DB[id].name}.`);
+}
+
+function switchActiveMon(idx) {
+  if (run.busy || idx === run.activeIdx || run.team[idx].hp <= 0) return;
+  SFX.click();
+  run.activeIdx = idx;
+  run.team[idx].firstTurn = true;
+  spriteAnim.playerAlpha = 1;
+  spriteAnim.playerFaintY = 0;
+  commandSubmenu = 'main';
+  persistRun();
+  refreshRunUI(`¡Adelante, ${run.team[idx].name}!`);
+}
+
+function showHudTooltip(title, desc) {
+  const box = document.getElementById('hud-tooltip');
+  document.getElementById('tooltip-title').textContent = title;
+  document.getElementById('tooltip-desc').textContent = desc;
+  box.style.display = 'block';
+}
+
+function hideHudTooltip() {
+  document.getElementById('hud-tooltip').style.display = 'none';
+}
+
+/* ============================================================================
+   14. HERRAMIENTAS DE PRUEBA (SANDBOX DISCRETO)
+   ============================================================================ */
+function toggleDevDrawer() {
+  const d = document.getElementById('dev-drawer');
+  d.style.display = d.style.display === 'flex' ? 'none' : 'flex';
+}
+function devAddPack(t) { meta.packs[t] = (meta.packs[t] || 0) + 1; saveMeta(); if (document.getElementById('screen-tcg').classList.contains('active')) renderTcgStage(); }
+function devAddMoney() { if (run) { run.money += 5000; refreshRunUI('+5.000 ₽ añadidos.'); } }
+function devJumpFloor(f) {
+  if (!run) startNewRun();
+  run.floor = f;
+  run.team.forEach(m => { m.level = Math.max(m.level, f + 4); m.maxHp = m.level * 5; m.hp = m.maxHp; });
+  setupFloorEncounter();
+}
+function devForceShop() { if (!run) startNewRun(); openVisualShopRoom(); }
+function devForceDoors() { if (!run) startNewRun(); transitionCameraToDoors(); }
+
+// Inicialización al cargar
+updateTitleStats();
+</script>
+</body>
+</html>
