@@ -1,5 +1,5 @@
 /* ============================================================================
-   assets.js — Registro central de imágenes de PokéAbyss para GitHub Pages
+   assets.js — Registro central de imágenes de PokéAbyss para GitHub Pages y local
    ============================================================================ */
 window.POKEABYSS_ASSETS = {
   // Pantalla de título
@@ -23,18 +23,33 @@ window.POKEABYSS_ASSETS = {
   boss_necrozma: './assets/boss_necrozma.png',
   boss_antiarceus: './assets/boss_antiarceus.png',
 
-  // Hojas de sprites (entrenadores, Anti-Arceus, reliquias y portales)
+  // Hojas de sprites opcionales (entrenadores, Anti-Arceus, reliquias y portales)
   sprites_sheet: './assets/sprites_sheet.png',
   portals_sheet: './assets/portals_and_packs_sheet.png',
 
-  // Archivos recortados individuales opcionales (tienen prioridad si existen)
+  // Archivos recortados individuales opcionales (tienen prioridad si existen en assets/)
   individualPaths: {
     route_fork_bg: './assets/rooms/route_fork_bg.png',
     shop_bg: './assets/rooms/shop_bg.png',
+    tcg_altar_bg: './assets/rooms/tcg_altar_bg.png',
     campfire: './assets/rooms/campfire.png',
     shiny_sanctuary: './assets/rooms/shiny_sanctuary.png',
     ascension_shrine: './assets/rooms/ascension_shrine.png',
     antiarceus: './assets/sprites/antiarceus.png',
-    player_back: './assets/sprites/player_back.png'
+    player_back: './assets/sprites/player_back.png',
+    player_front: './assets/sprites/player_front.png',
+    merchant: './assets/sprites/merchant.png',
+    rival_shadow: './assets/sprites/rival_shadow.png',
+    gym_leader: './assets/sprites/gym_leader.png',
+    champion: './assets/sprites/champion.png',
+    pack_abyss: './assets/packs/pack_abyss.png',
+    pack_spectral: './assets/packs/pack_spectral.png',
+    pack_primordial: './assets/packs/pack_primordial.png',
+    relic_prism: './assets/items/relic_prism.png',
+    relic_sleeping_bag: './assets/items/relic_sleeping_bag.png',
+    relic_everstone: './assets/items/relic_everstone.png',
+    relic_flask: './assets/items/relic_flask.png',
+    relic_vanguard: './assets/items/relic_vanguard.png',
+    relic_void_shard: './assets/items/relic_void_shard.png'
   }
 };
