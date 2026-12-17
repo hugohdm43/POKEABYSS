@@ -1646,12 +1646,12 @@ window.PokeAbyss = window.PokeAbyss || {};
         <div style="font-size:16px; color:#93c5fd; text-align:center;">Los objetos equipables se acumulan automáticamente en tu Pokémon activo.</div>
       `;
       this._pendingRewards = choices;
+      });
     }
 
     _itemNeedsTarget(item) {
       if (item.kind === "relic" || item.id === "amulet_coin") return false;
       return ["held", "candy", "evolve", "iv_cap", "vitamin", "heal", "pp", "revive"].includes(item.kind);
-      });
     }
 
     claimReward(idx) {
