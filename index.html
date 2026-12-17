@@ -38,6 +38,9 @@
     <button class="px-btn sm purple" onclick="game.sbTriggerAnomaly()">ANOMALÍA</button>
     <button class="px-btn sm gold" onclick="game.sbForceShiny()">SALA SHINY</button>
     <button class="px-btn sm primary" onclick="game.sbOpenShop()">TIENDA</button>
+    <button class="px-btn sm" onclick="game.sbLevelUp(10, false)">+10 NIV</button>
+    <button class="px-btn sm" onclick="game.sbLevelUp(10, true)">+10 EQUIPO</button>
+    <button class="px-btn sm gold" onclick="game.sbLevelUp(100, true, true)">NIV. 100</button>
   </div>
 
   <!-- ESCENARIO PRINCIPAL -->
@@ -340,5 +343,6 @@
 <script src="js/ui/battle-hud.js"></script>
 <script src="js/ui/hub-tcg.js"></script>
 <script src="js/main.js"></script>
+<script src="js/sandbox-levelup.js"></script>
 </body>
 </html>
