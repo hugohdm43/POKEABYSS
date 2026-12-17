@@ -155,33 +155,39 @@ window.PokeAbyss = window.PokeAbyss || {};
     return { damage: finalDmg, effectiveness: eff, crit };
   }
 
-  // Fórmula de Captura Gen 6 de AttemptCapturePhase (PokéRogue)
-  function computePokeRogueCapture(enemy, ballType, dexUnlockedCount = 27) {
-    const ballMultMap = { pokeball: 1, greatball: 1.5, ultraball: 2, rogueball: 3, masterball: -1 };
-    const ballMult = ballMultMap[ballType] ?? 1;
-    if (ballMult === -1) return { caught: true, shakes: 3, critical: true };
+  // Fórmula de Captura equilibrada (escala bien con PS restantes, estado, BST y tipo de Ball)
+  function getCaptureChance(enemy, ballType, dexUnlockedCount = 27) {
+    const ballMultMap = { pokeball: 1.0, greatball: 1.75, ultraball: 2.5, rogueball: 3.5, masterball: -1 };
+    const ballMult = ballMultMap[ballType] ?? 1.0;
+    if (ballMult === -1) return 1.0;
 
-    const baseRate = enemy.isBoss ? 30 : Math.max(45, 255 - Math.floor((enemy.bst || 350) * 0.32));
+    const baseRate = enemy.isBoss ? 45 : Math.max(60, 255 - Math.floor((enemy.bst || 320) * 0.28));
     const statusMult = (enemy.status === "slp" || enemy.status === "frz") ? 2.5
       : (enemy.status ? 1.5 : 1.0);
-    const _3m = 3 * enemy.maxHp;
-    const _2h = 2 * enemy.hp;
-    const modCatchRate = Math.max(1, Math.round(((_3m - _2h) * baseRate * ballMult / _3m) * statusMult));
+    const maxHp = Math.max(1, enemy.maxHp || 1);
+    const curHp = Math.max(0, enemy.hp || 0);
+    const hpFactor = (3 * maxHp - 2 * curHp) / (3 * maxHp);
 
-    if (modCatchRate >= 255) return { caught: true, shakes: 3, critical: false };
+    // Ratio directo: de ~20-40% con Poké Ball a PS llenos hasta 100% con PS bajos / estado / Ultra o Rogue Ball
+    const modCatchRate = Math.min(255, Math.max(1, Math.round(hpFactor * baseRate * ballMult * statusMult)));
+    if (modCatchRate >= 255) return 1.0;
 
-    const shakeProb = Math.round(65536 / Math.pow(255 / modCatchRate, 0.1875));
-    const dexMult = dexUnlockedCount > 600 ? 2 : (dexUnlockedCount > 200 ? 1 : 0.5);
-    const critChance = Math.floor((dexMult * Math.min(255, modCatchRate)) / 6);
-    const isCritical = Math.floor(Math.random() * 256) < critChance;
+    const shakeProb = Math.min(1, 1 / Math.pow(255 / modCatchRate, 0.1875));
+    const dexMult = dexUnlockedCount > 600 ? 2 : (dexUnlockedCount > 200 ? 1 : 0.75);
+    const critChance = Math.min(0.5, (dexMult * modCatchRate) / 512);
+    const fullProb = critChance * shakeProb + (1 - critChance) * Math.pow(shakeProb, 3);
+    return Math.max(0.05, Math.min(0.99, fullProb));
+  }
 
-    const checks = isCritical ? 1 : 3;
-    let shakes = 0;
-    for (let i = 0; i < checks; i++) {
-      if (Math.floor(Math.random() * 65536) < shakeProb) shakes++;
-      else return { caught: false, shakes, critical: isCritical };
-    }
-    return { caught: true, shakes: 3, critical: isCritical };
+  function computePokeRogueCapture(enemy, ballType, dexUnlockedCount = 27) {
+    if (ballType === "masterball") return { caught: true, shakes: 3, critical: true, chancePct: 100 };
+
+    const chance = getCaptureChance(enemy, ballType, dexUnlockedCount);
+    const roll = Math.random();
+    const caught = roll < chance;
+    const isCritical = caught && Math.random() < Math.min(0.35, chance * 0.35);
+    const shakes = caught ? 3 : Math.min(2, Math.floor((roll / Math.max(0.01, 1 - chance)) * 3));
+    return { caught, shakes, critical: isCritical, chancePct: Math.round(chance * 100) };
   }
 
   ns.BattleMath = {
@@ -191,6 +197,7 @@ window.PokeAbyss = window.PokeAbyss || {};
     getTypeEffectiveness,
     applyBossSegmentCap,
     calculateDamage,
+    getCaptureChance,
     computePokeRogueCapture
   };
 })(window.PokeAbyss);

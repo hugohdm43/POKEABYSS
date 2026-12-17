@@ -137,7 +137,7 @@ window.PokeAbyss = window.PokeAbyss || {};
     { id: "rarecandy", name: "Caramelo Raro", tier: "epico", price: 700, kind: "candy", lvlAmt: 1, sprite: ITEM_SPRITE_BASE + "rare-candy.png", desc: "+1 Nivel a un Pokémon del equipo." },
     { id: "silver_cap", name: "Chapa Plateada", tier: "epico", price: 1100, kind: "iv_cap", capMode: "single", sprite: ITEM_SPRITE_BASE + "bottle-cap.png", desc: "Sube un IV a 31 en la run y lo guarda en el Hub." },
     { id: "life_orb", name: "Vidasfera", tier: "epico", price: 950, kind: "held", heldId: "life_orb", sprite: ITEM_SPRITE_BASE + "life-orb.png", desc: "Equipable: +30% daño a cambio de 10% PS por ataque." },
-    { id: "amulet_coin", name: "Amuleto Moneda", tier: "epico", price: 900, kind: "held", heldId: "amulet_coin", sprite: ITEM_SPRITE_BASE + "amulet-coin.png", desc: "Equipable: +25% dinero ganado tras combatir." },
+    { id: "amulet_coin", name: "Amuleto Moneda", tier: "epico", price: 900, kind: "relic", relicId: "amulet_coin", sprite: ITEM_SPRITE_BASE + "amulet-coin.png", desc: "Inventario jugador: +25% dinero ganado tras combatir." },
 
     // TIER 4: ROGUE
     { id: "rogueball_x3", name: "Rogue Ball x3", tier: "rogue", price: 1200, kind: "ball", ballType: "rogueball", qty: 3, sprite: ITEM_SPRITE_BASE + "luxury-ball.png", desc: "3 Rogue Balls (ratio x3.0)." },
@@ -155,6 +155,7 @@ window.PokeAbyss = window.PokeAbyss || {};
 
   // 9 Reliquias Exclusivas de Run
   const RELICS = [
+    { id: "amulet_coin", name: "Amuleto Moneda", tier: "epico", glyph: "💰", desc: "+25% de dinero ganado tras combatir (acumulable en inventario)." },
     { id: "prisma_fortuna", name: "Prisma de la Fortuna", tier: "rogue", glyph: "◈", desc: "Cada Shiny en tu equipo gana +5% en todas sus estadísticas." },
     { id: "saco_lujo", name: "Saco de Dormir de Lujo", tier: "rogue", glyph: "⛺", desc: "Permite elegir 2 acciones en los Campamentos en vez de 1." },
     { id: "piedra_eterna", name: "Piedra Eterna Afilada", tier: "rogue", glyph: "◆", desc: "Los Pokémon que aún pueden evolucionar reciben +25% Ataque y Defensas." },

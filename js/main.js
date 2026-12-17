@@ -397,6 +397,11 @@ window.PokeAbyss = window.PokeAbyss || {};
           pokeball: 5, greatball: 0, ultraball: 0, rogueball: 0, masterball: 0,
           potion: 2, superpotion: 0, hyperpotion: 0, maxpotion: 0, ether: 1, revive: 0, fullheal: 0
         },
+        bagPotionCharges: 2,
+        bagPotionMax: 2,
+        shopStock: null,
+        shopFloor: -1,
+        shopRestockCount: 0,
         team: [],
         activeIdx: 0,
         enemyParty: [],
@@ -547,21 +552,32 @@ window.PokeAbyss = window.PokeAbyss || {};
       }, () => this._showMainCommands());
     }
 
+    _getScaledPotionInfo() {
+      const f = this.run ? this.run.floor : 1;
+      if (f >= 70) return { key: "maxpotion", name: "Poción Máxima", pct: 1.0 };
+      if (f >= 35) return { key: "hyperpotion", name: "Hiperpoción", pct: 0.75 };
+      if (f >= 15) return { key: "superpotion", name: "Superpoción", pct: 0.50 };
+      return { key: "potion", name: "Poción", pct: 0.25 };
+    }
+
     openBagMenu() {
       if (this._consoleLocked) return;
       const box = document.getElementById("console-actions");
       const bag = this.run.bag;
-      const entries = [
-        { key: "pokeball", label: `Poké Ball (${bag.pokeball})`, fn: () => this.attemptCapture("pokeball") },
-        { key: "greatball", label: `Super Ball (${bag.greatball})`, fn: () => this.attemptCapture("greatball") },
-        { key: "ultraball", label: `Ultra Ball (${bag.ultraball})`, fn: () => this.attemptCapture("ultraball") },
-        { key: "rogueball", label: `Rogue Ball (${bag.rogueball})`, fn: () => this.attemptCapture("rogueball") },
-        { key: "masterball", label: `Master Ball (${bag.masterball})`, fn: () => this.attemptCapture("masterball") },
-        { key: "potion", label: `Poción (${bag.potion})`, fn: () => this.useHealingItem("potion", 0.25) },
-        { key: "superpotion", label: `Superpoción (${bag.superpotion})`, fn: () => this.useHealingItem("superpotion", 0.50) },
-        { key: "hyperpotion", label: `Hiperpoción (${bag.hyperpotion})`, fn: () => this.useHealingItem("hyperpotion", 0.75) },
-        { key: "ether", label: `Éter (${bag.ether})`, fn: () => this.useEtherItem() }
-      ].filter(e => bag[e.key] > 0);
+      const pInfo = this._getScaledPotionInfo();
+      const charges = this.run.bagPotionCharges ?? 0;
+      const maxCharges = this.run.bagPotionMax ?? 2;
+      const entries = [];
+      if (charges > 0) {
+        entries.push({ label: `${pInfo.name} (${charges}/${maxCharges})`, fn: () => this.useScaledBagPotion() });
+      }
+      if (bag.ether > 0) entries.push({ label: `Éter (${bag.ether})`, fn: () => this.useEtherItem() });
+      ["pokeball", "greatball", "ultraball", "rogueball", "masterball"].forEach(k => {
+        if (bag[k] > 0) {
+          const names = { pokeball: "Poké Ball", greatball: "Super Ball", ultraball: "Ultra Ball", rogueball: "Rogue Ball", masterball: "Master Ball" };
+          entries.push({ label: `${names[k]} (${bag[k]})`, fn: () => this.attemptCapture(k) });
+        }
+      });
 
       box.innerHTML = entries.slice(0, 3).map((e, idx) =>
         `<button class="action-btn" id="bag-act-${idx}"><div>${e.label}</div></button>`
@@ -715,7 +731,7 @@ window.PokeAbyss = window.PokeAbyss || {};
         name: "CapturePhase",
         start: done => {
           const res = computePokeRogueCapture(enemy, ballType, Object.keys(this.meta.unlocked).length);
-          this._setDialog(`¡Lanzaste una ${ballType.toUpperCase()}!`, `Sacudidas: ${res.shakes}/3${res.critical ? " · ¡Captura Crítica!" : ""}`);
+          this._setDialog(`¡Lanzaste una ${ballType.toUpperCase()}! (${res.chancePct}% ratio)`, `Sacudidas: ${res.shakes}/3${res.critical ? " · ¡Captura Crítica!" : ""}`);
           this._beep(600, 0.08);
           setTimeout(() => {
             if (res.caught) {
@@ -756,6 +772,29 @@ window.PokeAbyss = window.PokeAbyss || {};
       if (this.run.team.length < 6) {
         this.run.team.push(enemy);
       }
+    }
+
+    useScaledBagPotion() {
+      const player = this._getActivePlayer();
+      if ((this.run.bagPotionCharges ?? 0) <= 0) {
+        this._setDialog("No te quedan cargas de poción. Rellénalas en un Campamento.");
+        return;
+      }
+      if (player.hp >= player.maxHp) {
+        this._setDialog(`${player.name} ya tiene todos sus PS.`);
+        return;
+      }
+      const pInfo = this._getScaledPotionInfo();
+      const keepChance = this.run.relics.includes("frasco_alquimista") ? 0.30 : 0;
+      if (Math.random() >= keepChance) this.run.bagPotionCharges--;
+
+      let healMult = this.run.relics.includes("frasco_alquimista") ? 1.5 : 1.0;
+      if (this.run.floor === 100) healMult *= 0.75;
+      const amount = Math.max(1, Math.floor(player.maxHp * pInfo.pct * healMult));
+      player.hp = Math.min(player.maxHp, player.hp + amount);
+      updateBattleHUD(this.run, this.run.enemyParty[this.run.enemyIdx], player, id => !!this.meta.unlocked[id]);
+      this._setDialog(`¡Usaste ${pInfo.name}! ${player.name} recuperó ${amount} PS (${this.run.bagPotionCharges}/${this.run.bagPotionMax}).`);
+      this._queueEnemyResponseOnly();
     }
 
     useHealingItem(itemKey, pct) {
@@ -1003,8 +1042,8 @@ window.PokeAbyss = window.PokeAbyss || {};
               }, 1500);
             } else {
               this._setDialog(`¡${player.name} se ha debilitado! Elige otro Pokémon.`);
-              done();
-              setTimeout(() => this.openPartyMenu(true), 120);
+              this.phases.clear();
+              this.openPartyMenu(true);
             }
             return;
           }
@@ -1017,6 +1056,8 @@ window.PokeAbyss = window.PokeAbyss || {};
 
     _grantVictoryExpAndGold(enemy) {
       let gold = 120 + this.run.floor * 18 + (enemy.isBoss ? 500 : 0);
+      const coinCount = (this.run.relics || []).filter(r => r === "amulet_coin").length;
+      if (coinCount > 0) gold = Math.floor(gold * (1 + 0.25 * coinCount));
       if (this.run.relics.includes("cafetera_rota")) gold *= 2;
       this.run.money += gold;
 
@@ -1086,6 +1127,7 @@ window.PokeAbyss = window.PokeAbyss || {};
     }
 
     _itemNeedsTarget(item) {
+      if (item.kind === "relic" || item.id === "amulet_coin") return false;
       return ["held", "candy", "evolve", "iv_cap", "vitamin", "heal", "pp", "revive"].includes(item.kind);
     }
 
@@ -1169,6 +1211,7 @@ window.PokeAbyss = window.PokeAbyss || {};
       this._beep(620, 0.08);
       this.run.inPostBiomeSpecial = true;
       if (kind === "camp") {
+        this.run.bagPotionCharges = this.run.bagPotionMax ?? 2;
         if (!this.run.relics.includes("cafetera_rota")) {
           this.run.team.forEach(m => {
             if (m.hp > 0) {
@@ -1178,7 +1221,7 @@ window.PokeAbyss = window.PokeAbyss || {};
             }
           });
         }
-        this._setDialog("Has descansado en el campamento. ¡Equipo recuperado al 100%!");
+        this._setDialog("Has descansado en el campamento. ¡Equipo y pociones de mochila recargados!");
         this._finishSpecialRoom();
       } else if (kind === "train") {
         this.run.team.forEach(m => {
@@ -1253,6 +1296,10 @@ window.PokeAbyss = window.PokeAbyss || {};
       } else if (item.kind === "pack") {
         this.meta.packs += 1;
         this._saveMeta();
+      } else if (item.kind === "relic") {
+        const rid = item.relicId || item.id;
+        this.run.relics.push(rid);
+        this._setDialog(`¡${item.name} guardado en el inventario del jugador!`);
       } else if (item.kind === "held" && target) {
         target.heldItems.push(item.heldId);
       } else if (item.kind === "candy" && target) {
@@ -1338,10 +1385,19 @@ window.PokeAbyss = window.PokeAbyss || {};
       }
     }
 
-    _openVisualShop() {
+    _getShopRestockCost() {
+      return 200 * ((this.run.shopRestockCount || 0) + 1);
+    }
+
+    _openVisualShop(forceNewStock = false) {
       this.sceneMode = "shop";
-      const stock = rollRewardChoices(this.run, 4);
-      this._shopStock = stock;
+      if (forceNewStock || !this.run.shopStock || this.run.shopFloor !== this.run.floor) {
+        this.run.shopStock = rollRewardChoices(this.run, 4).map(it => ({ ...it, sold: false }));
+        this.run.shopFloor = this.run.floor;
+        if (!forceNewStock) this.run.shopRestockCount = 0;
+      }
+      const stock = this.run.shopStock;
+      const restockCost = this._getShopRestockCost();
       const overlay = document.getElementById("arena-overlay");
       overlay.style.display = "flex";
       overlay.innerHTML = `
@@ -1349,37 +1405,53 @@ window.PokeAbyss = window.PokeAbyss || {};
           <span>MERCADER ABISAL (PISO ${this.run.floor})</span>
           <div class="btn-row">
             <span class="gold-text">${this.run.money} P</span>
-            <button class="px-btn sm primary" onclick="game._finishSpecialRoom()">SALIR DE LA TIENDA ▶</button>
+            <button class="px-btn sm" onclick="game.restockShop()">↻ RESTOCK (${restockCost} P)</button>
+            <button class="px-btn sm primary" onclick="game._finishSpecialRoom()">SALIR ▶</button>
           </div>
         </div>
         <div class="cards-grid">
           ${stock.map((it, idx) => `
-            <div class="reward-card tier-${it.tier}" onclick="game.buyShopItem(${idx})">
+            <div class="reward-card tier-${it.tier} ${it.sold ? "sold" : ""}" style="${it.sold ? "opacity:0.4; pointer-events:none;" : ""}" onclick="game.buyShopItem(${idx})">
               <img src="${it.sprite}" alt="${it.name}" />
               <div style="font-family:var(--font-pixel); font-size:8px;">${it.name}</div>
               <div style="font-size:15px; color:#cbd5e1;">${it.desc}</div>
-              <div class="gold-text" style="font-family:var(--font-pixel); font-size:8px;">${it.price || 350} P</div>
+              <div class="gold-text" style="font-family:var(--font-pixel); font-size:8px;">${it.sold ? "AGOTADO" : (it.price || 350) + " P"}</div>
             </div>
           `).join("")}
         </div>
       `;
     }
 
+    restockShop() {
+      const cost = this._getShopRestockCost();
+      if (this.run.money < cost) {
+        this._setDialog(`Necesitas ${cost} P para hacer restock en la tienda.`);
+        return;
+      }
+      this.run.money -= cost;
+      this.run.shopRestockCount = (this.run.shopRestockCount || 0) + 1;
+      this._beep(660, 0.08);
+      this._setDialog(`¡Tienda renovada! El próximo restock costará ${this._getShopRestockCost()} P.`);
+      this._openVisualShop(true);
+    }
+
     buyShopItem(idx) {
-      const it = this._shopStock && this._shopStock[idx];
+      const it = this.run.shopStock && this.run.shopStock[idx];
+      if (!it || it.sold) return;
       const cost = it?.price || 350;
-      if (!it || this.run.money < cost) {
+      if (this.run.money < cost) {
         this._setDialog("No tienes suficientes monedas para ese artículo.");
         return;
       }
       this.run.money -= cost;
+      it.sold = true;
       this._beep(780, 0.08);
       if (this._itemNeedsTarget(it)) {
-        this.openPartyMenu(false, { item: it, onDone: () => this._openVisualShop() });
+        this.openPartyMenu(false, { item: it, onDone: () => this._openVisualShop(false) });
         return;
       }
       this._applyPickedItem(it);
-      this._openVisualShop();
+      this._openVisualShop(false);
     }
 
     _openCampfireRoom() {
@@ -1409,6 +1481,7 @@ window.PokeAbyss = window.PokeAbyss || {};
     campAction(kind) {
       if (kind === "rest") {
         if (this.run.relics.includes("cafetera_rota")) return;
+        this.run.bagPotionCharges = this.run.bagPotionMax ?? 2;
         this.run.team.forEach(m => {
           if (m.hp > 0) {
             m.hp = m.maxHp;
