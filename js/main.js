@@ -2023,18 +2023,24 @@ window.PokeAbyss = window.PokeAbyss || {};
     window.addEventListener("keydown", e => window.game.handleKeyDown(e));
   });
 
-  // Escala proporcional exacta centrada en el viewport
+  // Escala proporcional exacta centrada en el viewport (sin position:fixed ni recortes)
   function applyFixedStageScale() {
     const app = document.getElementById("app");
     if (!app) return;
-    const baseW = app.offsetWidth || 968;
-    const baseH = app.offsetHeight || 725;
-    const scale = Math.min(window.innerWidth / baseW, window.innerHeight / baseH);
+    app.style.transform = "none";
+    const baseW = Math.max(968, app.offsetWidth || 968);
+    const baseH = Math.max(720, app.offsetHeight || 720);
+    const availW = Math.max(100, window.innerWidth - 12);
+    const availH = Math.max(100, window.innerHeight - 12);
+    const scale = Math.min(availW / baseW, availH / baseH);
     app.style.transformOrigin = "center center";
-    app.style.transform = `translate(-50%, -50%) scale(${scale})`;
+    app.style.transform = `scale(${scale.toFixed(4)})`;
   }
   window.addEventListener("resize", applyFixedStageScale);
-  window.addEventListener("DOMContentLoaded", applyFixedStageScale);
+  window.addEventListener("DOMContentLoaded", () => {
+    applyFixedStageScale();
+    setTimeout(applyFixedStageScale, 150);
+  });
   window.addEventListener("load", applyFixedStageScale);
 
 })(window.PokeAbyss);

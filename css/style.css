@@ -970,28 +970,37 @@ html, body {
   opacity: 0.9;
 }
 
-/* === PARCHES v12: ESCALADO PROPORCIONAL EXACTO A CUALQUIER PANTALLA === */
+/* === PARCHES v13: CENTRADO Y ESCALADO PROPORCIONAL SIN RECORTES === */
 html, body {
-  width: 100vw;
-  height: 100vh;
+  width: 100%;
+  height: 100%;
   margin: 0;
   padding: 0;
   overflow: hidden;
   background: #07080f;
+  display: flex;
+  justify-content: center;
+  align-items: center;
 }
 #app {
-  width: 968px !important;
-  max-width: none !important;
-  height: auto !important;
-  position: fixed !important;
-  left: 50% !important;
-  top: 50% !important;
-  transform-origin: center center !important;
-  margin: 0 !important;
+  width: 968px;
+  max-width: none;
   flex-shrink: 0;
+  transform-origin: center center;
+  position: relative;
+  left: auto;
+  top: auto;
+  margin: 0;
+  overflow: hidden;
+}
+#topbar {
+  width: 100%;
+  flex-wrap: nowrap;
+  gap: 8px;
 }
 #main-stage {
-  width: 960px !important;
-  max-width: none !important;
-  height: 675px !important;
+  width: 960px;
+  max-width: none;
+  height: 675px;
+  overflow: hidden;
 }
