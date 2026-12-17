@@ -863,3 +863,135 @@ html, body {
   color: #cbd5e1;
 }
 .summary-move-desc { font-size: 14px; color: #94a3b8; line-height: 1.3; }
+
+/* === PARCHES v11: NAVEGACIÓN TECLADO, SUBMENÚ POKÉMON Y IVs/EVs === */
+.kb-focus {
+  outline: 3px solid #fde047 !important;
+  outline-offset: 2px;
+  box-shadow: 0 0 14px rgba(253, 224, 71, 0.85) !important;
+  filter: brightness(1.12);
+}
+
+/* Submenú de acción al elegir Pokémon (CAMBIAR / DAR OBJETO, RESUMEN, CANCELAR) */
+.party-action-menu {
+  position: absolute;
+  inset: 0;
+  background: rgba(5, 4, 12, 0.55);
+  display: none;
+  justify-content: center;
+  align-items: center;
+  z-index: 60;
+}
+.party-action-box {
+  min-width: 260px;
+  background: #141026;
+  border: 3px solid #f59e0b;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.65);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.party-action-title {
+  font-family: var(--font-pixel);
+  font-size: 9px;
+  color: #fde047;
+  text-align: center;
+  padding-bottom: 6px;
+  border-bottom: 1px dashed #4c3f78;
+}
+.party-action-btn {
+  font-family: var(--font-pixel);
+  font-size: 9.5px;
+  padding: 10px 12px;
+  background: #1f193b;
+  color: #f8fafc;
+  border: 2px solid #5b4b8a;
+  cursor: pointer;
+  text-align: center;
+}
+.party-action-btn:hover:not(:disabled) {
+  background: #312759;
+  border-color: #fde047;
+}
+.party-action-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Pestaña IVs / EVs del Resumen */
+.sum-radar-card {
+  background: rgba(15, 23, 42, 0.72);
+  border: 2px solid #3f3366;
+  padding: 10px 12px;
+}
+.sum-radar-title {
+  font-family: var(--font-pixel);
+  font-size: 8.5px;
+  color: #fde047;
+  margin-bottom: 8px;
+  text-align: center;
+}
+.sum-radar-row {
+  display: grid;
+  grid-template-columns: 124px 1fr;
+  gap: 10px;
+  align-items: center;
+}
+.sum-mini-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.sum-mini-row {
+  display: grid;
+  grid-template-columns: 36px 1fr 28px;
+  gap: 6px;
+  align-items: center;
+  font-size: 13px;
+  color: #cbd5e1;
+}
+.sum-mini-row strong {
+  text-align: right;
+  color: #f8fafc;
+}
+.sum-stat-fill.max-iv {
+  background: linear-gradient(90deg, #facc15, #f59e0b);
+}
+.sum-stat-fill.ev-fill {
+  background: linear-gradient(90deg, #34d399, #10b981);
+}
+.sum-hint-bar {
+  font-family: var(--font-pixel);
+  font-size: 6.5px;
+  color: #93c5fd;
+  text-align: center;
+  padding-top: 6px;
+  opacity: 0.9;
+}
+
+/* === PARCHES v12: ESCALADO PROPORCIONAL EXACTO A CUALQUIER PANTALLA === */
+html, body {
+  width: 100vw;
+  height: 100vh;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: #07080f;
+}
+#app {
+  width: 968px !important;
+  max-width: none !important;
+  height: auto !important;
+  position: fixed !important;
+  left: 50% !important;
+  top: 50% !important;
+  transform-origin: center center !important;
+  margin: 0 !important;
+  flex-shrink: 0;
+}
+#main-stage {
+  width: 960px !important;
+  max-width: none !important;
+  height: 675px !important;
+}
