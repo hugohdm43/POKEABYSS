@@ -1216,60 +1216,68 @@ html, body {
 }
 
 /* Carta 3D con reverso real + anverso TCGdex */
+.tcg-card-column {
+  perspective: 1200px;
+}
 .tcg-card-stage {
   position: relative;
   width: 256px;
   height: 356px;
-  perspective: 1100px;
   transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
   cursor: pointer;
-  transition: transform 0.65s cubic-bezier(0.2, 0.85, 0.3, 1.15);
+  transform: rotateY(0deg);
+  transition: transform 1.2s cubic-bezier(0.22, 0.61, 0.36, 1);
+  will-change: transform;
 }
 .tcg-card-stage.flipped {
   transform: rotateY(180deg);
 }
-.tcg-card-stage.rarity-especial.flipped {
-  transition-duration: 0.72s;
-  filter: drop-shadow(0 0 18px rgba(56, 189, 248, 0.85));
+.tcg-card-stage.rarity-especial {
+  transition-duration: 1.35s;
 }
-.tcg-card-stage.rarity-epica.flipped {
-  transition-duration: 0.85s;
-  filter: drop-shadow(0 0 24px rgba(192, 132, 252, 0.95));
+.tcg-card-stage.rarity-epica {
+  transition-duration: 1.5s;
 }
-.tcg-card-stage.rarity-fullart.flipped,
-.tcg-card-stage.is-shiny.flipped {
-  transition-duration: 0.98s;
-  filter: drop-shadow(0 0 30px rgba(251, 191, 36, 1));
+.tcg-card-stage.rarity-fullart,
+.tcg-card-stage.is-shiny {
+  transition-duration: 1.65s;
 }
 .tcg-card-stage.is-flipping.rarity-epica {
-  animation: tcgShakeLight 0.3s ease-in-out;
+  animation: tcgShakeLight 0.35s ease-in-out;
 }
 .tcg-card-stage.is-flipping.rarity-fullart,
 .tcg-card-stage.is-flipping.is-shiny {
   animation: tcgShakeHeavy 0.55s ease-in-out;
 }
 @keyframes tcgShakeLight {
-  0%, 100% { transform: translateX(0); }
-  25% { transform: translateX(-5px) rotate(-1.5deg); }
-  75% { transform: translateX(5px) rotate(1.5deg); }
+  0%, 100% { transform: rotateY(0deg) translateX(0); }
+  25% { transform: rotateY(0deg) translateX(-5px) rotate(-1.5deg); }
+  75% { transform: rotateY(0deg) translateX(5px) rotate(1.5deg); }
 }
 @keyframes tcgShakeHeavy {
-  0%, 100% { transform: translateX(0) scale(1); }
-  20% { transform: translateX(-8px) rotate(-2.5deg) scale(1.03); }
-  40% { transform: translateX(8px) rotate(2.5deg) scale(1.05); }
-  60% { transform: translateX(-6px) rotate(-1.8deg) scale(1.06); }
-  80% { transform: translateX(6px) rotate(1.8deg) scale(1.07); }
+  0%, 100% { transform: rotateY(0deg) translateX(0) scale(1); }
+  20% { transform: rotateY(0deg) translateX(-8px) rotate(-2.5deg) scale(1.03); }
+  40% { transform: rotateY(0deg) translateX(8px) rotate(2.5deg) scale(1.05); }
+  60% { transform: rotateY(0deg) translateX(-6px) rotate(-1.8deg) scale(1.06); }
+  80% { transform: rotateY(0deg) translateX(6px) rotate(1.8deg) scale(1.07); }
 }
 
 .tcg-back-real, .tcg-front-real {
   position: absolute;
   inset: 0;
   backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
   border-radius: 12px;
   overflow: hidden;
   padding: 0;
   border: 2px solid rgba(255,255,255,0.22);
   background: #0f172a;
+}
+.tcg-back-real {
+  transform: rotateY(0deg) translateZ(1px);
+  -webkit-transform: rotateY(0deg) translateZ(1px);
+  z-index: 2;
 }
 .tcg-back-real img {
   width: 100%;
@@ -1278,7 +1286,22 @@ html, body {
   display: block;
 }
 .tcg-front-real {
-  transform: rotateY(180deg);
+  transform: rotateY(180deg) translateZ(1px);
+  -webkit-transform: rotateY(180deg) translateZ(1px);
+  z-index: 1;
+}
+.tcg-card-stage.rarity-especial .tcg-front-real {
+  box-shadow: 0 0 22px rgba(56, 189, 248, 0.85);
+  border-color: rgba(56, 189, 248, 0.75);
+}
+.tcg-card-stage.rarity-epica .tcg-front-real {
+  box-shadow: 0 0 28px rgba(192, 132, 252, 0.95);
+  border-color: rgba(192, 132, 252, 0.85);
+}
+.tcg-card-stage.rarity-fullart .tcg-front-real,
+.tcg-card-stage.is-shiny .tcg-front-real {
+  box-shadow: 0 0 34px rgba(251, 191, 36, 1);
+  border-color: rgba(251, 191, 36, 0.95);
 }
 .real-tcg-img {
   width: 100%;

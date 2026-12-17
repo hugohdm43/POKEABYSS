@@ -380,11 +380,14 @@ window.PokeAbyss = window.PokeAbyss || {};
       const card = await this._generateOneTcgCard(tier);
       this.currentTcgCard = card;
 
-      // Empezar a precargar imagen real de TCGdex en paralelo
+      // Empezar a precargar imagen real de TCGdex en paralelo (sin cortar la animación de giro)
       this._fetchTcgdexImage(card.species).then(url => {
         if (url && this.currentTcgCard === card) {
           card.tcgImageUrl = url;
-          if (this.tcgPhase === "reveal" && card.flipped) renderTcgScreen(this);
+          const front = document.querySelector(".tcg-front-real");
+          if (front && !front.querySelector(".real-tcg-img")) {
+            front.innerHTML = `<img class="real-tcg-img" src="${url}" alt="${card.species.name}" />`;
+          }
         }
       });
 
@@ -533,14 +536,31 @@ window.PokeAbyss = window.PokeAbyss || {};
       const c = this.currentTcgCard;
       if (!c || c.flipped || c.flipping) return;
       c.flipping = true;
-      const delay = (c.rarity === "fullart" || c.shinyTier > 0) ? 550 : c.rarity === "epica" ? 300 : 80;
-      renderTcgScreen(this);
+      const shakeDelay = (c.rarity === "fullart" || c.shinyTier > 0) ? 520 : c.rarity === "epica" ? 340 : 40;
+      const flipDuration = (c.rarity === "fullart" || c.shinyTier > 0) ? 1650 : c.rarity === "epica" ? 1500 : c.rarity === "especial" ? 1350 : 1200;
+
+      const stageEl = document.querySelector(".tcg-card-stage");
+      if (stageEl && shakeDelay > 40) {
+        stageEl.classList.add("is-flipping");
+      }
+
       setTimeout(() => {
-        c.flipping = false;
-        c.flipped = true;
+        if (this.currentTcgCard !== c) return;
+        const el = document.querySelector(".tcg-card-stage");
+        if (el) {
+          el.classList.remove("is-flipping");
+          void el.offsetWidth;
+          el.classList.add("flipped");
+        }
         this._playRaritySound(c.rarity, c.shinyTier > 0);
-        renderTcgScreen(this);
-      }, delay);
+
+        setTimeout(() => {
+          if (this.currentTcgCard !== c) return;
+          c.flipping = false;
+          c.flipped = true;
+          renderTcgScreen(this);
+        }, flipDuration);
+      }, shakeDelay);
     }
 
     finishTcgPack() {
