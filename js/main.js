@@ -456,6 +456,10 @@ window.PokeAbyss = window.PokeAbyss || {};
         this.run.invertTypes = false;
         const sp = this.pokedex[Math.floor(Math.random() * this.pokedex.length)];
         this.run.enemyParty = [this._createBattler(sp, lvl + 4, true, { name: "Anomalía MissingNo. 0x00", isBoss: true, isTrainer: true, hpMult: 1.85, bossSegments: 3 })];
+      } else if (mode === "shiny_room") {
+        const sp = this._pickBiomeSpecies(floorNum);
+        const shinyTier = Math.random() < 0.25 ? 2 : 1;
+        this.run.enemyParty = [this._createBattler(sp, lvl, true, { shinyTier })];
       } else if (floorNum % 10 === 0) {
         const sp = this._pickBiomeSpecies(floorNum, 3);
         this.run.enemyParty = [this._createBattler(sp, lvl + 2, true, { name: `Guardián ${sp.name}`, isBoss: true, isTrainer: true, hpMult: 1.65, bossSegments: 3 })];
@@ -468,11 +472,15 @@ window.PokeAbyss = window.PokeAbyss || {};
         ];
       } else {
         const sp = this._pickBiomeSpecies(floorNum);
-        const shinyTier = mode === "shiny_room" ? (Math.random() < 0.25 ? 2 : 1) : (Math.random() < 0.04 ? 1 : 0);
+        const shinyTier = Math.random() < 0.04 ? 1 : 0;
         this.run.enemyParty = [this._createBattler(sp, lvl, true, { shinyTier })];
       }
 
       this.run.enemyIdx = 0;
+      if (!this.run.team[this.run.activeIdx] || this.run.team[this.run.activeIdx].hp <= 0) {
+        const firstAlive = this.run.team.findIndex(m => m.hp > 0);
+        if (firstAlive !== -1) this.run.activeIdx = firstAlive;
+      }
       const enemy = this.run.enemyParty[0];
       const player = this._getActivePlayer();
       this.renderer.setBattleSprites(player, enemy);
@@ -499,19 +507,7 @@ window.PokeAbyss = window.PokeAbyss || {};
     }
 
     _getActivePlayer() {
-      let mon = this.run.team[this.run.activeIdx];
-      if (!mon || mon.hp <= 0) {
-        const aliveIdx = this.run.team.findIndex(m => m.hp > 0);
-        if (aliveIdx !== -1) {
-          this.run.activeIdx = aliveIdx;
-          mon = this.run.team[aliveIdx];
-          const enemy = this.run.enemyParty ? this.run.enemyParty[this.run.enemyIdx] : null;
-          if (enemy && this.renderer) {
-            this.renderer.setBattleSprites(mon, enemy);
-          }
-        }
-      }
-      return mon;
+      return this.run && this.run.team ? this.run.team[this.run.activeIdx] : null;
     }
 
     _setDialog(main, sub = "") {
@@ -527,6 +523,10 @@ window.PokeAbyss = window.PokeAbyss || {};
     _showMainCommands() {
       const player = this._getActivePlayer();
       const enemy = this.run.enemyParty[this.run.enemyIdx];
+      if (player && player.hp <= 0 && this.run.team.some(m => m.hp > 0)) {
+        this.openPartyMenu(true);
+        return;
+      }
       updateBattleHUD(this.run, enemy, player, id => !!this.meta.unlocked[id]);
       const box = document.getElementById("console-actions");
       box.innerHTML = `
@@ -1004,7 +1004,7 @@ window.PokeAbyss = window.PokeAbyss || {};
             } else {
               this._setDialog(`¡${player.name} se ha debilitado! Elige otro Pokémon.`);
               done();
-              this.openPartyMenu(true);
+              setTimeout(() => this.openPartyMenu(true), 120);
             }
             return;
           }
