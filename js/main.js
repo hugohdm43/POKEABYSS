@@ -572,11 +572,12 @@ window.PokeAbyss = window.PokeAbyss || {};
       });
     }
 
-    openPartyMenu(forced = false) {
-      if (this._consoleLocked && !forced) return;
+    openPartyMenu(forced = false, itemMode = null) {
+      if (this._consoleLocked && !forced && !itemMode) return;
       const overlay = document.getElementById("party-screen-overlay");
       if (!overlay) return;
       overlay.style.display = "flex";
+      this._activeItemPick = itemMode || null;
 
       let slotsHtml = "";
       for (let i = 0; i < 6; i++) {
@@ -589,8 +590,22 @@ window.PokeAbyss = window.PokeAbyss || {};
         const isFainted = m.hp <= 0;
         const isActive = i === this.run.activeIdx && !isFainted;
         const barColor = isFainted ? "red" : pct <= 25 ? "orange" : pct <= 50 ? "yellow" : "";
-        const disabled = isFainted || i === this.run.activeIdx;
-        const clickAttr = disabled ? "" : `onclick="game.switchPlayerPokemon(${i}, ${forced})"`;
+
+        let disabled = false;
+        let clickAttr = "";
+        if (itemMode) {
+          const isRevive = itemMode.item.kind === "revive";
+          disabled = isRevive ? !isFainted : isFainted;
+          clickAttr = disabled ? "" : `onclick="game.selectPartyTargetForItem(${i})"`;
+        } else {
+          disabled = isFainted || i === this.run.activeIdx;
+          clickAttr = disabled ? "" : `onclick="game.switchPlayerPokemon(${i}, ${forced})"`;
+        }
+
+        const badgeText = itemMode
+          ? (isFainted ? (itemMode.item.kind === "revive" ? "PULSA PARA REVIVIR" : "DEBILITADO") : (m.heldItems?.length ? `${m.heldItems.length} obj.` : ""))
+          : (isFainted ? "DEBILITADO" : isActive ? "EN COMBATE" : "");
+
         slotsHtml += `
           <div class="hgss-slot ${isFainted ? "fainted" : ""} ${isActive ? "active-slot" : ""}" ${clickAttr}>
             <div class="hgss-ball-sprite">
@@ -608,26 +623,52 @@ window.PokeAbyss = window.PokeAbyss || {};
                 </div>
               </div>
               <div class="hgss-bottom-row">
-                <span>${isFainted ? "DEBILITADO" : isActive ? "EN COMBATE" : ""}</span>
+                <span>${badgeText}</span>
                 <span>${Math.max(0, m.hp)} / ${m.maxHp}</span>
               </div>
             </div>
           </div>`;
       }
 
-      const msg = forced ? "¡Debes elegir otro Pokémon para continuar!" : "Elige un Pokémon.";
+      const msg = itemMode
+        ? `¿A qué Pokémon quieres aplicar ${itemMode.item.name}?`
+        : forced
+          ? "¡Debes elegir otro Pokémon para continuar!"
+          : "Elige un Pokémon.";
+      const exitDisabled = forced && !itemMode;
+      const exitLabel = itemMode ? "OMITIR" : "SALIR";
       overlay.innerHTML = `
         <div class="hgss-party-grid">${slotsHtml}</div>
         <div class="hgss-footer">
           <div class="hgss-dialog">${msg}</div>
-          <button class="hgss-exit-btn" ${forced ? "disabled" : ""} onclick="game.closePartyMenu()">SALIR</button>
+          <button class="hgss-exit-btn" ${exitDisabled ? "disabled" : ""} onclick="game.closePartyMenu()">${exitLabel}</button>
         </div>
       `;
+    }
+
+    selectPartyTargetForItem(targetIdx) {
+      const ctx = this._activeItemPick;
+      if (!ctx) return;
+      const target = this.run.team[targetIdx];
+      if (!target) return;
+      this._activeItemPick = null;
+      const overlay = document.getElementById("party-screen-overlay");
+      if (overlay) overlay.style.display = "none";
+
+      this._applyPickedItem(ctx.item, target);
+      this._beep(760, 0.08);
+      if (ctx.onDone) ctx.onDone();
     }
 
     closePartyMenu() {
       const overlay = document.getElementById("party-screen-overlay");
       if (overlay) overlay.style.display = "none";
+      if (this._activeItemPick) {
+        const done = this._activeItemPick.onDone;
+        this._activeItemPick = null;
+        if (done) done();
+        return;
+      }
       this._showMainCommands();
     }
 
@@ -892,7 +933,7 @@ window.PokeAbyss = window.PokeAbyss || {};
       this.phases.push({
         name: "PostTurnAndFaintPhase",
         start: done => {
-          const player = this._getActivePlayer();
+          const player = this.run.team[this.run.activeIdx];
           const enemy = this.run.enemyParty[this.run.enemyIdx];
 
           // Bayas automáticas y Restos
@@ -1044,17 +1085,26 @@ window.PokeAbyss = window.PokeAbyss || {};
       this._pendingRewards = choices;
     }
 
+    _itemNeedsTarget(item) {
+      return ["held", "candy", "evolve", "iv_cap", "vitamin", "heal", "pp", "revive"].includes(item.kind);
+    }
+
     claimReward(idx) {
       const item = this._pendingRewards && this._pendingRewards[idx];
       if (!item) { this._afterRewardFlow(); return; }
       this._beep(720, 0.08);
+      if (this._itemNeedsTarget(item)) {
+        this.openPartyMenu(false, { item, onDone: () => this._afterRewardFlow() });
+        return;
+      }
       this._applyPickedItem(item);
       this._afterRewardFlow();
     }
 
-    // Decide el siguiente paso tras ganar una sala:
-    // - Si acaba de terminar un bloque de 10 pisos (10, 20, ...): elegir sala especial / campamento / entrenamiento (NO cuenta como piso).
-    // - En cualquier otro caso: mostrar 3 puertas normales.
+    // Flujo estricto de pisos:
+    // - Salas 1 a 9 del bioma: avanzan directamente a la siguiente sala del mismo bioma (SALA X/10)
+    // - Sala 10 del bioma (Guardián/Jefe): tras ganarla sale la Sala Especial / Campamento / Entrenamiento (NO cuenta como piso)
+    // - Tras la Sala Especial: salen las 3 puertas para elegir el siguiente bioma (Piso + 1, Sala 1/10)
     _afterRewardFlow() {
       if (this.run.inPostBiomeSpecial) {
         this.run.inPostBiomeSpecial = false;
@@ -1064,7 +1114,9 @@ window.PokeAbyss = window.PokeAbyss || {};
       if (this.run.floor % 10 === 0) {
         this._showPostBiomeChoice();
       } else {
-        this._showThreeDoors();
+        const nextFloor = this.run.floor + 1;
+        const nextMode = (nextFloor % 10 === 0) ? "wild" : (Math.random() < 0.25 ? "trainer" : "wild");
+        this._enterFloor(nextFloor, nextMode);
       }
     }
 
@@ -1180,25 +1232,35 @@ window.PokeAbyss = window.PokeAbyss || {};
       this._setDialog("Tres portales se abren hacia nuevos biomas...", `Elige tu destino para el Piso ${this.run.floor + 1}.`);
     }
 
-    _applyPickedItem(item) {
-      const active = this._getActivePlayer();
+    _applyPickedItem(item, targetMon = null) {
+      const target = targetMon || this._getActivePlayer();
       if (item.kind === "ball") {
         this.run.bag[item.ballType] = (this.run.bag[item.ballType] || 0) + item.qty;
-      } else if (item.kind === "heal" || item.kind === "pp" || item.kind === "revive" || item.kind === "status") {
-        this.run.bag[item.id] = (this.run.bag[item.id] || 0) + 1;
+      } else if (item.kind === "status") {
+        this.run.team.forEach(m => { m.status = null; });
+      } else if (item.kind === "heal" && target) {
+        const amt = Math.max(1, Math.floor(target.maxHp * (item.healPct || 0.25)));
+        target.hp = Math.min(target.maxHp, target.hp + amt);
+      } else if (item.kind === "pp" && target) {
+        (target.moves || []).forEach(mv => { mv.pp = Math.min(mv.maxPp, mv.pp + (item.ppAmt || 10)); });
+      } else if (item.kind === "revive" && target) {
+        target.hp = Math.max(1, Math.floor(target.maxHp * (item.healPct || 0.5)));
+        target.status = null;
+      } else if (item.kind === "vitamin" && target) {
+        target.heldItems.push("type_boost");
       } else if (item.kind === "money") {
         this.run.money += item.moneyAmt;
       } else if (item.kind === "pack") {
         this.meta.packs += 1;
         this._saveMeta();
-      } else if (item.kind === "held" && active) {
-        active.heldItems.push(item.heldId);
-      } else if (item.kind === "candy" && active) {
-        active.level += item.lvlAmt;
-        const st = computeStats(active, active.level, active.ivs, active.nature, active.shinyTier, this.run.relics);
-        active.stats = st; active.maxHp = st.maxHp; active.hp = st.maxHp;
-      } else if (item.kind === "evolve") {
-        const cand = this.run.team.find(m => m.evolvesTo);
+      } else if (item.kind === "held" && target) {
+        target.heldItems.push(item.heldId);
+      } else if (item.kind === "candy" && target) {
+        target.level += item.lvlAmt;
+        const st = computeStats(target, target.level, target.ivs, target.nature, target.shinyTier, this.run.relics);
+        target.stats = st; target.maxHp = st.maxHp; target.hp = st.maxHp;
+      } else if (item.kind === "evolve" && target) {
+        const cand = target.evolvesTo ? target : this.run.team.find(m => m.evolvesTo);
         if (cand) {
           const nextSp = this.pokedex.find(p => p.id === cand.evolvesTo);
           if (nextSp) {
@@ -1208,18 +1270,22 @@ window.PokeAbyss = window.PokeAbyss || {};
             cand.stats = st; cand.maxHp = st.maxHp; cand.hp = st.maxHp;
           }
         }
-      } else if (item.kind === "iv_cap" && active) {
+      } else if (item.kind === "iv_cap" && target) {
         if (item.capMode === "all") {
-          active.ivs = { hp: 31, atk: 31, def: 31, spa: 31, spd: 31, spe: 31 };
+          target.ivs = { hp: 31, atk: 31, def: 31, spa: 31, spd: 31, spe: 31 };
         } else {
           const keys = ["hp", "atk", "def", "spa", "spd", "spe"];
-          const k = keys.find(key => active.ivs[key] < 31) || "atk";
-          active.ivs[k] = 31;
+          const k = keys.find(key => target.ivs[key] < 31) || "atk";
+          target.ivs[k] = 31;
         }
-        if (this.meta.unlocked[active.id]) {
-          this.meta.unlocked[active.id].ivs = { ...active.ivs };
+        if (this.meta.unlocked[target.id]) {
+          this.meta.unlocked[target.id].ivs = { ...target.ivs };
           this._saveMeta();
         }
+      }
+      if (target) {
+        const enemy = this.run.enemyParty ? this.run.enemyParty[this.run.enemyIdx] : null;
+        updateBattleHUD(this.run, enemy, this._getActivePlayer(), id => !!this.meta.unlocked[id]);
       }
     }
 
@@ -1307,8 +1373,12 @@ window.PokeAbyss = window.PokeAbyss || {};
         return;
       }
       this.run.money -= cost;
-      this._applyPickedItem(it);
       this._beep(780, 0.08);
+      if (this._itemNeedsTarget(it)) {
+        this.openPartyMenu(false, { item: it, onDone: () => this._openVisualShop() });
+        return;
+      }
+      this._applyPickedItem(it);
       this._openVisualShop();
     }
 
