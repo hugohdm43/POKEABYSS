@@ -1,7 +1,7 @@
 window.PokeAbyss = window.PokeAbyss || {};
 
 (function (ns) {
-  const { BIOMES, ITEMS, RELICS, STARTER_IDS, SEED_POKEMON, NATURES, getSpriteUrl, buildDefaultMoves, loadFullPokedex, isBaseSpecies, getSpecialMoves } = ns.Catalog;
+  const { BIOMES, ITEMS, RELICS, STARTER_IDS, SEED_POKEMON, NATURES, getSpriteUrl, buildDefaultMoves, loadFullPokedex, isBaseSpecies, getSpecialMoves, getEvolutionInfo } = ns.Catalog;
   const { computeStats, calculateDamage, computePokeRogueCapture } = ns.BattleMath;
   const { PhaseManager } = ns.PhaseManager ? ns : { PhaseManager: ns.PhaseManager };
   const { chooseEnemyAction, getLuckInfo, rollRewardChoices, generateThreeDoors, generateNextBiomeDoors } = ns.AIRewards;
@@ -549,8 +549,9 @@ window.PokeAbyss = window.PokeAbyss || {};
         const el = document.querySelector(".tcg-card-stage");
         if (el) {
           el.classList.remove("is-flipping");
-          void el.offsetWidth;
-          el.classList.add("flipped");
+          requestAnimationFrame(() => {
+            el.classList.add("flipped");
+          });
         }
         this._playRaritySound(c.rarity, c.shinyTier > 0);
 
@@ -559,7 +560,7 @@ window.PokeAbyss = window.PokeAbyss || {};
           c.flipping = false;
           c.flipped = true;
           renderTcgScreen(this);
-        }, flipDuration);
+        }, flipDuration + 60);
       }, shakeDelay);
     }
 
@@ -1589,6 +1590,7 @@ window.PokeAbyss = window.PokeAbyss || {};
           m.stats = newStats;
           m.maxHp = newStats.maxHp;
           m.hp = Math.min(m.maxHp, m.hp + (m.maxHp - prevMax));
+          m._evoCheckPending = true;
         }
         // Caramelos de Maestría ocasionales
         if (this.meta.unlocked[m.id] && Math.random() < 0.25) {
@@ -1616,10 +1618,11 @@ window.PokeAbyss = window.PokeAbyss || {};
       }
 
       if (wasCaptured) {
-        this._afterRewardFlow();
+        this._runPendingEvolutions(() => this._afterRewardFlow());
         return;
       }
 
+      this._runPendingEvolutions(() => {
       // Mostrar fila de 3 recompensas post-combate estilo PokéRogue
       const choices = rollRewardChoices(this.run, 3);
       const overlay = document.getElementById("arena-overlay");
@@ -1648,6 +1651,7 @@ window.PokeAbyss = window.PokeAbyss || {};
     _itemNeedsTarget(item) {
       if (item.kind === "relic" || item.id === "amulet_coin") return false;
       return ["held", "candy", "evolve", "iv_cap", "vitamin", "heal", "pp", "revive"].includes(item.kind);
+      });
     }
 
     claimReward(idx) {
@@ -1763,9 +1767,10 @@ window.PokeAbyss = window.PokeAbyss || {};
           m.level += 2;
           const st = computeStats(m, m.level, m.ivs, m.nature, m.shinyTier, this.run.relics);
           m.stats = st; m.maxHp = st.maxHp; m.hp = Math.min(m.maxHp, m.hp + 12);
+          m._evoCheckPending = true;
         });
         this._setDialog("¡Sesión de entrenamiento completada! Todo el equipo sube +2 niveles.");
-        this._finishSpecialRoom();
+        this._runPendingEvolutions(() => this._finishSpecialRoom());
       } else {
         const pool = ["shop", "shrine", "shiny_room"];
         const pick = pool[Math.floor(Math.random() * pool.length)];
@@ -1842,6 +1847,7 @@ window.PokeAbyss = window.PokeAbyss || {};
         target.level += item.lvlAmt;
         const st = computeStats(target, target.level, target.ivs, target.nature, target.shinyTier, this.run.relics);
         target.stats = st; target.maxHp = st.maxHp; target.hp = st.maxHp;
+        target._evoCheckPending = true;
       } else if (item.kind === "evolve" && target) {
         const cand = target.evolvesTo ? target : this.run.team.find(m => m.evolvesTo);
         if (cand) {
@@ -2040,10 +2046,11 @@ window.PokeAbyss = window.PokeAbyss || {};
           m.level += 2;
           const st = computeStats(m, m.level, m.ivs, m.nature, m.shinyTier, this.run.relics);
           m.stats = st; m.maxHp = st.maxHp; m.hp = Math.min(m.maxHp, m.hp + 12);
+          m._evoCheckPending = true;
         });
       }
       this._beep(660, 0.1);
-      this._finishSpecialRoom();
+      this._runPendingEvolutions(() => this._finishSpecialRoom());
     }
 
     _openAscensionShrine() {
@@ -2101,7 +2108,156 @@ window.PokeAbyss = window.PokeAbyss || {};
     sbForceShiny() { if (!this.run) this.startNewRun(); this.phases.clear(); this._enterFloor(this.run.floor, "shiny_room"); }
     sbOpenShop() { if (!this.run) this.startNewRun(); this.phases.clear(); this.run.shopReturnToBattle = (this.sceneMode === "battle"); this._openVisualShop(); }
 
+    async _runPendingEvolutions(onAllDone) {
+      const candidates = [];
+      for (const mon of (this.run?.team || [])) {
+        if (!mon || !mon._evoCheckPending) continue;
+        mon._evoCheckPending = false;
+        if (mon._evoCancelledAtLevel === mon.level) continue;
+        const sp = this.pokedex.find(p => p.id === mon.id);
+        const info = await getEvolutionInfo(sp || mon);
+        if (info && info.evolvesTo && mon.level >= info.minLevel) {
+          const nextSp = this.pokedex.find(p => p.id === info.evolvesTo);
+          if (nextSp) candidates.push({ mon, nextSp });
+        }
+      }
+      if (!candidates.length) {
+        if (onAllDone) onAllDone();
+        return;
+      }
+      const next = () => {
+        const pair = candidates.shift();
+        if (!pair) {
+          if (onAllDone) onAllDone();
+          return;
+        }
+        this._playEvolutionSequence(pair.mon, pair.nextSp, next);
+      };
+      next();
+    }
+
+    _playEvolutionSequence(mon, nextSp, onDone) {
+      let el = document.getElementById("evolution-overlay");
+      if (!el) {
+        el = document.createElement("div");
+        el.id = "evolution-overlay";
+        el.className = "evolution-overlay";
+        (document.getElementById("app") || document.body).appendChild(el);
+      }
+
+      const oldName = mon.name;
+      const isShiny = (mon.shinyTier || 0) > 0;
+      const oldSprite = getSpriteUrl(mon.id, isShiny);
+      const newSprite = getSpriteUrl(nextSp.id, isShiny);
+      const durationMs = 4200;
+      const startAt = Date.now();
+
+      this._evoState = { phase: "running", mon, nextSp, onDone, timer: null, swapTimer: null };
+      el.style.display = "flex";
+      el.innerHTML = `
+        <div class="evo-title">✦ ¡${oldName.toUpperCase()} ESTÁ EVOLUCIONANDO!</div>
+        <div class="evo-stage">
+          <img id="evo-sprite-img" class="evo-sprite is-evolving" src="${oldSprite}" alt="${oldName}" />
+        </div>
+        <div class="evo-progress-track"><div id="evo-progress-fill" class="evo-progress-fill"></div></div>
+        <div class="evo-msg" id="evo-msg-text">¿Qué? ¡${oldName} está cambiando!</div>
+        <div class="evo-hint">Pulsa [ESC] para cancelar la evolución</div>
+        <button class="px-btn sm crimson" id="evo-cancel-btn" onclick="game.cancelEvolution()">CANCELAR [ESC]</button>
+      `;
+
+      let showNew = false;
+      this._evoState.swapTimer = setInterval(() => {
+        if (!this._evoState || this._evoState.phase !== "running") return;
+        const img = document.getElementById("evo-sprite-img");
+        const fill = document.getElementById("evo-progress-fill");
+        const pct = Math.min(100, ((Date.now() - startAt) / durationMs) * 100);
+        if (fill) fill.style.width = pct + "%";
+        showNew = !showNew;
+        if (img && pct > 35) img.src = showNew ? newSprite : oldSprite;
+      }, 220);
+
+      this._evoState.timer = setTimeout(() => {
+        this._completeEvolution();
+      }, durationMs);
+    }
+
+    cancelEvolution() {
+      const st = this._evoState;
+      if (!st || st.phase !== "running") return;
+      clearTimeout(st.timer);
+      clearInterval(st.swapTimer);
+      st.phase = "done";
+      st.mon._evoCancelledAtLevel = st.mon.level;
+
+      const img = document.getElementById("evo-sprite-img");
+      const msg = document.getElementById("evo-msg-text");
+      const btn = document.getElementById("evo-cancel-btn");
+      if (img) { img.classList.remove("is-evolving"); img.src = getSpriteUrl(st.mon.id, (st.mon.shinyTier || 0) > 0); }
+      if (msg) msg.textContent = `¿Eh? ¡${st.mon.name} dejó de evolucionar!`;
+      if (btn) { btn.textContent = "CONTINUAR [ENTER]"; btn.className = "px-btn sm primary"; btn.onclick = () => this.finishEvolutionOverlay(); }
+      this._beep(260, 0.12);
+    }
+
+    _completeEvolution() {
+      const st = this._evoState;
+      if (!st || st.phase !== "running") return;
+      clearTimeout(st.timer);
+      clearInterval(st.swapTimer);
+      st.phase = "done";
+
+      const { mon, nextSp } = st;
+      const oldName = mon.name;
+      const prevMax = mon.maxHp;
+
+      mon.id = nextSp.id;
+      mon.name = nextSp.name;
+      mon.types = [...nextSp.types];
+      mon.bst = nextSp.bst;
+      mon.evolvesTo = nextSp.evolvesTo || null;
+      mon.evolveLevel = nextSp.evolveLevel || null;
+
+      const newStats = computeStats(mon, mon.level, mon.ivs, mon.nature, mon.shinyTier, this.run.relics);
+      mon.stats = newStats;
+      mon.maxHp = newStats.maxHp;
+      mon.hp = Math.min(mon.maxHp, mon.hp + Math.max(0, mon.maxHp - prevMax));
+
+      if (!this.meta.unlocked[nextSp.id]) {
+        this.meta.unlocked[nextSp.id] = {
+          catches: 1, candies: 0, shinyTier: mon.shinyTier || 0,
+          nature: mon.nature, passiveUnlocked: false, eggUnlocked: false,
+          costReduced: 0, ivs: { ...mon.ivs }
+        };
+        this._saveMeta();
+      }
+
+      const active = this._getActivePlayer();
+      const enemy = this.run.enemyParty ? this.run.enemyParty[this.run.enemyIdx] : null;
+      if (active === mon) this.renderer.setBattleSprites(active, enemy);
+      updateBattleHUD(this.run, enemy, active, id => !!this.meta.unlocked[id]);
+
+      const img = document.getElementById("evo-sprite-img");
+      const msg = document.getElementById("evo-msg-text");
+      const fill = document.getElementById("evo-progress-fill");
+      const btn = document.getElementById("evo-cancel-btn");
+      if (fill) fill.style.width = "100%";
+      if (img) { img.classList.remove("is-evolving"); img.classList.add("is-done"); img.src = getSpriteUrl(nextSp.id, (mon.shinyTier || 0) > 0); }
+      if (msg) msg.textContent = `¡Enhorabuena! ¡${oldName} evolucionó a ${nextSp.name}!`;
+      if (btn) { btn.textContent = "CONTINUAR [ENTER]"; btn.className = "px-btn sm primary"; btn.onclick = () => this.finishEvolutionOverlay(); }
+      [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => this._beep(f, 0.09), i * 95));
+    }
+
+    finishEvolutionOverlay() {
+      const st = this._evoState;
+      const el = document.getElementById("evolution-overlay");
+      if (el) el.style.display = "none";
+      this._evoState = null;
+      if (st && st.onDone) st.onDone();
+    }
+
     _getKbContext() {
+      const evoEl = document.getElementById("evolution-overlay");
+      if (evoEl && evoEl.style.display === "flex") return "evolution";
+
       const sumEl = document.getElementById("pokemon-summary-overlay");
       if (sumEl && sumEl.style.display === "flex") return "summary";
 
@@ -2162,6 +2318,12 @@ window.PokeAbyss = window.PokeAbyss || {};
 
       const isNav = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " ", "Enter", "Escape", "i", "I"].includes(key);
       if (isNav) e.preventDefault();
+
+      if (ctx === "evolution") {
+        if (key === "Escape" && this._evoState?.phase === "running") { this.cancelEvolution(); return; }
+        if ((key === " " || key === "Enter") && this._evoState?.phase === "done") { this.finishEvolutionOverlay(); return; }
+        return;
+      }
 
       if (ctx === "summary") {
         const order = ["stats", "ivs", "moves"];

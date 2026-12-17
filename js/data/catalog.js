@@ -545,6 +545,79 @@ window.PokeAbyss = window.PokeAbyss || {};
     return out.slice(0, 4);
   }
 
+
+  // Cache y consulta de cadenas de evolución por nivel vía PokéAPI
+  const _evoCacheKey = "pokeabyss_evo_info_v1";
+  let _evoCache = {};
+  try { _evoCache = JSON.parse(localStorage.getItem(_evoCacheKey) || "{}"); } catch (_) {}
+
+  const FALLBACK_EVO_MAP = {
+    1: { evolvesTo: 2, minLevel: 16 }, 2: { evolvesTo: 3, minLevel: 32 },
+    4: { evolvesTo: 5, minLevel: 16 }, 5: { evolvesTo: 6, minLevel: 36 },
+    7: { evolvesTo: 8, minLevel: 16 }, 8: { evolvesTo: 9, minLevel: 36 },
+    10: { evolvesTo: 11, minLevel: 7 }, 11: { evolvesTo: 12, minLevel: 10 },
+    13: { evolvesTo: 14, minLevel: 7 }, 14: { evolvesTo: 15, minLevel: 10 },
+    16: { evolvesTo: 17, minLevel: 18 }, 17: { evolvesTo: 18, minLevel: 36 },
+    19: { evolvesTo: 20, minLevel: 20 }, 21: { evolvesTo: 22, minLevel: 20 },
+    23: { evolvesTo: 24, minLevel: 22 }, 27: { evolvesTo: 28, minLevel: 22 },
+    63: { evolvesTo: 64, minLevel: 16 }, 66: { evolvesTo: 67, minLevel: 28 },
+    74: { evolvesTo: 75, minLevel: 25 }, 92: { evolvesTo: 93, minLevel: 25 },
+    129: { evolvesTo: 130, minLevel: 20 }, 147: { evolvesTo: 148, minLevel: 30 },
+    148: { evolvesTo: 149, minLevel: 55 }
+  };
+
+  function _findEvoInChain(node, targetId) {
+    if (!node) return null;
+    const idMatch = /\/(\d+)\/?$/.exec((node.species && node.species.url) || "");
+    const nodeId = idMatch ? Number(idMatch[1]) : null;
+    const nexts = node.evolves_to || [];
+    if (nodeId === targetId && nexts.length) {
+      for (const nxt of nexts) {
+        const nxtMatch = /\/(\d+)\/?$/.exec((nxt.species && nxt.species.url) || "");
+        const nxtId = nxtMatch ? Number(nxtMatch[1]) : null;
+        const det = (nxt.evolution_details || []).find(d => typeof d.min_level === "number");
+        if (nxtId && det) {
+          return { evolvesTo: nxtId, minLevel: det.min_level };
+        }
+      }
+      return null;
+    }
+    for (const child of nexts) {
+      const found = _findEvoInChain(child, targetId);
+      if (found) return found;
+    }
+    return null;
+  }
+
+  async function getEvolutionInfo(sp) {
+    if (!sp || !sp.id) return null;
+    if (typeof sp.evolvesTo === "number" && typeof sp.evolveLevel === "number") {
+      return { evolvesTo: sp.evolvesTo, minLevel: sp.evolveLevel };
+    }
+    if (_evoCache[sp.id] !== undefined) return _evoCache[sp.id];
+    try {
+      const spRes = await fetch(`https://pokeapi.co/api/v2/pokemon-species/${sp.id}`);
+      if (spRes.ok) {
+        const spData = await spRes.json();
+        const chainUrl = spData.evolution_chain && spData.evolution_chain.url;
+        if (chainUrl) {
+          const chRes = await fetch(chainUrl);
+          if (chRes.ok) {
+            const chData = await chRes.json();
+            const info = _findEvoInChain(chData.chain, sp.id);
+            _evoCache[sp.id] = info || null;
+            try { localStorage.setItem(_evoCacheKey, JSON.stringify(_evoCache)); } catch (_) {}
+            return info;
+          }
+        }
+      }
+    } catch (_) {}
+    const fb = FALLBACK_EVO_MAP[sp.id] || null;
+    _evoCache[sp.id] = fb;
+    try { localStorage.setItem(_evoCacheKey, JSON.stringify(_evoCache)); } catch (_) {}
+    return fb;
+  }
+
   ns.Catalog = {
     TYPE_COLORS,
     TYPE_EN_TO_ES,
@@ -561,6 +634,7 @@ window.PokeAbyss = window.PokeAbyss || {};
     buildDefaultMoves,
     loadFullPokedex,
     isBaseSpecies,
-    getSpecialMoves
+    getSpecialMoves,
+    getEvolutionInfo
   };
 })(window.PokeAbyss);
