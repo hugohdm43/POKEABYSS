@@ -72,10 +72,8 @@ window.PokeAbyss = window.PokeAbyss || {};
     const remainingInSeg = currentHp - threshold;
     const leftover = rawDmg - remainingInSeg;
     if (leftover <= 0) return rawDmg;
-    // Si el daño sobrante cubre al menos 1 segmento extra, permite romper segmentos proporcionales sin perder el rango 1x–2x
-    const bypassed = Math.min(Math.floor(leftover / segHp), segIdx);
-    const capped = Math.max(1, Math.floor(currentHp - threshold + segHp * bypassed));
-    return Math.min(rawDmg, capped);
+    const bypassed = Math.min(Math.max(Math.floor(Math.log2(leftover / segHp)), 0), segIdx);
+    return Math.max(1, Math.floor(currentHp - threshold + segHp * bypassed));
   }
 
   function calculateDamage(attacker, defender, move, context = {}) {

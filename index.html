@@ -235,15 +235,19 @@
     <!-- 3. ALTAR DE SOBRES TCG -->
     <section id="screen-tcg" class="screen">
       <div class="tcg-header">
-        <span>✦ ALTAR DE SOBRES TCG · APERTURA 1 A 1</span>
         <div class="btn-row">
-          <span class="gold-text">SOBRES DISPONIBLES: <span id="tcg-packs-avail">0</span></span>
+          <span>✦ SOBRES TCG</span>
+          <button class="px-btn sm primary" id="tcg-tab-open" onclick="game.setTcgTab('open')">ABRIR SOBRES</button>
+          <button class="px-btn sm" id="tcg-tab-odds" onclick="game.setTcgTab('odds')">PROBABILIDADES</button>
+        </div>
+        <div class="btn-row">
+          <span class="gold-text">TOTAL: <span id="tcg-packs-avail">0</span></span>
           <button class="px-btn sm" onclick="game.openHub()">VOLVER AL HUB</button>
         </div>
       </div>
       <div class="tcg-stage" id="tcg-stage-area"></div>
       <div class="tcg-footer-note">
-        Voltea cada carta una a una para revelar especies, Habilidades Pasivas, Movimientos Especiales o paquetes de Caramelos.
+        Cada 10 pisos consigues 1 sobre (1 carta TCG real). Corta la parte superior deslizando la línea, gira la carta y descubre sus recompensas.
       </div>
     </section>
 
@@ -324,6 +328,8 @@
       </div>
     </section>
   </main>
+  <!-- NOTIFICACIÓN DE SOBRE RECIBIDO -->
+  <div id="pack-toast" class="pack-toast" style="display:none;"></div>
 </div>
 
 <!-- Carga ordenada de módulos (compatible con file:// y GitHub Pages) -->

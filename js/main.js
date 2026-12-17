@@ -1,7 +1,7 @@
 window.PokeAbyss = window.PokeAbyss || {};
 
 (function (ns) {
-  const { BIOMES, ITEMS, RELICS, STARTER_IDS, SEED_POKEMON, NATURES, getSpriteUrl, buildDefaultMoves, loadFullPokedex, isBaseSpecies } = ns.Catalog;
+  const { BIOMES, ITEMS, RELICS, STARTER_IDS, SEED_POKEMON, NATURES, getSpriteUrl, buildDefaultMoves, loadFullPokedex, isBaseSpecies, getSpecialMoves } = ns.Catalog;
   const { computeStats, calculateDamage, computePokeRogueCapture } = ns.BattleMath;
   const { PhaseManager } = ns.PhaseManager ? ns : { PhaseManager: ns.PhaseManager };
   const { chooseEnemyAction, getLuckInfo, rollRewardChoices, generateThreeDoors, generateNextBiomeDoors } = ns.AIRewards;
@@ -18,8 +18,12 @@ window.PokeAbyss = window.PokeAbyss || {};
       this.hubShinyPreview = false;
       this.hubIvMode = false;
       this.soundEnabled = true;
-      this.currentPackCards = null;
-      this.currentPackIndex = 0;
+      this.tcgTab = "open";
+      this.tcgPhase = "select";
+      this.activeTcgTier = null;
+      this.tcgPackTorn = false;
+      this.currentTcgCard = null;
+      this._tcgdexCache = {};
 
       this.run = null;
       this.sceneMode = "battle";
@@ -31,24 +35,11 @@ window.PokeAbyss = window.PokeAbyss || {};
       this._init();
     }
 
-    _syncPackTotal() {
-      const t = this.meta.packsByTier || { basico: 0, elite: 0, maestro: 0 };
-      this.meta.packsByTier = {
-        basico: Math.max(0, t.basico || 0),
-        elite: Math.max(0, t.elite || 0),
-        maestro: Math.max(0, t.maestro || 0)
-      };
-      this.meta.packs =
-        this.meta.packsByTier.basico +
-        this.meta.packsByTier.elite +
-        this.meta.packsByTier.maestro;
-    }
-
     _loadMeta() {
       const fallback = {
         maxFloor: 1,
-        packs: 3,
-        packsByTier: { basico: 2, elite: 1, maestro: 0 },
+        packs: 1,
+        packsByTier: { basico: 1, elite: 0, maestro: 0 },
         unlocked: {}
       };
       STARTER_IDS.forEach(id => {
@@ -68,9 +59,10 @@ window.PokeAbyss = window.PokeAbyss || {};
         if (raw) {
           const parsed = JSON.parse(raw);
           const merged = { ...fallback, ...parsed, unlocked: { ...fallback.unlocked, ...(parsed.unlocked || {}) } };
-          merged.packsByTier = parsed.packsByTier
-            ? { ...fallback.packsByTier, ...parsed.packsByTier }
-            : { basico: Math.max(0, parsed.packs || 0), elite: 0, maestro: 0 };
+          if (!merged.packsByTier) {
+            const existing = Math.max(0, Number(parsed.packs) || 0);
+            merged.packsByTier = { basico: existing, elite: 0, maestro: 0 };
+          }
           merged.packs = (merged.packsByTier.basico || 0) + (merged.packsByTier.elite || 0) + (merged.packsByTier.maestro || 0);
           return merged;
         }
@@ -79,6 +71,9 @@ window.PokeAbyss = window.PokeAbyss || {};
     }
 
     _saveMeta() {
+      if (this.meta.packsByTier) {
+        this.meta.packs = (this.meta.packsByTier.basico || 0) + (this.meta.packsByTier.elite || 0) + (this.meta.packsByTier.maestro || 0);
+      }
       try {
         localStorage.setItem("pokeabyss_meta_v3", JSON.stringify(this.meta));
       } catch (_) {}
@@ -213,8 +208,18 @@ window.PokeAbyss = window.PokeAbyss || {};
       if (!u) return;
       if (kind === "passive" && !u.passiveUnlocked && u.candies >= 5) {
         u.candies -= 5; u.passiveUnlocked = true;
-      } else if (kind === "egg" && !u.eggUnlocked && u.candies >= 4) {
-        u.candies -= 4; u.eggUnlocked = true;
+      } else if (kind === "egg" && u.candies >= 4) {
+        const sp = this.pokedex.find(p => p.id === this.selectedHubId);
+        const list = getSpecialMoves(sp);
+        if (!Array.isArray(u.unlockedSpecialMoves)) {
+          u.unlockedSpecialMoves = u.eggUnlocked ? [list[0]] : [];
+        }
+        const nextMv = list.find(m => !u.unlockedSpecialMoves.includes(m));
+        if (nextMv) {
+          u.candies -= 4;
+          u.unlockedSpecialMoves.push(nextMv);
+          u.eggUnlocked = true;
+        }
       } else if (kind === "cost" && (u.costReduced || 0) < 2 && u.candies >= 6) {
         u.candies -= 6; u.costReduced = (u.costReduced || 0) + 1;
       }
@@ -266,104 +271,283 @@ window.PokeAbyss = window.PokeAbyss || {};
       renderHub(this);
     }
 
-    // TCG PACK OPENING (1 a 1, SOLO versiones base, probabilidades reales <=1% legendario, fusión de mejores IVs)
-    async openOneTcgPack(packType = "basico") {
-      this._syncPackTotal();
-      if (!this.meta.packsByTier[packType] || this.meta.packsByTier[packType] <= 0) return;
-      this.meta.packsByTier[packType]--;
-      this._syncPackTotal();
+    // NOTIFICACIÓN DE SOBRE RECIBIDO
+    _showPackToast(text, tier = "basico") {
+      const el = document.getElementById("pack-toast");
+      if (!el) return;
+      const colors = { basico: "#4ade80", elite: "#c084fc", maestro: "#fbbf24" };
+      el.style.borderColor = colors[tier] || "#f59e0b";
+      el.innerHTML = `<span style="color:${colors[tier] || "#fde047"};">✦</span> ${text}`;
+      el.style.display = "flex";
+      el.classList.remove("show");
+      void el.offsetWidth;
+      el.classList.add("show");
+      clearTimeout(this._packToastTimer);
+      this._packToastTimer = setTimeout(() => {
+        el.classList.remove("show");
+        setTimeout(() => { el.style.display = "none"; }, 260);
+      }, 3600);
+    }
+
+    grantFloorPack(floorNum) {
+      if (!this.meta.packsByTier) this.meta.packsByTier = { basico: 0, elite: 0, maestro: 0 };
+      const tier = floorNum >= 200 ? "maestro" : floorNum >= 100 ? "elite" : "basico";
+      const label = tier === "maestro" ? "Sobre Primordial (Oro)" : tier === "elite" ? "Sobre Espectral (Gris)" : "Sobre del Abismo (Negro)";
+      this.meta.packsByTier[tier] = (this.meta.packsByTier[tier] || 0) + 1;
+      this._saveMeta();
+      this._showPackToast(`¡Has recibido un sobre! +1 ${label}`, tier);
+      this._beep(780, 0.12);
+      return { tier, label };
+    }
+
+    // SONIDOS TCG (Web Audio)
+    _playTearSound() {
+      if (!this.soundEnabled) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const bufferSize = Math.floor(ctx.sampleRate * 0.22);
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+        }
+        const noise = ctx.createBufferSource();
+        noise.buffer = buffer;
+        const filter = ctx.createBiquadFilter();
+        filter.type = "bandpass";
+        filter.frequency.setValueAtTime(1200, ctx.currentTime);
+        filter.frequency.exponentialRampToValueAtTime(3200, ctx.currentTime + 0.18);
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.14, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.22);
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        noise.start();
+      } catch (_) {}
+    }
+
+    _playRaritySound(rarity, isShiny) {
+      if (!this.soundEnabled) return;
+      const seq = (rarity === "fullart" || isShiny)
+        ? [523, 659, 784, 1047, 1319]
+        : rarity === "epica"
+          ? [440, 554, 659, 880]
+          : rarity === "especial"
+            ? [440, 587, 740]
+            : [392, 523];
+      seq.forEach((f, i) => {
+        setTimeout(() => this._beep(f, 0.09), i * 80);
+      });
+    }
+
+    // TCG PACK OPENING (1 carta por sobre, cortar deslizando, carta real TCGdex, 4 mov. especiales 1 a 1)
+    setTcgTab(tab) {
+      this.tcgTab = tab;
+      this._beep(520, 0.04);
+      renderTcgScreen(this);
+    }
+
+    selectTcgPack(tier) {
+      const pbt = this.meta.packsByTier || { basico: 0, elite: 0, maestro: 0 };
+      if ((pbt[tier] || 0) <= 0) {
+        this._beep(240, 0.07);
+        return;
+      }
+      this.tcgTab = "open";
+      this.activeTcgTier = tier;
+      this.tcgPackTorn = false;
+      this.tcgPhase = "cut";
+      this.currentTcgCard = null;
+      this._beep(560, 0.06);
+      renderTcgScreen(this);
+    }
+
+    async completePackCut() {
+      if (this.tcgPhase !== "cut" || this.tcgPackTorn) return;
+      const tier = this.activeTcgTier || "basico";
+      const pbt = this.meta.packsByTier || { basico: 0, elite: 0, maestro: 0 };
+      if ((pbt[tier] || 0) <= 0) return;
+
+      this.tcgPackTorn = true;
+      this._playTearSound();
+      const cutter = document.getElementById("tcg-pack-cutter");
+      if (cutter) cutter.classList.add("torn");
+
+      pbt[tier]--;
+      this._saveMeta();
+
+      const card = await this._generateOneTcgCard(tier);
+      this.currentTcgCard = card;
+
+      // Empezar a precargar imagen real de TCGdex en paralelo
+      this._fetchTcgdexImage(card.species).then(url => {
+        if (url && this.currentTcgCard === card) {
+          card.tcgImageUrl = url;
+          if (this.tcgPhase === "reveal" && card.flipped) renderTcgScreen(this);
+        }
+      });
+
+      setTimeout(() => {
+        this.tcgPhase = "reveal";
+        renderTcgScreen(this);
+      }, 650);
+    }
+
+    async _fetchTcgdexImage(species) {
+      if (!species) return null;
+      const key = `${species.id}_${species.name}`;
+      if (this._tcgdexCache[key] !== undefined) return this._tcgdexCache[key];
+      const cleanName = encodeURIComponent(species.name.replace(/\s*\(.*\)/, "").trim());
+      for (const lang of ["es", "en"]) {
+        try {
+          const res = await fetch(`https://api.tcgdex.net/v2/${lang}/cards?name=${cleanName}`);
+          if (!res.ok) continue;
+          const list = await res.json();
+          if (Array.isArray(list)) {
+            const withImg = list.filter(c => c && c.image);
+            if (withImg.length) {
+              const pick = withImg[Math.floor(Math.random() * Math.min(withImg.length, 6))];
+              const url = `${pick.image}/high.webp`;
+              this._tcgdexCache[key] = url;
+              return url;
+            }
+          }
+        } catch (_) {}
+      }
+      this._tcgdexCache[key] = null;
+      return null;
+    }
+
+    async _generateOneTcgCard(packType = "basico") {
       const ODDS = {
-        basico:  { legend: 0.0005, epic: 0.0245, rare: 0.115, shiny: 0.005 },
-        elite:   { legend: 0.003,  epic: 0.077,  rare: 0.24,  shiny: 0.015 },
-        maestro: { legend: 0.01,   epic: 0.18,   rare: 0.36,  shiny: 0.03  }
+        basico:  { fullart: 0.005, epica: 0.035, especial: 0.20, shiny: 0.008, move: 0.22, passive: 0.06, cMin: 2, cMax: 4 },
+        elite:   { fullart: 0.030, epica: 0.130, especial: 0.34, shiny: 0.020, move: 0.38, passive: 0.14, cMin: 4, cMax: 7 },
+        maestro: { fullart: 0.080, epica: 0.260, especial: 0.40, shiny: 0.045, move: 0.58, passive: 0.28, cMin: 6, cMax: 10 }
       };
       const cfg = ODDS[packType] || ODDS.basico;
       const rollIv = () => Math.floor(Math.random() * 32);
 
-      const pickBasePokemon = async (minBst, maxBst) => {
-        let candidates = this.pokedex.filter(p => p.bst >= minBst && p.bst <= maxBst && p.stage === 1);
-        if (!candidates.length) candidates = this.pokedex.filter(p => p.stage === 1);
-        const pool = candidates.length ? candidates : this.pokedex;
-        for (let tries = 0; tries < 12; tries++) {
-          const sp = pool[Math.floor(Math.random() * pool.length)] || this.pokedex[0];
-          const ok = await isBaseSpecies(sp);
-          if (ok) return sp;
-        }
-        return pool[0] || this.pokedex[0];
-      };
-
-      const cards = [];
-      for (let i = 0; i < 5; i++) {
-        const r = Math.random();
-        let rarity = "normal";
-        let minBst = 0, maxBst = 399;
-        if (r < cfg.legend) {
-          rarity = "fullart"; minBst = 580; maxBst = 9999;
-        } else if (r < cfg.legend + cfg.epic) {
-          rarity = "epica"; minBst = 480; maxBst = 579;
-        } else if (r < cfg.legend + cfg.epic + cfg.rare) {
-          rarity = "especial"; minBst = 380; maxBst = 479;
-        }
-
-        const sp = await pickBasePokemon(minBst, maxBst);
-        const shinyTier = Math.random() < cfg.shiny ? (rarity === "fullart" ? 2 : 1) : 0;
-        const ivs = { hp: rollIv(), atk: rollIv(), def: rollIv(), spa: rollIv(), spd: rollIv(), spe: rollIv() };
-
-        const existing = this.meta.unlocked[sp.id];
-        let bonusText = "¡Especie desbloqueada!";
-        if (!existing) {
-          this.meta.unlocked[sp.id] = {
-            catches: 1, candies: 3, shinyTier,
-            nature: NATURES[Math.floor(Math.random() * NATURES.length)].name,
-            passiveUnlocked: rarity === "fullart",
-            eggUnlocked: rarity === "epica" || rarity === "fullart",
-            costReduced: 0,
-            ivs
-          };
-        } else {
-          existing.candies += rarity === "fullart" ? 8 : 4;
-          if (shinyTier > existing.shinyTier) existing.shinyTier = shinyTier;
-          if (rarity === "epica" || rarity === "fullart") existing.eggUnlocked = true;
-          if (rarity === "fullart") existing.passiveUnlocked = true;
-          // Fusionar SIEMPRE los mejores IVs estadística por estadística
-          const cur = existing.ivs || { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
-          let improved = 0;
-          ["hp", "atk", "def", "spa", "spd", "spe"].forEach(k => {
-            if (ivs[k] > (cur[k] || 0)) { cur[k] = ivs[k]; improved++; }
-          });
-          existing.ivs = cur;
-          bonusText = improved > 0
-            ? `+${rarity === "fullart" ? 8 : 4} Car. · ${improved} IVs↑`
-            : `+${rarity === "fullart" ? 8 : 4} Caramelos`;
-        }
-        cards.push({ species: sp, rarity, shinyTier, ivs, bonusText, flipped: false });
+      const r = Math.random();
+      let rarity = "normal";
+      let minBst = 0, maxBst = 419;
+      if (r < cfg.fullart) {
+        rarity = "fullart"; minBst = 570; maxBst = 9999;
+      } else if (r < cfg.fullart + cfg.epica) {
+        rarity = "epica"; minBst = 480; maxBst = 569;
+      } else if (r < cfg.fullart + cfg.epica + cfg.especial) {
+        rarity = "especial"; minBst = 390; maxBst = 479;
       }
+
+      let candidates = this.pokedex.filter(p => p.bst >= minBst && p.bst <= maxBst && p.stage === 1);
+      if (!candidates.length) candidates = this.pokedex.filter(p => p.stage === 1);
+      const pool = candidates.length ? candidates : this.pokedex;
+      let sp = pool[Math.floor(Math.random() * pool.length)] || this.pokedex[0];
+      for (let tries = 0; tries < 6; tries++) {
+        const trySp = pool[Math.floor(Math.random() * pool.length)] || sp;
+        if (await isBaseSpecies(trySp)) { sp = trySp; break; }
+      }
+
+      const shinyTier = Math.random() < cfg.shiny ? (rarity === "fullart" ? 2 : 1) : 0;
+      const ivs = { hp: rollIv(), atk: rollIv(), def: rollIv(), spa: rollIv(), spd: rollIv(), spe: rollIv() };
+      const specialList = getSpecialMoves(sp);
+      const rewards = [];
+      const candiesGain = cfg.cMin + Math.floor(Math.random() * (cfg.cMax - cfg.cMin + 1));
+
+      const existing = this.meta.unlocked[sp.id];
+      let finalIvs = { ...ivs };
+
+      if (!existing) {
+        const unlockedSpecialMoves = [];
+        if (Math.random() < cfg.move) unlockedSpecialMoves.push(specialList[0]);
+        const passiveUnlocked = Math.random() < cfg.passive || rarity === "fullart";
+        this.meta.unlocked[sp.id] = {
+          catches: 1,
+          candies: candiesGain,
+          shinyTier,
+          nature: NATURES[Math.floor(Math.random() * NATURES.length)].name,
+          passiveUnlocked,
+          eggUnlocked: unlockedSpecialMoves.length > 0,
+          unlockedSpecialMoves,
+          costReduced: 0,
+          ivs: finalIvs
+        };
+        rewards.push({ text: "★ ESPECIE DESBLOQUEADA", cls: "rw-new" });
+        if (unlockedSpecialMoves.length) {
+          rewards.push({ text: `MOV. ESP: ${unlockedSpecialMoves[0]} (1/4)`, cls: "rw-move" });
+        }
+        if (passiveUnlocked) {
+          rewards.push({ text: `PASIVA: ${sp.passive || "Activa"}`, cls: "rw-passive" });
+        }
+        if (shinyTier > 0) rewards.push({ text: "✦ VARIANTE SHINY", cls: "rw-shiny" });
+        rewards.push({ text: `+${candiesGain} Caramelos`, cls: "rw-candy" });
+      } else {
+        existing.candies += candiesGain;
+        if (!Array.isArray(existing.unlockedSpecialMoves)) {
+          existing.unlockedSpecialMoves = existing.eggUnlocked ? [specialList[0]] : [];
+        }
+        if (shinyTier > (existing.shinyTier || 0)) {
+          existing.shinyTier = shinyTier;
+          rewards.push({ text: "✦ ¡SHINY DESBLOQUEADO!", cls: "rw-shiny" });
+        }
+        // Desbloquear 1 nuevo movimiento especial (si faltan)
+        const nextMv = specialList.find(m => !existing.unlockedSpecialMoves.includes(m));
+        if (nextMv && Math.random() < cfg.move) {
+          existing.unlockedSpecialMoves.push(nextMv);
+          existing.eggUnlocked = true;
+          rewards.push({ text: `MOV. ESP: ${nextMv} (${existing.unlockedSpecialMoves.length}/4)`, cls: "rw-move" });
+        }
+        // Desbloquear pasiva si no la tenía
+        if (!existing.passiveUnlocked && (Math.random() < cfg.passive || rarity === "fullart")) {
+          existing.passiveUnlocked = true;
+          rewards.push({ text: `PASIVA: ${sp.passive || "Activa"}`, cls: "rw-passive" });
+        }
+        // Fusionar SIEMPRE los mejores IVs estadística por estadística
+        const cur = existing.ivs || { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
+        let improved = 0;
+        ["hp", "atk", "def", "spa", "spd", "spe"].forEach(k => {
+          if (ivs[k] > (cur[k] || 0)) { cur[k] = ivs[k]; improved++; }
+        });
+        existing.ivs = cur;
+        finalIvs = { ...cur };
+        if (improved > 0) rewards.push({ text: `${improved} IVs mejorados ↑`, cls: "rw-iv" });
+        rewards.push({ text: `+${candiesGain} Caramelos`, cls: "rw-candy" });
+      }
+
       this._saveMeta();
-      this.currentPackCards = cards;
-      this.currentPackIndex = 0;
-      renderTcgScreen(this);
+      const fallbackArtUrl = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${shinyTier > 0 ? "shiny/" : ""}${sp.id}.png`;
+      return {
+        species: sp,
+        rarity,
+        shinyTier,
+        ivs: finalIvs,
+        rewards,
+        tcgImageUrl: null,
+        fallbackArtUrl,
+        flipped: false,
+        flipping: false
+      };
     }
 
-    flipTcgCard(idx) {
-      if (!this.currentPackCards || this.currentPackCards[idx].flipped) return;
-      this.currentPackCards[idx].flipped = true;
-      const rar = this.currentPackCards[idx].rarity;
-      this._beep(rar === "fullart" ? 880 : rar === "epica" ? 720 : 540, 0.09);
+    flipCurrentTcgCard() {
+      const c = this.currentTcgCard;
+      if (!c || c.flipped || c.flipping) return;
+      c.flipping = true;
+      const delay = (c.rarity === "fullart" || c.shinyTier > 0) ? 550 : c.rarity === "epica" ? 300 : 80;
       renderTcgScreen(this);
-    }
-
-    nextTcgCard() {
-      if (!this.currentPackCards) return;
-      if (this.currentPackIndex < this.currentPackCards.length - 1) {
-        this.currentPackIndex++;
-        this._beep(520, 0.05);
+      setTimeout(() => {
+        c.flipping = false;
+        c.flipped = true;
+        this._playRaritySound(c.rarity, c.shinyTier > 0);
         renderTcgScreen(this);
-      }
+      }, delay);
     }
 
     finishTcgPack() {
-      this.currentPackCards = null;
-      this.currentPackIndex = 0;
+      this.currentTcgCard = null;
+      this.activeTcgTier = null;
+      this.tcgPackTorn = false;
+      this.tcgPhase = "select";
       renderTcgScreen(this);
     }
 
@@ -1395,14 +1579,18 @@ window.PokeAbyss = window.PokeAbyss || {};
     }
 
     _onBattleVictory(wasCaptured) {
+      // Recompensa de 1 sobre TCG cada 10 pisos (10-90 Negro, 100-190 Gris, 200+ Oro)
+      let earnedPackInfo = null;
+      if (this.run.floor % 10 === 0 && !this.run.inPostBiomeSpecial) {
+        earnedPackInfo = this.grantFloorPack(this.run.floor);
+      }
+
       // Hitos de Jefe Final (100, 200, 300)
       if (this.run.floor === 100 || this.run.floor === 200 || this.run.floor === 300) {
-        this.meta.packs += 1;
-        this._saveMeta();
         this.run.team.forEach(m => { m.hp = m.maxHp; m.status = null; m.moves.forEach(mv => { mv.pp = mv.maxPp; }); });
         const relic = RELICS[Math.floor(Math.random() * RELICS.length)];
         if (!this.run.relics.includes(relic.id)) this.run.relics.push(relic.id);
-        this._setDialog(`¡HITO PISO ${this.run.floor} SUPERADO! Equipo curado al 100%, +1 Sobre TCG y Reliquia: ${relic.name}.`);
+        this._setDialog(`¡HITO PISO ${this.run.floor} SUPERADO! Equipo curado al 100%, +1 ${earnedPackInfo ? earnedPackInfo.label : "Sobre TCG"} y Reliquia: ${relic.name}.`);
         setTimeout(() => this._afterRewardFlow(), 1300);
         return;
       }
@@ -1622,10 +1810,7 @@ window.PokeAbyss = window.PokeAbyss || {};
       } else if (item.kind === "money") {
         this.run.money += item.moneyAmt;
       } else if (item.kind === "pack") {
-        const tier = item.packTier || "basico";
-        if (!this.meta.packsByTier) this.meta.packsByTier = { basico: this.meta.packs || 0, elite: 0, maestro: 0 };
-        this.meta.packsByTier[tier] = (this.meta.packsByTier[tier] || 0) + 1;
-        this._syncPackTotal();
+        this.meta.packs += 1;
         this._saveMeta();
       } else if (item.kind === "relic") {
         const rid = item.relicId || item.id;
@@ -1881,7 +2066,15 @@ window.PokeAbyss = window.PokeAbyss || {};
     }
 
     // SANDBOX HELPERS
-    sbAddPacks() { if (!this.meta.packsByTier) this.meta.packsByTier = { basico: 0, elite: 0, maestro: 0 }; this.meta.packsByTier.basico += 1; this.meta.packsByTier.elite += 1; this.meta.packsByTier.maestro += 1; this._syncPackTotal(); this._saveMeta(); if (document.getElementById("screen-tcg").classList.contains("active")) renderTcgScreen(this); }
+    sbAddPacks() {
+      if (!this.meta.packsByTier) this.meta.packsByTier = { basico: 0, elite: 0, maestro: 0 };
+      this.meta.packsByTier.basico += 1;
+      this.meta.packsByTier.elite += 1;
+      this.meta.packsByTier.maestro += 1;
+      this._saveMeta();
+      this._showPackToast("¡Has recibido 3 sobres! (+1 Negro · +1 Gris · +1 Oro)", "maestro");
+      if (document.getElementById("screen-tcg").classList.contains("active")) renderTcgScreen(this);
+    }
     sbAddMoney() { if (this.run) { this.run.money += 5000; updateBattleHUD(this.run, this.run.enemyParty[this.run.enemyIdx], this._getActivePlayer()); } }
     sbJumpFloor(f) { if (!this.run) this.startNewRun(); this.phases.clear(); this._enterFloor(f); }
     sbTriggerAnomaly() { if (!this.run) this.startNewRun(); this.phases.clear(); this._enterFloor(this.run.floor, "anomaly"); }
@@ -2034,6 +2227,15 @@ window.PokeAbyss = window.PokeAbyss || {};
         this._titleKbIdx = idx;
         this._refreshKbFocus();
         return;
+      }
+
+      if (ctx === "tcg" && (key === " " || key === "Enter")) {
+        if (this.tcgPhase === "cut") { this.completePackCut(); return; }
+        if (this.tcgPhase === "reveal" && this.currentTcgCard) {
+          if (!this.currentTcgCard.flipped) this.flipCurrentTcgCard();
+          else this.finishTcgPack();
+          return;
+        }
       }
 
       if ((ctx === "hub" || ctx === "tcg") && key === "Escape") {

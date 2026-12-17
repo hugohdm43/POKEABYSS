@@ -499,6 +499,52 @@ window.PokeAbyss = window.PokeAbyss || {};
     return sp.stage === 1;
   }
 
+
+  // 4 movimientos especiales por Pokémon (inspirados en Egg Moves de PokéRogue + fallback por tipo)
+  const CURATED_SPECIAL_MOVES = {
+    1:   ["Gigadrenado", "Tierra Viva", "Bomba Lodo", "Drenadoras"],
+    4:   ["Furia Dragón", "Beso Drenaje", "Tierra Viva", "Velo Sagrado"],
+    7:   ["Hidropulso", "Esfera Aural", "Rayo Hielo", "Coraza Trampa"],
+    25:  ["Placaje Eléctrico", "Surf", "Vuelo", "Deseo"],
+    133: ["Vozarrón", "Beso Drenaje", "Maldición", "Deseo"],
+    150: ["Psicoonda", "Esfera Aural", "Paz Mental", "Recuperación"],
+    252: ["Hoja Aguda", "Fuerza Bruta", "Danza Espada", "Pulso Dragón"],
+    255: ["Envite Ígneo", "Patada Salto Alta", "Danza Espada", "Pájaro Osado"],
+    258: ["Cascada", "Terremoto", "Avalancha", "Coraza Trampa"],
+    448: ["Esfera Aural", "Velocidad Extrema", "Puño Meteoro", "Danza Espada"],
+    493: ["Sentencia", "Recuperación", "Danza Espada", "Velocidad Extrema"],
+    717: ["Ala Mortífera", "Pulso Umbrío", "Onda Certera", "Respiro"],
+    800: ["Láser Prisma", "Meteoro Draco", "Paz Mental", "Sol Matinal"],
+    906: ["Truco Floral", "Tajo Umbrío", "Ida y Vuelta", "Púa Tóxica"],
+    909: ["Canto Ardiente", "Bola Sombra", "Relajo", "Tierra Viva"],
+    912: ["Danza Acuática", "A Bocajarro", "Pájaro Osado", "Danza Espada"]
+  };
+
+  function getSpecialMoves(sp) {
+    if (!sp) return ["Placaje", "Ataque Rápido", "Protección", "Descanso"];
+    if (Array.isArray(sp.specialMoves) && sp.specialMoves.length === 4) return sp.specialMoves;
+    if (CURATED_SPECIAL_MOVES[sp.id]) return [...CURATED_SPECIAL_MOVES[sp.id]];
+    const out = [];
+    const pushUnique = (name) => {
+      if (name && !out.includes(name) && out.length < 4) out.push(name);
+    };
+    if (sp.eggMove) pushUnique(sp.eggMove);
+    const types = Array.isArray(sp.types) && sp.types.length ? sp.types : ["Normal"];
+    types.forEach(t => {
+      const list = MOVES_BY_TYPE[t] || MOVES_BY_TYPE.Normal || [];
+      for (let i = list.length - 1; i >= 0; i--) {
+        pushUnique(list[i].name);
+        if (out.length >= 4) break;
+      }
+    });
+    const extras = ["Danza Espada", "Paz Mental", "Recuperación", "Protección", "Foco Energía", "Deseo"];
+    for (const ex of extras) {
+      if (out.length >= 4) break;
+      pushUnique(ex);
+    }
+    return out.slice(0, 4);
+  }
+
   ns.Catalog = {
     TYPE_COLORS,
     TYPE_EN_TO_ES,
@@ -514,6 +560,7 @@ window.PokeAbyss = window.PokeAbyss || {};
     getBackSpriteUrl,
     buildDefaultMoves,
     loadFullPokedex,
-    isBaseSpecies
+    isBaseSpecies,
+    getSpecialMoves
   };
 })(window.PokeAbyss);
