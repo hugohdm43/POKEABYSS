@@ -139,6 +139,7 @@ window.PokeAbyss = window.PokeAbyss || {};
     _switchScreen(screenId) {
       document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
       document.getElementById(screenId).classList.add("active");
+      if (window.MENU_MUSIC) window.MENU_MUSIC.syncScreen(screenId);
     }
 
     goTitle() {
@@ -163,6 +164,7 @@ window.PokeAbyss = window.PokeAbyss || {};
       this.soundEnabled = !this.soundEnabled;
       document.getElementById("btn-sound").textContent = `SONIDO: ${this.soundEnabled ? "ON" : "OFF"}`;
       document.getElementById("menu-sound-label").textContent = `▶ SONIDO: ${this.soundEnabled ? "ON" : "OFF"}`;
+      if (window.MENU_MUSIC) window.MENU_MUSIC.syncMute();
     }
 
     toggleSandbox() {
