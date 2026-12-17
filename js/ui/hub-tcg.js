@@ -128,17 +128,20 @@ window.PokeAbyss = window.PokeAbyss || {};
 
     document.getElementById("grim-types-list").innerHTML = sp.types.map(typeBadgeHtml).join("");
 
-    // Gráfica radar SVG + barras de IVs récord
+    // Gráfica radar SVG + barras de IVs récord en 2 columnas compactas (sin solapamientos)
     const ivBox = document.getElementById("hub-iv-bars");
     const ivs = (u && u.ivs) || { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
     const statLabels = { hp: "PS", atk: "ATQ", def: "DEF", spa: "AT.E", spd: "DF.E", spe: "VEL" };
+    const barsHtml = Object.entries(statLabels).map(([k, lbl]) => {
+      const val = ivs[k] || 0;
+      const pct = Math.round((val / 31) * 100);
+      return `<div class="iv-row"><span>${lbl}</span><div class="iv-track"><div class="iv-fill ${val >= 31 ? "max" : ""}" style="width:${pct}%"></div></div><span>${val}</span></div>`;
+    }).join("");
     ivBox.innerHTML =
-      `<div style="display:flex; justify-content:center; margin-bottom:6px;">${renderIVRadarSVG(ivs, 152)}</div>` +
-      Object.entries(statLabels).map(([k, lbl]) => {
-        const val = ivs[k] || 0;
-        const pct = Math.round((val / 31) * 100);
-        return `<div class="iv-row"><span>${lbl}</span><div class="iv-track"><div class="iv-fill ${val >= 31 ? "max" : ""}" style="width:${pct}%"></div></div><span>${val}</span></div>`;
-      }).join("");
+      `<div class="iv-panel-grid">` +
+        `<div class="iv-radar-cell">${renderIVRadarSVG(ivs, 128)}</div>` +
+        `<div class="iv-bars-col">${barsHtml}</div>` +
+      `</div>`;
 
     const candies = u?.candies || 0;
     document.getElementById("btn-unlock-passive").disabled = !u || u.passiveUnlocked || candies < 5;
@@ -224,20 +227,38 @@ window.PokeAbyss = window.PokeAbyss || {};
         : `<button class="px-btn primary" onclick="game.nextTcgCard()">SIGUIENTE CARTA (${idx + 2}/5) ➔</button>`)
       : `<div style="font-size:17px; color:#fde68a;">Pulsa la carta para revelarla</div>`;
 
+    const statLabelsTcg = { hp: "PS", atk: "ATQ", def: "DEF", spa: "AT.E", spd: "DF.E", spe: "VEL" };
+    const tcgBarsHtml = Object.entries(statLabelsTcg).map(([k, lbl]) => {
+      const val = iv[k] || 0;
+      const pct = Math.round((val / 31) * 100);
+      return `<div class="iv-row"><span>${lbl}</span><div class="iv-track"><div class="iv-fill ${val >= 31 ? "max" : ""}" style="width:${pct}%"></div></div><span>${val}</span></div>`;
+    }).join("");
+    const statsPanelHtml = c.flipped
+      ? `<div class="tcg-stats-panel">` +
+          `<div class="tcg-stats-title">GRÁFICA DE IVs</div>` +
+          `<div style="display:flex; justify-content:center;">${renderIVRadarSVG(iv, 178)}</div>` +
+          `<div class="iv-bars-col" style="margin-top:8px;">${tcgBarsHtml}</div>` +
+          `<div class="tcg-stats-total">TOTAL IVs: ${Object.values(iv).reduce((a, b) => a + (b || 0), 0)} / 186</div>` +
+        `</div>`
+      : "";
+
     stage.innerHTML = `<div class="tcg-single-wrap">` +
       `<div style="font-family:var(--font-pixel); font-size:10px; color:#cbd5e1;">CARTA ${idx + 1} / ${game.currentPackCards.length}</div>` +
       `<div class="tcg-progress-dots">${dots}</div>` +
-      `<div class="tcg-card rarity-${c.rarity} ${shinyClass} ${c.flipped ? "flipped" : ""}" onclick="game.flipTcgCard(${idx})">` +
-        `<div class="tcg-face tcg-back">POKÉABYSS<br/>TCG<br/><br/>[CARTA ${idx + 1}/5]<br/><br/>TOCA PARA ABRIR</div>` +
-        `<div class="tcg-face tcg-front">` +
-          `<div style="font-family:var(--font-pixel); font-size:8px; color:#fbbf24;">${c.rarity.toUpperCase()}</div>` +
-          shinyTag +
-          `<img src="${getSpriteUrl(c.species.id, c.shinyTier > 0)}" alt="${c.species.name}" />` +
-          `<div style="font-family:var(--font-pixel); font-size:10px;">${c.species.name}</div>` +
-          `<div class="tcg-types-mini">${c.species.types.map(typeBadgeHtml).join("")}</div>` +
-          ivMini +
-          `<div style="font-size:15px; color:#93c5fd;">${c.bonusText}</div>` +
+      `<div class="tcg-reveal-row">` +
+        `<div class="tcg-card rarity-${c.rarity} ${shinyClass} ${c.flipped ? "flipped" : ""}" onclick="game.flipTcgCard(${idx})">` +
+          `<div class="tcg-face tcg-back">POKÉABYSS<br/>TCG<br/><br/>[CARTA ${idx + 1}/5]<br/><br/>TOCA PARA ABRIR</div>` +
+          `<div class="tcg-face tcg-front">` +
+            `<div style="font-family:var(--font-pixel); font-size:8px; color:#fbbf24;">${c.rarity.toUpperCase()}</div>` +
+            shinyTag +
+            `<img src="${getSpriteUrl(c.species.id, c.shinyTier > 0)}" alt="${c.species.name}" />` +
+            `<div style="font-family:var(--font-pixel); font-size:10px;">${c.species.name}</div>` +
+            `<div class="tcg-types-mini">${c.species.types.map(typeBadgeHtml).join("")}</div>` +
+            ivMini +
+            `<div style="font-size:15px; color:#93c5fd;">${c.bonusText}</div>` +
+          `</div>` +
         `</div>` +
+        statsPanelHtml +
       `</div>` +
       actionHtml +
       `</div>`;

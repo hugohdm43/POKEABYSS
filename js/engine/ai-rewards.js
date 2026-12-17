@@ -149,7 +149,7 @@ window.PokeAbyss = window.PokeAbyss || {};
   }
 
   // Generación procedural por semilla de 3 puertas entre salas
-  function generateThreeDoors(runState) {
+  function generateThreeDoors(runState, combatOnly = false) {
     const floor = runState.floor;
     const doors = [];
 
@@ -181,40 +181,50 @@ window.PokeAbyss = window.PokeAbyss || {};
       });
     }
 
-    // Puerta 3: Evento Especial (Tienda con cooldown >=4, Campamento, Santuario o Anomalía)
-    const canShop = (floor - (runState.lastShopFloor || -10)) >= 4 && Math.random() < 0.35;
-    if (canShop) {
-      doors.push({
-        id: "shop",
-        title: "Puesto del Mercader",
-        hint: "Compra objetos y IVs",
-        style: "shop",
-        biome: runState.biome
-      });
-    } else if (floor % 5 === 0 || Math.random() < 0.36) {
-      doors.push({
-        id: "camp",
-        title: "Hoguera de Ruta",
-        hint: "Cura 100% o entrena",
-        style: "camp",
-        biome: runState.biome
-      });
-    } else if (Math.random() < 0.55) {
-      doors.push({
-        id: "shrine",
-        title: "Santuario Rúnico",
-        hint: "Pasiva, Shiny o Mov.",
-        style: "shrine",
-        biome: runState.biome
-      });
-    } else {
+    // Puerta 3: Evento Especial (solo si no acabamos de salir de una sala especial en este piso)
+    if (combatOnly || runState.visitedSpecialFloor === floor) {
       doors.push({
         id: "anomaly",
         title: "Grieta Distorsionada",
-        hint: "Jefe secreto + Reliquia",
+        hint: "Desafío élite + Reliquia",
         style: "anomaly",
         biome: BIOMES.find(b => b.id === "abismo") || runState.biome
       });
+    } else {
+      const canShop = (floor - (runState.lastShopFloor || -10)) >= 4 && Math.random() < 0.35;
+      if (canShop) {
+        doors.push({
+          id: "shop",
+          title: "Puesto del Mercader",
+          hint: "Compra objetos y IVs",
+          style: "shop",
+          biome: runState.biome
+        });
+      } else if (floor % 5 === 0 || Math.random() < 0.36) {
+        doors.push({
+          id: "camp",
+          title: "Hoguera de Ruta",
+          hint: "Cura 100% o entrena",
+          style: "camp",
+          biome: runState.biome
+        });
+      } else if (Math.random() < 0.55) {
+        doors.push({
+          id: "shrine",
+          title: "Santuario Rúnico",
+          hint: "Pasiva, Shiny o Mov.",
+          style: "shrine",
+          biome: runState.biome
+        });
+      } else {
+        doors.push({
+          id: "anomaly",
+          title: "Grieta Distorsionada",
+          hint: "Jefe secreto + Reliquia",
+          style: "anomaly",
+          biome: BIOMES.find(b => b.id === "abismo") || runState.biome
+        });
+      }
     }
 
     return doors;

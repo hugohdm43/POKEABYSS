@@ -106,12 +106,110 @@ window.PokeAbyss = window.PokeAbyss || {};
       ctx.imageSmoothingEnabled = false;
       ctx.clearRect(0, 0, w, h);
 
+      const t = Date.now() / 1000;
+      const roomType = sceneMode === "battle" ? (runState.roomType || "wild") : sceneMode;
+
+      const drawRoomBanner = (text, borderColor, bgColor, textColor) => {
+        ctx.save();
+        const bw = 340, bh = 30;
+        const bx = Math.floor((w - bw) / 2);
+        const by = 14;
+        ctx.fillStyle = bgColor;
+        ctx.fillRect(bx, by, bw, bh);
+        ctx.strokeStyle = borderColor;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(bx, by, bw, bh);
+        ctx.font = "bold 12px 'Press Start 2P', monospace";
+        ctx.fillStyle = textColor;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(text, w / 2, by + bh / 2 + 1);
+        ctx.restore();
+      };
+
       if (sceneMode === "doors" && this.images["caminos.jpg"]) {
         ctx.drawImage(this.images["caminos.jpg"], 0, 0, w, h);
         return;
       }
-      if (sceneMode === "shop" && this.images["tienda.jpg"]) {
-        ctx.drawImage(this.images["tienda.jpg"], 0, 0, w, h);
+      if (sceneMode === "shop") {
+        if (this.images["tienda.jpg"]) {
+          ctx.drawImage(this.images["tienda.jpg"], 0, 0, w, h);
+        } else {
+          const g = ctx.createLinearGradient(0, 0, 0, h);
+          g.addColorStop(0, "#2d1408");
+          g.addColorStop(0.55, "#4a2511");
+          g.addColorStop(1, "#1c0f0a");
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, w, h);
+          // Toldo del mercader
+          for (let i = 0; i < 16; i++) {
+            ctx.fillStyle = i % 2 === 0 ? "#b45309" : "#78350f";
+            ctx.fillRect(i * (w / 16), 0, w / 16 + 1, 56);
+          }
+          // Mostrador de madera
+          ctx.fillStyle = "#5c2d16";
+          ctx.fillRect(0, h - 140, w, 140);
+          ctx.fillStyle = "#d97706";
+          ctx.fillRect(0, h - 140, w, 5);
+        }
+        // Destellos dorados ambientales
+        for (let i = 0; i < 20; i++) {
+          const px = ((i * 73 + t * 18) % w);
+          const py = 90 + Math.sin(t * 2 + i) * 35 + ((i * 41) % (h - 220));
+          ctx.fillStyle = `rgba(251, 191, 36, ${0.25 + 0.45 * Math.abs(Math.sin(t * 2.5 + i))})`;
+          ctx.fillRect(px, py, 4, 4);
+        }
+        drawRoomBanner("MERCADER ABISAL", "#fbbf24", "rgba(40,20,6,0.88)", "#fde68a");
+        return;
+      }
+      if (sceneMode === "camp") {
+        const g = ctx.createLinearGradient(0, 0, 0, h);
+        g.addColorStop(0, "#0b1124");
+        g.addColorStop(0.58, "#1f1c35");
+        g.addColorStop(1, "#1c2818");
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+        // Resplandor cálido de hoguera
+        const cx = w / 2, cy = h * 0.62;
+        const rg = ctx.createRadialGradient(cx, cy, 12, cx, cy, 260 + Math.sin(t * 5) * 18);
+        rg.addColorStop(0, "rgba(251,146,60,0.55)");
+        rg.addColorStop(0.5, "rgba(234,88,12,0.18)");
+        rg.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = rg;
+        ctx.fillRect(0, 0, w, h);
+        // Brasas flotando
+        for (let i = 0; i < 24; i++) {
+          const px = cx + Math.sin(t * 1.8 + i * 1.7) * 160;
+          const py = h - ((t * 48 + i * 37) % (h * 0.85));
+          ctx.fillStyle = i % 2 === 0 ? "rgba(253,186,116,0.75)" : "rgba(249,115,22,0.65)";
+          ctx.fillRect(px, py, 4, 4);
+        }
+        drawRoomBanner("CAMPAMENTO DE RUTA", "#fb923c", "rgba(38,16,8,0.88)", "#fed7aa");
+        return;
+      }
+      if (sceneMode === "shrine") {
+        const g = ctx.createLinearGradient(0, 0, 0, h);
+        g.addColorStop(0, "#0c0726");
+        g.addColorStop(0.55, "#23124d");
+        g.addColorStop(1, "#110a24");
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+        // Anillos rúnicos giratorios
+        ctx.save();
+        ctx.translate(w / 2, h * 0.48);
+        ctx.strokeStyle = "rgba(167,139,250,0.45)";
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.ellipse(0, 0, 210, 72, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = "rgba(56,189,248,0.42)";
+        ctx.beginPath(); ctx.ellipse(0, 0, 145, 48, t * 0.25, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+        for (let i = 0; i < 22; i++) {
+          const px = (i * 61 + t * 14) % w;
+          const py = (i * 47 + Math.sin(t + i) * 30) % h;
+          ctx.fillStyle = i % 2 === 0 ? "rgba(196,181,253,0.65)" : "rgba(56,189,248,0.55)";
+          ctx.fillRect(px, py, 4, 4);
+        }
+        drawRoomBanner("SANTUARIO RUNICO", "#a78bfa", "rgba(22,12,48,0.9)", "#ddd6fe");
         return;
       }
 
@@ -159,6 +257,42 @@ window.PokeAbyss = window.PokeAbyss || {};
         ctx.ellipse(265, 452, 155, 40, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
+      }
+
+      // Ambientación visual reconocible para salas especiales en combate (Sala Shiny / Anomalía)
+      if (sceneMode === "battle" && roomType === "shiny_room") {
+        const sg = ctx.createLinearGradient(0, 0, w, h);
+        sg.addColorStop(0, "rgba(250,204,21,0.22)");
+        sg.addColorStop(0.5, "rgba(236,72,153,0.16)");
+        sg.addColorStop(1, "rgba(56,189,248,0.22)");
+        ctx.fillStyle = sg;
+        ctx.fillRect(0, 0, w, h);
+        // Aureola dorada bajo el enemigo Shiny
+        ctx.save();
+        ctx.strokeStyle = "rgba(253,224,71,0.75)";
+        ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.ellipse(618, 286, 138, 38, 0, 0, Math.PI * 2); ctx.stroke();
+        // Estrellas/destellos prismáticos
+        for (let i = 0; i < 28; i++) {
+          const sx = (i * 89 + t * 26) % w;
+          const sy = (i * 57 + Math.sin(t * 2 + i) * 24) % h;
+          const a = 0.35 + 0.6 * Math.abs(Math.sin(t * 3 + i));
+          ctx.fillStyle = i % 3 === 0 ? `rgba(253,224,71,${a})` : i % 3 === 1 ? `rgba(244,114,182,${a})` : `rgba(125,211,252,${a})`;
+          ctx.fillRect(sx - 4, sy, 9, 2);
+          ctx.fillRect(sx, sy - 4, 2, 9);
+        }
+        ctx.restore();
+        drawRoomBanner("★ SALA SHINY ESPECIAL ★", "#fde047", "rgba(30,18,52,0.88)", "#fef08a");
+      } else if (sceneMode === "battle" && roomType === "anomaly") {
+        ctx.fillStyle = "rgba(88,28,135,0.24)";
+        ctx.fillRect(0, 0, w, h);
+        ctx.save();
+        for (let y = 0; y < h; y += 10) {
+          ctx.fillStyle = (y + Math.floor(t * 30)) % 20 === 0 ? "rgba(217,70,239,0.09)" : "rgba(34,211,238,0.06)";
+          ctx.fillRect(0, y, w, 3);
+        }
+        ctx.restore();
+        drawRoomBanner("ANOMALIA DISTORSIONADA", "#e879f9", "rgba(24,6,36,0.9)", "#f5d0fe");
       }
 
       // Dibujar sprites en combate centrados por los pies en cada círculo de plataforma

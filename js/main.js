@@ -431,6 +431,7 @@ window.PokeAbyss = window.PokeAbyss || {};
         this._saveMeta();
       }
       this.sceneMode = "battle";
+      this.run.roomType = mode;
       this.run.invertTypes = false;
       document.getElementById("arena-overlay").style.display = "none";
 
@@ -640,6 +641,7 @@ window.PokeAbyss = window.PokeAbyss || {};
               </div>
               <div class="hgss-bottom-row">
                 <span>${badgeText}</span>
+                <button class="hgss-summary-btn" onclick="event.stopPropagation(); game.openPokemonSummary(${i}, ${forced ? 'true' : 'false'})">RESUMEN</button>
                 <span>${Math.max(0, m.hp)} / ${m.maxHp}</span>
               </div>
             </div>
@@ -667,6 +669,67 @@ window.PokeAbyss = window.PokeAbyss || {};
       if (!ctx) return;
       const target = this.run.team[targetIdx];
       if (!target) return;
+
+      if (ctx.item.kind === "bag_potion") {
+        if (target.hp <= 0) {
+          this._setDialog(`${target.name} está debilitado y no puede usar una poción.`);
+          return;
+        }
+        if (target.hp >= target.maxHp) {
+          this._setDialog(`${target.name} ya tiene todos sus PS.`);
+          return;
+        }
+        if ((this.run.bagPotionCharges ?? 0) <= 0) {
+          this._setDialog("No te quedan cargas de poción.");
+          this.closePartyMenu();
+          return;
+        }
+        const pInfo = this._getScaledPotionInfo();
+        const keepChance = this.run.relics.includes("frasco_alquimista") ? 0.30 : 0;
+        if (Math.random() >= keepChance) this.run.bagPotionCharges--;
+
+        let healMult = this.run.relics.includes("frasco_alquimista") ? 1.5 : 1.0;
+        if (this.run.floor === 100) healMult *= 0.75;
+        const amount = Math.max(1, Math.floor(target.maxHp * pInfo.pct * healMult));
+        target.hp = Math.min(target.maxHp, target.hp + amount);
+
+        this._activeItemPick = null;
+        const overlay = document.getElementById("party-screen-overlay");
+        if (overlay) overlay.style.display = "none";
+        this._beep(760, 0.08);
+        updateBattleHUD(this.run, this.run.enemyParty[this.run.enemyIdx], this._getActivePlayer(), id => !!this.meta.unlocked[id]);
+        this._setDialog(`¡Usaste ${pInfo.name} en ${target.name}! Recuperó ${amount} PS (${this.run.bagPotionCharges}/${this.run.bagPotionMax}).`);
+        this._queueEnemyResponseOnly();
+        return;
+      }
+
+      if (ctx.item.kind === "bag_ether") {
+        if (target.hp <= 0) {
+          this._setDialog(`${target.name} está debilitado.`);
+          return;
+        }
+        const needsPp = (target.moves || []).some(m => m.pp < m.maxPp);
+        if (!needsPp) {
+          this._setDialog(`${target.name} ya tiene todos sus PP al máximo.`);
+          return;
+        }
+        if ((this.run.bag.ether || 0) <= 0) {
+          this._setDialog("No te quedan Éteres.");
+          this.closePartyMenu();
+          return;
+        }
+        this.run.bag.ether--;
+        target.moves.forEach(m => { m.pp = Math.min(m.maxPp, m.pp + 10); });
+
+        this._activeItemPick = null;
+        const overlay = document.getElementById("party-screen-overlay");
+        if (overlay) overlay.style.display = "none";
+        this._beep(760, 0.08);
+        this._setDialog(`¡Usaste Éter en ${target.name}! Sus PP fueron restaurados.`);
+        this._queueEnemyResponseOnly();
+        return;
+      }
+
       this._activeItemPick = null;
       const overlay = document.getElementById("party-screen-overlay");
       if (overlay) overlay.style.display = "none";
@@ -674,6 +737,133 @@ window.PokeAbyss = window.PokeAbyss || {};
       this._applyPickedItem(ctx.item, target);
       this._beep(760, 0.08);
       if (ctx.onDone) ctx.onDone();
+    }
+
+    openPokemonSummary(teamIdx, forced = false) {
+      const m = this.run.team[teamIdx];
+      if (!m) return;
+      this._summaryState = { teamIdx, tab: "stats", forced };
+      this._renderPokemonSummary();
+    }
+
+    switchPokemonSummaryTab(tab) {
+      if (!this._summaryState) return;
+      this._summaryState.tab = tab;
+      this._renderPokemonSummary();
+    }
+
+    closePokemonSummary() {
+      const el = document.getElementById("pokemon-summary-overlay");
+      if (el) el.style.display = "none";
+      this._summaryState = null;
+    }
+
+    _renderPokemonSummary() {
+      let el = document.getElementById("pokemon-summary-overlay");
+      if (!el) {
+        el = document.createElement("div");
+        el.id = "pokemon-summary-overlay";
+        el.className = "pokemon-summary-overlay";
+        const host = document.getElementById("app") || document.body;
+        host.appendChild(el);
+      }
+      const { teamIdx, tab } = this._summaryState;
+      const m = this.run.team[teamIdx];
+      if (!m) return;
+
+      const sp = this.pokedex.find(p => p.id === m.id) || {};
+      const stats = m.stats || {
+        hp: m.maxHp, atk: m.atk || 50, def: m.def || 50,
+        spa: m.spa || 50, spd: m.spd || 50, spe: m.spe || 50
+      };
+      const maxStat = Math.max(m.maxHp || 1, stats.atk || 1, stats.def || 1, stats.spa || 1, stats.spd || 1, stats.spe || 1, 100);
+      const statRows = [
+        ["PS", `${Math.max(0, m.hp)} / ${m.maxHp}`, m.maxHp],
+        ["ATQ", stats.atk, stats.atk],
+        ["DEF", stats.def, stats.def],
+        ["AT.E", stats.spa, stats.spa],
+        ["DF.E", stats.spd, stats.spd],
+        ["VEL", stats.spe, stats.spe]
+      ];
+      const TYPE_COLORS = (window.PokeAbyss.Catalog && window.PokeAbyss.Catalog.TYPE_COLORS) || {};
+      const typesHtml = (m.types || sp.types || []).map(t =>
+        `<span class="type-chip" style="background:${TYPE_COLORS[t] || "#4b5563"}">${t}</span>`
+      ).join(" ");
+
+      const heldText = (m.heldItems && m.heldItems.length)
+        ? m.heldItems.map(h => (typeof h === "string" ? h : h.name)).join(", ")
+        : "Ninguno";
+
+      const statsBody = `
+        <div class="summary-stats-grid">
+          <div class="summary-info-col">
+            <div class="summary-row"><span>Habilidad</span><strong>${m.ability || sp.ability || "—"}</strong></div>
+            <div class="summary-row"><span>Pasiva</span><strong>${m.passiveUnlocked ? (m.passive || sp.passive || "Activa") : "Bloqueada"}</strong></div>
+            <div class="summary-row"><span>Naturaleza</span><strong>${m.nature || "Neutra"}</strong></div>
+            <div class="summary-row"><span>Estado</span><strong>${m.status ? m.status.toUpperCase() : "Saludable"}</strong></div>
+            <div class="summary-row"><span>Objetos</span><strong>${heldText}</strong></div>
+            <div class="summary-row"><span>EXP</span><strong>${m.xp || 0} / ${m.nextXp || 100}</strong></div>
+          </div>
+          <div class="summary-bars-col">
+            ${statRows.map(([lbl, val, num]) => `
+              <div class="sum-stat-row">
+                <span class="sum-stat-lbl">${lbl}</span>
+                <div class="sum-stat-track"><div class="sum-stat-fill" style="width:${Math.min(100, Math.round((num / maxStat) * 100))}%"></div></div>
+                <span class="sum-stat-val">${val}</span>
+              </div>
+            `).join("")}
+          </div>
+        </div>`;
+
+      const movesBody = `
+        <div class="summary-moves-list">
+          ${(m.moves || []).map(mv => {
+            const catLabel = mv.cat === "physical" ? "FÍSICO" : mv.cat === "special" ? "ESPECIAL" : "ESTADO";
+            const catCls = mv.cat === "physical" ? "cat-phy" : mv.cat === "special" ? "cat-spe" : "cat-sta";
+            const desc = mv.desc || (
+              mv.effect ? `Puede provocar ${mv.effect}.` :
+              mv.selfBoost ? "Mejora las estadísticas del usuario." :
+              mv.recoil ? `Ataque con retroceso (${Math.round(mv.recoil * 100)}%).` :
+              mv.power > 0 ? "Ataque directo sin efecto secundario." : "Movimiento táctico de estado."
+            );
+            return `
+              <div class="summary-move-card">
+                <div class="summary-move-top">
+                  <span class="summary-move-name">${mv.name}</span>
+                  <span class="type-chip" style="background:${TYPE_COLORS[mv.type] || "#4b5563"}">${mv.type}</span>
+                  <span class="sum-cat-badge ${catCls}">${catLabel}</span>
+                </div>
+                <div class="summary-move-meta">
+                  <span>POT: <strong>${mv.power > 0 ? mv.power : "—"}</strong></span>
+                  <span>PREC: <strong>${mv.acc ? mv.acc + "%" : "—"}</strong></span>
+                  <span>PP: <strong>${mv.pp} / ${mv.maxPp}</strong></span>
+                </div>
+                <div class="summary-move-desc">${desc}</div>
+              </div>
+            `;
+          }).join("")}
+        </div>`;
+
+      el.style.display = "flex";
+      el.innerHTML = `
+        <div class="summary-window">
+          <div class="summary-header">
+            <div class="summary-mon-head">
+              <img src="${getSpriteUrl(m.id, m.shinyTier > 0)}" alt="${m.name}" />
+              <div>
+                <div class="summary-mon-name">${m.name.toUpperCase()} ${m.shinyTier > 0 ? "★" : ""} <span class="gold-text">Nv.${m.level}</span></div>
+                <div class="summary-mon-types">${typesHtml}</div>
+              </div>
+            </div>
+            <div class="summary-tabs">
+              <button class="px-btn sm ${tab === "stats" ? "primary" : ""}" onclick="game.switchPokemonSummaryTab('stats')">ESTADÍSTICAS</button>
+              <button class="px-btn sm ${tab === "moves" ? "primary" : ""}" onclick="game.switchPokemonSummaryTab('moves')">MOVIMIENTOS</button>
+              <button class="px-btn sm" onclick="game.closePokemonSummary()">CERRAR ✕</button>
+            </div>
+          </div>
+          <div class="summary-body">${tab === "moves" ? movesBody : statsBody}</div>
+        </div>
+      `;
     }
 
     closePartyMenu() {
@@ -775,53 +965,30 @@ window.PokeAbyss = window.PokeAbyss || {};
     }
 
     useScaledBagPotion() {
-      const player = this._getActivePlayer();
       if ((this.run.bagPotionCharges ?? 0) <= 0) {
         this._setDialog("No te quedan cargas de poción. Rellénalas en un Campamento.");
         return;
       }
-      if (player.hp >= player.maxHp) {
-        this._setDialog(`${player.name} ya tiene todos sus PS.`);
-        return;
-      }
       const pInfo = this._getScaledPotionInfo();
-      const keepChance = this.run.relics.includes("frasco_alquimista") ? 0.30 : 0;
-      if (Math.random() >= keepChance) this.run.bagPotionCharges--;
-
-      let healMult = this.run.relics.includes("frasco_alquimista") ? 1.5 : 1.0;
-      if (this.run.floor === 100) healMult *= 0.75;
-      const amount = Math.max(1, Math.floor(player.maxHp * pInfo.pct * healMult));
-      player.hp = Math.min(player.maxHp, player.hp + amount);
-      updateBattleHUD(this.run, this.run.enemyParty[this.run.enemyIdx], player, id => !!this.meta.unlocked[id]);
-      this._setDialog(`¡Usaste ${pInfo.name}! ${player.name} recuperó ${amount} PS (${this.run.bagPotionCharges}/${this.run.bagPotionMax}).`);
-      this._queueEnemyResponseOnly();
-    }
-
-    useHealingItem(itemKey, pct) {
-      const player = this._getActivePlayer();
-      if (player.hp >= player.maxHp) {
-        this._setDialog(`${player.name} ya tiene todos sus PS.`);
-        return;
-      }
-      const keepChance = this.run.relics.includes("frasco_alquimista") ? 0.30 : 0;
-      if (Math.random() >= keepChance) this.run.bag[itemKey]--;
-
-      let healMult = this.run.relics.includes("frasco_alquimista") ? 1.5 : 1.0;
-      if (this.run.floor === 100) healMult *= 0.75; // Aura Oscura de Yveltal
-      const amount = Math.max(1, Math.floor(player.maxHp * pct * healMult));
-      player.hp = Math.min(player.maxHp, player.hp + amount);
-      updateBattleHUD(this.run, this.run.enemyParty[this.run.enemyIdx], player, id => !!this.meta.unlocked[id]);
-      this._setDialog(`${player.name} recuperó ${amount} PS.`);
-      this._queueEnemyResponseOnly();
+      this.openPartyMenu(false, {
+        item: { kind: "bag_potion", name: pInfo.name },
+        isBagAction: true,
+        onDone: () => this._showMainCommands()
+      });
     }
 
     useEtherItem() {
-      const player = this._getActivePlayer();
-      this.run.bag.ether--;
-      player.moves.forEach(m => { m.pp = Math.min(m.maxPp, m.pp + 10); });
-      this._setDialog(`¡Los PP de ${player.name} fueron restaurados!`);
-      this._queueEnemyResponseOnly();
+      if ((this.run.bag.ether || 0) <= 0) {
+        this._setDialog("No te quedan Éteres.");
+        return;
+      }
+      this.openPartyMenu(false, {
+        item: { kind: "bag_ether", name: "Éter" },
+        isBagAction: true,
+        onDone: () => this._showMainCommands()
+      });
     }
+
 
     // COLA SECUENCIAL DE TURNO (PhaseManager)
     _queueTurnWithPlayerMove(moveIdx) {
@@ -1168,7 +1335,8 @@ window.PokeAbyss = window.PokeAbyss || {};
         this.run.inPostBiomeSpecial = false;
         this._showNextBiomeDoors();
       } else {
-        this._showThreeDoors();
+        this.run.visitedSpecialFloor = this.run.floor;
+        this._showThreeDoors(true);
       }
     }
 
@@ -1337,12 +1505,12 @@ window.PokeAbyss = window.PokeAbyss || {};
     }
 
     // 3 PUERTAS CON CÁMARA HACIA EL FONDO
-    _showThreeDoors() {
+    _showThreeDoors(combatOnly = false) {
       this.sceneMode = "doors";
       document.getElementById("enemy-plate").style.display = "none";
       document.getElementById("player-plate").style.display = "none";
 
-      const doors = generateThreeDoors(this.run);
+      const doors = generateThreeDoors(this.run, combatOnly);
       this._pendingDoors = doors;
       const overlay = document.getElementById("arena-overlay");
       overlay.style.display = "flex";
@@ -1375,10 +1543,15 @@ window.PokeAbyss = window.PokeAbyss || {};
       // Las salas especiales, campamentos y tiendas NO cuentan como piso
       if (door.id === "shop") {
         this.run.lastShopFloor = this.run.floor;
+        this.run.visitedSpecialFloor = this.run.floor;
         this._openVisualShop();
       } else if (door.id === "camp") {
+        this.run.visitedSpecialFloor = this.run.floor;
+        this.sceneMode = "camp";
         this._openCampfireRoom();
       } else if (door.id === "shrine") {
+        this.run.visitedSpecialFloor = this.run.floor;
+        this.sceneMode = "shrine";
         this._openAscensionShrine();
       } else {
         this._enterFloor(nextFloor, door.id);
@@ -1557,7 +1730,7 @@ window.PokeAbyss = window.PokeAbyss || {};
     if (!app) return;
     const baseW = 1280;
     const baseH = 740;
-    const scale = Math.min(1, window.innerWidth / baseW, window.innerHeight / baseH);
+    const scale = Math.min(window.innerWidth / baseW, window.innerHeight / baseH);
     app.style.width = baseW + "px";
     app.style.height = baseH + "px";
     app.style.transformOrigin = "top center";
