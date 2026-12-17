@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>POKÉABYSS — El Ascenso del Inframundo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+<div id="app">
+  <!-- BARRA SUPERIOR DE UTILIDADES -->
+  <header id="topbar">
+    <div class="brand">
+      <span class="brand-gem">◆ POKÉABYSS</span>
+      <span id="top-luck-badge" class="luck-pill">SUERTE: D (0)</span>
+    </div>
+    <nav class="controls">
+      <button class="px-btn sm" onclick="game.goTitle()">MENÚ</button>
+      <button class="px-btn sm" onclick="game.openHub()">ALMAS / EQUIPO</button>
+      <button class="px-btn sm gold" onclick="game.openTcg()">SOBRES TCG (<span id="top-pack-count">0</span>)</button>
+      <button class="px-btn sm" id="btn-sound" onclick="game.toggleSound()">SONIDO: ON</button>
+      <button class="px-btn sm crimson" onclick="game.toggleSandbox()">⚙ SANDBOX</button>
+    </nav>
+  </header>
+
+  <!-- BARRA SANDBOX DE PRUEBAS RÁPIDAS -->
+  <div id="sandbox-bar">
+    <span class="sb-label">SANDBOX:</span>
+    <button class="px-btn sm" onclick="game.sbAddPacks()">+3 SOBRES</button>
+    <button class="px-btn sm" onclick="game.sbAddMoney()">+5000 P</button>
+    <button class="px-btn sm" onclick="game.sbJumpFloor(10)">P10 JEFE</button>
+    <button class="px-btn sm" onclick="game.sbJumpFloor(100)">P100 YVELTAL</button>
+    <button class="px-btn sm" onclick="game.sbJumpFloor(200)">P200 NECROZMA</button>
+    <button class="px-btn sm" onclick="game.sbJumpFloor(300)">P300 ANTI-ARCEUS</button>
+    <button class="px-btn sm purple" onclick="game.sbTriggerAnomaly()">ANOMALÍA</button>
+    <button class="px-btn sm gold" onclick="game.sbForceShiny()">SALA SHINY</button>
+    <button class="px-btn sm primary" onclick="game.sbOpenShop()">TIENDA</button>
+  </div>
+
+  <!-- ESCENARIO PRINCIPAL -->
+  <main id="main-stage">
+    <!-- 1. PANTALLA DE TÍTULO -->
+    <section id="screen-title" class="screen active">
+      <canvas id="title-canvas" width="960" height="540"></canvas>
+      <div class="title-vignette"></div>
+
+      <div class="title-hud-top">
+        <div class="title-pill">V3.0 · MOTOR MODULAR · 32 BIOMAS</div>
+        <div class="title-pill" id="title-stats-pill">
+          PISO MÁXIMO: 1 / 300<br />
+          ALMAS: 27 / 1025<br />
+          SOBRES TCG: 3
+        </div>
+      </div>
+
+      <div class="title-logo-banner">
+        <div class="subtitle">◆ ROGUELIKE TÁCTICO · 300 PISOS + MODO INFINITO</div>
+        <h1>POKÉABYSS</h1>
+        <p>Escapa desde lo más profundo del Inframundo hacia la superficie derrotando a Yveltal (P100), Necrozma Eclipse (P200) y Anti-Arceus (P300).</p>
+      </div>
+
+      <div class="title-menu-box">
+        <button class="title-menu-item" id="btn-continue" onclick="game.continueRun()" disabled>
+          <span>▶ CONTINUAR RUN</span>
+        </button>
+        <button class="title-menu-item" onclick="game.openHub()">
+          <span>▶ NUEVA PARTIDA</span>
+        </button>
+        <button class="title-menu-item" onclick="game.openTcg()">
+          <span>▶ ALTAR SOBRES TCG</span>
+          <span class="pack-badge" id="menu-pack-badge">3</span>
+        </button>
+        <button class="title-menu-item" onclick="game.toggleSound()">
+          <span id="menu-sound-label">▶ SONIDO: ON</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 2. HUB / EL UMBRAL DEL ABISMO -->
+    <section id="screen-hub" class="screen">
+      <div class="hub-layout">
+        <!-- Panel Izquierdo: Grimorio y Aguja de Ascenso -->
+        <aside class="grimorio-panel">
+          <div class="grimorio-header">
+            <span id="grim-dex-num">N°0001</span>
+            <div class="btn-row">
+              <button class="px-btn sm" id="btn-toggle-shiny-view" onclick="game.toggleHubShinyPreview()">★ SHINY</button>
+              <button class="px-btn sm" id="btn-toggle-iv-view" onclick="game.toggleHubIvView()">VER IVs</button>
+            </div>
+          </div>
+
+          <div class="grimorio-stage">
+            <div class="grimorio-counters">
+              <div id="grim-candies">Caramelos: 0</div>
+              <div id="grim-catches">Capturas: 0</div>
+              <div id="grim-cost-badge" class="cost-tag">Coste: 3 pts</div>
+            </div>
+            <div class="grimorio-sprite-wrap" id="grim-sprite-mode">
+              <img id="grim-sprite-img" src="" alt="Pokémon" />
+            </div>
+            <div id="hub-iv-bars" class="iv-bars-box" style="display:none;"></div>
+            <div class="grimorio-types-row" id="grim-types-list"></div>
+          </div>
+
+          <div class="grimorio-namebar">
+            <span id="grim-name">Bulbasaur</span>
+            <span id="grim-bst" class="bst-tag">BST: 318</span>
+          </div>
+
+          <div class="grimorio-details">
+            <div class="detail-row">
+              <span class="detail-label">Bioma natal:</span>
+              <span class="detail-val" id="grim-biome">Bosque</span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">Habilidad:</span>
+              <span class="detail-val" id="grim-ability">Espesura</span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">Pasiva:</span>
+              <span class="detail-val" id="grim-passive">Clorofila (Bloq.)</span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">Naturaleza:</span>
+              <span class="detail-val clickable" id="grim-nature" onclick="game.cycleNature()">Firme ↻</span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">Mov. Especial:</span>
+              <span class="detail-val" id="grim-egg-move">Gigadrenado (Bloq.)</span>
+            </div>
+
+            <div class="mastery-actions">
+              <button class="px-btn sm" id="btn-unlock-passive" onclick="game.buyMastery('passive')">PASIVA (5 Car.)</button>
+              <button class="px-btn sm" id="btn-unlock-egg" onclick="game.buyMastery('egg')">MOV. ESP (4 Car.)</button>
+              <button class="px-btn sm" id="btn-reduce-cost" onclick="game.buyMastery('cost')">COSTE -1 (6 Car.)</button>
+              <button class="px-btn sm primary" id="btn-toggle-team" onclick="game.toggleSelectedInTeam()">+ AL EQUIPO</button>
+            </div>
+          </div>
+
+          <div class="spire-box">
+            <div class="spire-title">
+              <span>AGUJA DE ASCENSO</span>
+              <span id="spire-record-label">PISO 1 / 300</span>
+            </div>
+            <div class="spire-track">
+              <div class="spire-fill" id="spire-fill-bar"></div>
+            </div>
+            <div class="spire-markers">
+              <span>P1 Abismo</span>
+              <span>P100 Yveltal</span>
+              <span>P200 Necrozma</span>
+              <span>P300 Anti-Arceus</span>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Panel Derecho: Cuadrícula de Almas -->
+        <div class="soul-grid-panel">
+          <div class="soul-filter-bar">
+            <div class="filter-tabs" id="soul-filter-tabs">
+              <button class="filter-tab active" data-filter="all" onclick="game.setHubFilter('all')">TODOS</button>
+              <button class="filter-tab" data-filter="unlocked" onclick="game.setHubFilter('unlocked')">DESBLOQUEADOS</button>
+              <button class="filter-tab" data-filter="shiny" onclick="game.setHubFilter('shiny')">SHINIES</button>
+              <button class="filter-tab" data-filter="cost12" onclick="game.setHubFilter('cost12')">COSTE 1-2</button>
+              <button class="filter-tab" data-filter="cost34" onclick="game.setHubFilter('cost34')">COSTE 3-4</button>
+              <button class="filter-tab" data-filter="cost56" onclick="game.setHubFilter('cost56')">COSTE 5-6</button>
+              <button class="filter-tab" data-filter="cost79" onclick="game.setHubFilter('cost79')">COSTE 7-9</button>
+            </div>
+            <div class="collection-counter" id="hub-collection-count">ALMAS: 27 / 1025</div>
+          </div>
+
+          <div class="hub-search-row">
+            <input type="text" id="hub-search-input" class="hub-input" placeholder="Buscar Pokémon o N°..." oninput="game.renderSoulGrid()" />
+            <select id="hub-type-filter" class="hub-select" onchange="game.renderSoulGrid()">
+              <option value="all">Todos los Tipos</option>
+              <option value="Planta">Planta</option>
+              <option value="Fuego">Fuego</option>
+              <option value="Agua">Agua</option>
+              <option value="Eléctrico">Eléctrico</option>
+              <option value="Normal">Normal</option>
+              <option value="Volador">Volador</option>
+              <option value="Bicho">Bicho</option>
+              <option value="Veneno">Veneno</option>
+              <option value="Tierra">Tierra</option>
+              <option value="Roca">Roca</option>
+              <option value="Lucha">Lucha</option>
+              <option value="Psíquico">Psíquico</option>
+              <option value="Hielo">Hielo</option>
+              <option value="Fantasma">Fantasma</option>
+              <option value="Dragón">Dragón</option>
+              <option value="Siniestro">Siniestro</option>
+              <option value="Acero">Acero</option>
+              <option value="Hada">Hada</option>
+            </select>
+            <select id="hub-gen-filter" class="hub-select" onchange="game.renderSoulGrid()">
+              <option value="all">Todas Gens</option>
+              <option value="1">Gen 1 (Kanto)</option>
+              <option value="2">Gen 2 (Johto)</option>
+              <option value="3">Gen 3 (Hoenn)</option>
+              <option value="4">Gen 4 (Sinnoh)</option>
+              <option value="5">Gen 5 (Unova)</option>
+              <option value="6">Gen 6 (Kalos)</option>
+              <option value="7">Gen 7 (Alola)</option>
+              <option value="8">Gen 8 (Galar)</option>
+              <option value="9">Gen 9 (Paldea)</option>
+            </select>
+          </div>
+
+          <div class="dex-loader-strip" id="dex-loader-strip">
+            <span id="dex-loader-text">Sincronizando Pokédex completa (1.025 especies)...</span>
+            <div class="dex-loader-bar"><div class="dex-loader-fill" id="dex-loader-fill"></div></div>
+          </div>
+
+          <div class="soul-grid-scroll" id="soul-grid-container"></div>
+        </div>
+      </div>
+
+      <footer class="hub-footer">
+        <div class="hub-team-summary">
+          <div class="team-pts-label">
+            EQUIPO (<span id="hub-points-used">0</span>/10 PTS) · <span id="hub-luck-label" class="gold-text">SUERTE: D</span>
+          </div>
+          <div class="team-slots" id="hub-team-slots"></div>
+        </div>
+        <div class="btn-row">
+          <button class="px-btn" onclick="game.autoFillTeam()">EQUIPO RÁPIDO</button>
+          <button class="px-btn gold" id="btn-start-run" onclick="game.startNewRun()">CRUZAR EL PORTAL ▶</button>
+        </div>
+      </footer>
+    </section>
+
+    <!-- 3. ALTAR DE SOBRES TCG -->
+    <section id="screen-tcg" class="screen">
+      <div class="tcg-header">
+        <span>✦ ALTAR DE SOBRES TCG · APERTURA 1 A 1</span>
+        <div class="btn-row">
+          <span class="gold-text">SOBRES DISPONIBLES: <span id="tcg-packs-avail">0</span></span>
+          <button class="px-btn sm" onclick="game.openHub()">VOLVER AL HUB</button>
+        </div>
+      </div>
+      <div class="tcg-stage" id="tcg-stage-area"></div>
+      <div class="tcg-footer-note">
+        Voltea cada carta una a una para revelar especies, Habilidades Pasivas, Movimientos Especiales o paquetes de Caramelos.
+      </div>
+    </section>
+
+    <!-- 4. PANTALLA DE COMBATE Y EXPLORACIÓN DE SALAS -->
+    <section id="screen-run" class="screen">
+      <div class="arena-wrap">
+        <canvas id="battle-canvas" width="960" height="540"></canvas>
+
+        <!-- HUD Superior Izquierdo: Poké Balls del Equipo + Reliquias Activas -->
+        <div class="run-hud-tl">
+          <div class="mini-party-strip" id="run-party-balls"></div>
+          <div class="run-relics-strip" id="run-relics-strip"></div>
+        </div>
+
+        <!-- HUD Superior Derecho: Bioma, Piso, Dinero y Suerte -->
+        <div class="run-hud-tr" id="run-hud-tr">
+          BOSQUE · SALA 1/10 (PISO 1)<br />
+          <span class="gold-text">1000 P</span><br />
+          <span class="cyan-text">SUERTE: D (0)</span>
+        </div>
+
+        <!-- Placa HUD Rival estilo PokéRogue -->
+        <div class="battle-plate enemy-plate" id="enemy-plate" style="display:none;">
+          <div class="plate-top">
+            <div class="plate-name-group">
+              <img id="enemy-caught-icon" class="caught-ball-icon" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png" alt="Capturado" style="display:none;" />
+              <span id="enemy-name">BULBASAUR</span>
+              <span id="enemy-shiny-badge" class="shiny-tag" style="display:none;">★</span>
+              <span id="enemy-new-badge" class="new-wild-badge" style="display:none;">NUEVO</span>
+            </div>
+            <span id="enemy-lvl" class="lvl-text">N.5</span>
+          </div>
+          <div class="hp-bar-outer">
+            <div class="hp-bar-fill" id="enemy-hp-bar"></div>
+            <div class="hp-notches" id="enemy-hp-notches"></div>
+          </div>
+          <div class="plate-sub">
+            <span id="enemy-types">PLANTA / VENENO</span>
+            <span id="enemy-status"></span>
+          </div>
+          <div class="stat-stages-row" id="enemy-stages"></div>
+        </div>
+
+        <!-- Placa HUD Jugador estilo PokéRogue -->
+        <div class="battle-plate player-plate" id="player-plate" style="display:none;">
+          <div class="plate-top">
+            <div class="plate-name-group">
+              <span id="player-name">FUECOCO</span>
+              <span id="player-shiny-badge" class="shiny-tag" style="display:none;">★</span>
+            </div>
+            <span id="player-lvl" class="lvl-text">N.5</span>
+          </div>
+          <div class="hp-bar-outer">
+            <div class="hp-bar-fill" id="player-hp-bar"></div>
+          </div>
+          <div class="plate-sub">
+            <span id="player-types">FUEGO</span>
+            <span id="player-hp-text">25/25</span>
+          </div>
+          <div class="stat-stages-row" id="player-stages"></div>
+          <div class="xp-bar-outer"><div class="xp-bar-fill" id="player-xp-bar"></div></div>
+        </div>
+
+        <!-- Superposición Integrada para Recompensas, Tienda Visual, Campamento, Santuario o 3 Puertas -->
+        <div class="arena-overlay" id="arena-overlay" style="display:none;"></div>
+      </div>
+
+      <!-- Consola Inferior de 2 Paneles estilo PokéRogue -->
+      <div class="battle-console">
+        <div class="console-dialog" id="console-dialog">
+          <div id="dialog-text">¡Bienvenido a PokéAbyss!</div>
+          <div id="dialog-sub"></div>
+        </div>
+        <div class="console-actions" id="console-actions"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Carga ordenada de módulos (compatible con file:// y GitHub Pages) -->
+<script src="js/data/catalog.js"></script>
+<script src="js/engine/battle-math.js"></script>
+<script src="js/engine/phases.js"></script>
+<script src="js/engine/ai-rewards.js"></script>
+<script src="js/ui/battle-hud.js"></script>
+<script src="js/ui/hub-tcg.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
