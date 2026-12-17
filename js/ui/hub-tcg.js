@@ -77,7 +77,7 @@ window.PokeAbyss = window.PokeAbyss || {};
     });
 
     const grid = document.getElementById("soul-grid-container");
-    grid.innerHTML = filtered.slice(0, 320).map(sp => {
+    grid.innerHTML = filtered.map(sp => {
       const u = meta.unlocked[sp.id];
       const cost = Math.max(1, sp.cost - (u?.costReduced || 0));
       const inTeam = game.selectedTeamIds.includes(sp.id);
@@ -180,6 +180,7 @@ window.PokeAbyss = window.PokeAbyss || {};
   }
 
   function renderTcgScreen(game) {
+    const _pt = game.meta.packsByTier || { basico: game.meta.packs || 0, elite: 0, maestro: 0 };
     document.getElementById("tcg-packs-avail").textContent = game.meta.packs;
     const stage = document.getElementById("tcg-stage-area");
 
@@ -189,19 +190,19 @@ window.PokeAbyss = window.PokeAbyss || {};
           `<div style="font-family:var(--font-pixel); font-size:9px; color:#cbd5e1; margin-bottom:8px;">SOBRE DEL ABISMO</div>` +
           `<div style="font-size:40px; margin:8px 0;">🃏</div>` +
           `<div style="font-size:15px; color:#94a3b8;">Legendario: 0.05% · Shiny: 0.5%</div>` +
-          `<div style="font-family:var(--font-pixel); font-size:7px; color:#38bdf8; margin-top:8px;">${game.meta.packs > 0 ? "ABRIR (1 SOBRE)" : "SIN SOBRES"}</div>` +
+          `<div style="font-family:var(--font-pixel); font-size:7px; color:#38bdf8; margin-top:8px;">${_pt.basico > 0 ? `ABRIR (${_pt.basico})` : "SIN SOBRES"}</div>` +
         `</div>` +
         `<div class="tcg-pack-item" onclick="game.openOneTcgPack('elite')">` +
           `<div style="font-family:var(--font-pixel); font-size:9px; color:#c084fc; margin-bottom:8px;">SOBRE ESPECTRAL</div>` +
           `<div style="font-size:40px; margin:8px 0;">✨</div>` +
           `<div style="font-size:15px; color:#94a3b8;">Legendario: 0.30% · Shiny: 1.5%</div>` +
-          `<div style="font-family:var(--font-pixel); font-size:7px; color:#a855f7; margin-top:8px;">${game.meta.packs > 0 ? "ABRIR (1 SOBRE)" : "SIN SOBRES"}</div>` +
+          `<div style="font-family:var(--font-pixel); font-size:7px; color:#a855f7; margin-top:8px;">${_pt.elite > 0 ? `ABRIR (${_pt.elite})` : "SIN SOBRES"}</div>` +
         `</div>` +
         `<div class="tcg-pack-item" onclick="game.openOneTcgPack('maestro')">` +
           `<div style="font-family:var(--font-pixel); font-size:9px; color:#fde047; margin-bottom:8px;">SOBRE PRIMORDIAL</div>` +
           `<div style="font-size:40px; margin:8px 0;">👑</div>` +
           `<div style="font-size:15px; color:#94a3b8;">Legendario: 1.00% · Shiny: 3.0%</div>` +
-          `<div style="font-family:var(--font-pixel); font-size:7px; color:#facc15; margin-top:8px;">${game.meta.packs > 0 ? "ABRIR (1 SOBRE)" : "SIN SOBRES"}</div>` +
+          `<div style="font-family:var(--font-pixel); font-size:7px; color:#facc15; margin-top:8px;">${_pt.maestro > 0 ? `ABRIR (${_pt.maestro})` : "SIN SOBRES"}</div>` +
         `</div>` +
       `</div>`;
       return;

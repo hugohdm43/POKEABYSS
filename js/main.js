@@ -31,10 +31,24 @@ window.PokeAbyss = window.PokeAbyss || {};
       this._init();
     }
 
+    _syncPackTotal() {
+      const t = this.meta.packsByTier || { basico: 0, elite: 0, maestro: 0 };
+      this.meta.packsByTier = {
+        basico: Math.max(0, t.basico || 0),
+        elite: Math.max(0, t.elite || 0),
+        maestro: Math.max(0, t.maestro || 0)
+      };
+      this.meta.packs =
+        this.meta.packsByTier.basico +
+        this.meta.packsByTier.elite +
+        this.meta.packsByTier.maestro;
+    }
+
     _loadMeta() {
       const fallback = {
         maxFloor: 1,
         packs: 3,
+        packsByTier: { basico: 2, elite: 1, maestro: 0 },
         unlocked: {}
       };
       STARTER_IDS.forEach(id => {
@@ -53,7 +67,12 @@ window.PokeAbyss = window.PokeAbyss || {};
         const raw = localStorage.getItem("pokeabyss_meta_v3");
         if (raw) {
           const parsed = JSON.parse(raw);
-          return { ...fallback, ...parsed, unlocked: { ...fallback.unlocked, ...(parsed.unlocked || {}) } };
+          const merged = { ...fallback, ...parsed, unlocked: { ...fallback.unlocked, ...(parsed.unlocked || {}) } };
+          merged.packsByTier = parsed.packsByTier
+            ? { ...fallback.packsByTier, ...parsed.packsByTier }
+            : { basico: Math.max(0, parsed.packs || 0), elite: 0, maestro: 0 };
+          merged.packs = (merged.packsByTier.basico || 0) + (merged.packsByTier.elite || 0) + (merged.packsByTier.maestro || 0);
+          return merged;
         }
       } catch (_) {}
       return fallback;
@@ -249,8 +268,10 @@ window.PokeAbyss = window.PokeAbyss || {};
 
     // TCG PACK OPENING (1 a 1, SOLO versiones base, probabilidades reales <=1% legendario, fusión de mejores IVs)
     async openOneTcgPack(packType = "basico") {
-      if (this.meta.packs <= 0) return;
-      this.meta.packs--;
+      this._syncPackTotal();
+      if (!this.meta.packsByTier[packType] || this.meta.packsByTier[packType] <= 0) return;
+      this.meta.packsByTier[packType]--;
+      this._syncPackTotal();
       const ODDS = {
         basico:  { legend: 0.0005, epic: 0.0245, rare: 0.115, shiny: 0.005 },
         elite:   { legend: 0.003,  epic: 0.077,  rare: 0.24,  shiny: 0.015 },
@@ -1601,7 +1622,10 @@ window.PokeAbyss = window.PokeAbyss || {};
       } else if (item.kind === "money") {
         this.run.money += item.moneyAmt;
       } else if (item.kind === "pack") {
-        this.meta.packs += 1;
+        const tier = item.packTier || "basico";
+        if (!this.meta.packsByTier) this.meta.packsByTier = { basico: this.meta.packs || 0, elite: 0, maestro: 0 };
+        this.meta.packsByTier[tier] = (this.meta.packsByTier[tier] || 0) + 1;
+        this._syncPackTotal();
         this._saveMeta();
       } else if (item.kind === "relic") {
         const rid = item.relicId || item.id;
@@ -1857,7 +1881,7 @@ window.PokeAbyss = window.PokeAbyss || {};
     }
 
     // SANDBOX HELPERS
-    sbAddPacks() { this.meta.packs += 3; this._saveMeta(); if (document.getElementById("screen-tcg").classList.contains("active")) renderTcgScreen(this); }
+    sbAddPacks() { if (!this.meta.packsByTier) this.meta.packsByTier = { basico: 0, elite: 0, maestro: 0 }; this.meta.packsByTier.basico += 1; this.meta.packsByTier.elite += 1; this.meta.packsByTier.maestro += 1; this._syncPackTotal(); this._saveMeta(); if (document.getElementById("screen-tcg").classList.contains("active")) renderTcgScreen(this); }
     sbAddMoney() { if (this.run) { this.run.money += 5000; updateBattleHUD(this.run, this.run.enemyParty[this.run.enemyIdx], this._getActivePlayer()); } }
     sbJumpFloor(f) { if (!this.run) this.startNewRun(); this.phases.clear(); this._enterFloor(f); }
     sbTriggerAnomaly() { if (!this.run) this.startNewRun(); this.phases.clear(); this._enterFloor(this.run.floor, "anomaly"); }
