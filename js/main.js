@@ -1,7 +1,7 @@
 window.PokeAbyss = window.PokeAbyss || {};
 
 (function (ns) {
-  const { BIOMES, ITEMS, RELICS, STARTER_IDS, SEED_POKEMON, NATURES, getSpriteUrl, buildDefaultMoves, loadFullPokedex } = ns.Catalog;
+  const { BIOMES, ITEMS, RELICS, STARTER_IDS, SEED_POKEMON, NATURES, getSpriteUrl, buildDefaultMoves, loadFullPokedex, isBaseSpecies } = ns.Catalog;
   const { computeStats, calculateDamage, computePokeRogueCapture } = ns.BattleMath;
   const { PhaseManager } = ns.PhaseManager ? ns : { PhaseManager: ns.PhaseManager };
   const { chooseEnemyAction, getLuckInfo, rollRewardChoices, generateThreeDoors, generateNextBiomeDoors } = ns.AIRewards;
@@ -19,6 +19,7 @@ window.PokeAbyss = window.PokeAbyss || {};
       this.hubIvMode = false;
       this.soundEnabled = true;
       this.currentPackCards = null;
+      this.currentPackIndex = 0;
 
       this.run = null;
       this.sceneMode = "battle";
@@ -245,8 +246,8 @@ window.PokeAbyss = window.PokeAbyss || {};
       renderHub(this);
     }
 
-    // TCG PACK OPENING (1 a 1, probabilidades reales <=1% legendario, fusión de mejores IVs)
-    openOneTcgPack(packType = "basico") {
+    // TCG PACK OPENING (1 a 1, SOLO versiones base, probabilidades reales <=1% legendario, fusión de mejores IVs)
+    async openOneTcgPack(packType = "basico") {
       if (this.meta.packs <= 0) return;
       this.meta.packs--;
       const ODDS = {
@@ -256,6 +257,18 @@ window.PokeAbyss = window.PokeAbyss || {};
       };
       const cfg = ODDS[packType] || ODDS.basico;
       const rollIv = () => Math.floor(Math.random() * 32);
+
+      const pickBasePokemon = async (minBst, maxBst) => {
+        let candidates = this.pokedex.filter(p => p.bst >= minBst && p.bst <= maxBst && p.stage === 1);
+        if (!candidates.length) candidates = this.pokedex.filter(p => p.stage === 1);
+        const pool = candidates.length ? candidates : this.pokedex;
+        for (let tries = 0; tries < 12; tries++) {
+          const sp = pool[Math.floor(Math.random() * pool.length)] || this.pokedex[0];
+          const ok = await isBaseSpecies(sp);
+          if (ok) return sp;
+        }
+        return pool[0] || this.pokedex[0];
+      };
 
       const cards = [];
       for (let i = 0; i < 5; i++) {
@@ -270,9 +283,7 @@ window.PokeAbyss = window.PokeAbyss || {};
           rarity = "especial"; minBst = 380; maxBst = 479;
         }
 
-        const candidates = this.pokedex.filter(p => p.bst >= minBst && p.bst <= maxBst);
-        const pool = candidates.length ? candidates : this.pokedex;
-        const sp = pool[Math.floor(Math.random() * pool.length)] || this.pokedex[0];
+        const sp = await pickBasePokemon(minBst, maxBst);
         const shinyTier = Math.random() < cfg.shiny ? (rarity === "fullart" ? 2 : 1) : 0;
         const ivs = { hp: rollIv(), atk: rollIv(), def: rollIv(), spa: rollIv(), spd: rollIv(), spe: rollIv() };
 
@@ -307,6 +318,7 @@ window.PokeAbyss = window.PokeAbyss || {};
       }
       this._saveMeta();
       this.currentPackCards = cards;
+      this.currentPackIndex = 0;
       renderTcgScreen(this);
     }
 
@@ -318,8 +330,18 @@ window.PokeAbyss = window.PokeAbyss || {};
       renderTcgScreen(this);
     }
 
+    nextTcgCard() {
+      if (!this.currentPackCards) return;
+      if (this.currentPackIndex < this.currentPackCards.length - 1) {
+        this.currentPackIndex++;
+        this._beep(520, 0.05);
+        renderTcgScreen(this);
+      }
+    }
+
     finishTcgPack() {
       this.currentPackCards = null;
+      this.currentPackIndex = 0;
       renderTcgScreen(this);
     }
 
@@ -431,7 +453,7 @@ window.PokeAbyss = window.PokeAbyss || {};
         const arc = this.pokedex.find(p => p.id === 493) || this.pokedex[0];
         this.run.enemyParty = [this._createBattler(arc, 100, true, { name: "Anti-Arceus", types: ["Siniestro", "Fantasma"], isBoss: true, isTrainer: true, hpMult: 2.9, bossSegments: 6, bossAura: "inverse_reflex" })];
       } else if (mode === "anomaly") {
-        this.run.invertTypes = true;
+        this.run.invertTypes = false;
         const sp = this.pokedex[Math.floor(Math.random() * this.pokedex.length)];
         this.run.enemyParty = [this._createBattler(sp, lvl + 4, true, { name: "Anomalía MissingNo. 0x00", isBoss: true, isTrainer: true, hpMult: 1.85, bossSegments: 3 })];
       } else if (floorNum % 10 === 0) {
@@ -459,7 +481,7 @@ window.PokeAbyss = window.PokeAbyss || {};
       const introMsg = enemy.isBoss
         ? `¡Una presencia oscura bloquea el piso ${floorNum}: ${enemy.name}!`
         : `¡Un ${enemy.name} salvaje apareció en ${this.run.biome.name}!`;
-      this._setDialog(introMsg, this.run.invertTypes ? "⚠ Anomalía activa: Tabla de tipos invertida" : "¿Qué debería hacer " + player.name + "?");
+      this._setDialog(introMsg, mode === "anomaly" ? "⚠ Anomalía activa: Reglas de tipos estándar" : "¿Qué debería hacer " + player.name + "?");
       this._showMainCommands();
     }
 
@@ -483,6 +505,10 @@ window.PokeAbyss = window.PokeAbyss || {};
         if (aliveIdx !== -1) {
           this.run.activeIdx = aliveIdx;
           mon = this.run.team[aliveIdx];
+          const enemy = this.run.enemyParty ? this.run.enemyParty[this.run.enemyIdx] : null;
+          if (enemy && this.renderer) {
+            this.renderer.setBattleSprites(mon, enemy);
+          }
         }
       }
       return mon;
@@ -548,17 +574,71 @@ window.PokeAbyss = window.PokeAbyss || {};
 
     openPartyMenu(forced = false) {
       if (this._consoleLocked && !forced) return;
-      const box = document.getElementById("console-actions");
-      box.innerHTML = this.run.team.map((m, idx) => {
-        const disabled = m.hp <= 0 || idx === this.run.activeIdx;
-        return `<button class="action-btn" ${disabled ? "disabled" : ""} onclick="game.switchPlayerPokemon(${idx}, ${forced})">` +
-          `<div>${m.name} N.${m.level}</div><div class="move-meta">${m.hp}/${m.maxHp} PS</div></button>`;
-      }).join("") + (!forced ? `<button class="action-btn" onclick="game._showMainCommands()"><div>↩ VOLVER</div></button>` : "");
+      const overlay = document.getElementById("party-screen-overlay");
+      if (!overlay) return;
+      overlay.style.display = "flex";
+
+      let slotsHtml = "";
+      for (let i = 0; i < 6; i++) {
+        const m = this.run.team[i];
+        if (!m) {
+          slotsHtml += `<div class="hgss-slot empty">VACÍO</div>`;
+          continue;
+        }
+        const pct = Math.max(0, Math.min(100, (m.hp / Math.max(1, m.maxHp)) * 100));
+        const isFainted = m.hp <= 0;
+        const isActive = i === this.run.activeIdx && !isFainted;
+        const barColor = isFainted ? "red" : pct <= 25 ? "orange" : pct <= 50 ? "yellow" : "";
+        const disabled = isFainted || i === this.run.activeIdx;
+        const clickAttr = disabled ? "" : `onclick="game.switchPlayerPokemon(${i}, ${forced})"`;
+        slotsHtml += `
+          <div class="hgss-slot ${isFainted ? "fainted" : ""} ${isActive ? "active-slot" : ""}" ${clickAttr}>
+            <div class="hgss-ball-sprite">
+              <img src="${getSpriteUrl(m.id, m.shinyTier > 0)}" alt="${m.name}" />
+            </div>
+            <div class="hgss-info">
+              <div class="hgss-top-row">
+                <span>${m.name.toUpperCase()}</span>
+                <span>Nv.${m.level}</span>
+              </div>
+              <div class="hgss-hp-row">
+                <span class="hgss-ps-tag">PS</span>
+                <div class="hgss-hp-track">
+                  <div class="hgss-hp-fill ${barColor}" style="width:${pct}%"></div>
+                </div>
+              </div>
+              <div class="hgss-bottom-row">
+                <span>${isFainted ? "DEBILITADO" : isActive ? "EN COMBATE" : ""}</span>
+                <span>${Math.max(0, m.hp)} / ${m.maxHp}</span>
+              </div>
+            </div>
+          </div>`;
+      }
+
+      const msg = forced ? "¡Debes elegir otro Pokémon para continuar!" : "Elige un Pokémon.";
+      overlay.innerHTML = `
+        <div class="hgss-party-grid">${slotsHtml}</div>
+        <div class="hgss-footer">
+          <div class="hgss-dialog">${msg}</div>
+          <button class="hgss-exit-btn" ${forced ? "disabled" : ""} onclick="game.closePartyMenu()">SALIR</button>
+        </div>
+      `;
+    }
+
+    closePartyMenu() {
+      const overlay = document.getElementById("party-screen-overlay");
+      if (overlay) overlay.style.display = "none";
+      this._showMainCommands();
     }
 
     switchPlayerPokemon(newIdx, freeSwitch = false) {
+      const chosen = this.run.team[newIdx];
+      if (!chosen || chosen.hp <= 0) return;
+      const overlay = document.getElementById("party-screen-overlay");
+      if (overlay) overlay.style.display = "none";
+
       this.run.activeIdx = newIdx;
-      const player = this._getActivePlayer();
+      const player = this.run.team[this.run.activeIdx];
       player.firstTurnActive = true;
       if (this.run.relics.includes("pacto_abismo")) {
         player.hp = Math.max(1, player.hp - Math.floor(player.maxHp * 0.15));

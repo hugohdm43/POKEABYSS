@@ -204,32 +204,43 @@ window.PokeAbyss = window.PokeAbyss || {};
       return;
     }
 
-    const cardsHtml = game.currentPackCards.map((c, idx) => {
-      const iv = c.ivs || { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
-      const ivMini = `<div class="tcg-ivs-grid">` +
-        `<span>PS:${iv.hp}</span><span>ATQ:${iv.atk}</span><span>DEF:${iv.def}</span>` +
-        `<span>A.E:${iv.spa}</span><span>D.E:${iv.spd}</span><span>VEL:${iv.spe}</span>` +
-        `</div>`;
-      const shinyClass = c.shinyTier > 0 ? "is-shiny" : "";
-      const shinyTag = c.shinyTier > 0 ? `<div class="tcg-shiny-tag">★ SHINY ★</div>` : "";
-      return `<div class="tcg-card rarity-${c.rarity} ${shinyClass} ${c.flipped ? "flipped" : ""}" onclick="game.flipTcgCard(${idx})">` +
-        `<div class="tcg-face tcg-back">POKÉABYSS<br/>TCG<br/><br/>[CARTA ${idx + 1}/5]</div>` +
-        `<div class="tcg-face tcg-front">` +
-        `<div style="font-family:var(--font-pixel); font-size:7px; color:#fbbf24;">${c.rarity.toUpperCase()}</div>` +
-        shinyTag +
-        `<img src="${getSpriteUrl(c.species.id, c.shinyTier > 0)}" alt="${c.species.name}" />` +
-        `<div style="font-family:var(--font-pixel); font-size:8px;">${c.species.name}</div>` +
-        `<div class="tcg-types-mini">${c.species.types.map(typeBadgeHtml).join("")}</div>` +
-        ivMini +
-        `<div style="font-size:13px; color:#93c5fd;">${c.bonusText}</div>` +
-        `</div></div>`;
-    }).join("");
+    const idx = Math.min(game.currentPackIndex || 0, game.currentPackCards.length - 1);
+    const c = game.currentPackCards[idx];
+    const iv = c.ivs || { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
+    const ivMini = `<div class="tcg-ivs-grid">` +
+      `<span>PS:${iv.hp}</span><span>ATQ:${iv.atk}</span><span>DEF:${iv.def}</span>` +
+      `<span>A.E:${iv.spa}</span><span>D.E:${iv.spd}</span><span>VEL:${iv.spe}</span>` +
+      `</div>`;
+    const shinyClass = c.shinyTier > 0 ? "is-shiny" : "";
+    const shinyTag = c.shinyTier > 0 ? `<div class="tcg-shiny-tag">★ SHINY ★</div>` : "";
+    const dots = game.currentPackCards.map((card, i) =>
+      `<div class="tcg-progress-dot ${i < idx || (i === idx && card.flipped) ? "done" : i === idx ? "current" : ""}"></div>`
+    ).join("");
 
-    const allFlipped = game.currentPackCards.every(c => c.flipped);
-    stage.innerHTML = `<div class="tcg-cards-row">${cardsHtml}</div>` +
-      (allFlipped
+    const isLast = idx >= game.currentPackCards.length - 1;
+    const actionHtml = c.flipped
+      ? (isLast
         ? `<button class="px-btn gold" onclick="game.finishTcgPack()">RECOGER CARTAS ▶</button>`
-        : `<div style="font-size:16px; color:#cbd5e1; margin-top:8px;">Pulsa cada carta una por una para descubrir sus IVs</div>`);
+        : `<button class="px-btn primary" onclick="game.nextTcgCard()">SIGUIENTE CARTA (${idx + 2}/5) ➔</button>`)
+      : `<div style="font-size:17px; color:#fde68a;">Pulsa la carta para revelarla</div>`;
+
+    stage.innerHTML = `<div class="tcg-single-wrap">` +
+      `<div style="font-family:var(--font-pixel); font-size:10px; color:#cbd5e1;">CARTA ${idx + 1} / ${game.currentPackCards.length}</div>` +
+      `<div class="tcg-progress-dots">${dots}</div>` +
+      `<div class="tcg-card rarity-${c.rarity} ${shinyClass} ${c.flipped ? "flipped" : ""}" onclick="game.flipTcgCard(${idx})">` +
+        `<div class="tcg-face tcg-back">POKÉABYSS<br/>TCG<br/><br/>[CARTA ${idx + 1}/5]<br/><br/>TOCA PARA ABRIR</div>` +
+        `<div class="tcg-face tcg-front">` +
+          `<div style="font-family:var(--font-pixel); font-size:8px; color:#fbbf24;">${c.rarity.toUpperCase()}</div>` +
+          shinyTag +
+          `<img src="${getSpriteUrl(c.species.id, c.shinyTier > 0)}" alt="${c.species.name}" />` +
+          `<div style="font-family:var(--font-pixel); font-size:10px;">${c.species.name}</div>` +
+          `<div class="tcg-types-mini">${c.species.types.map(typeBadgeHtml).join("")}</div>` +
+          ivMini +
+          `<div style="font-size:15px; color:#93c5fd;">${c.bonusText}</div>` +
+        `</div>` +
+      `</div>` +
+      actionHtml +
+      `</div>`;
   }
 
   ns.HubTCG = {

@@ -393,7 +393,7 @@ window.PokeAbyss = window.PokeAbyss || {};
     const map = new Map();
     SEED_POKEMON.forEach(p => map.set(p.id, { ...p }));
 
-    const cacheKey = "pokeabyss_dex_1025_v1";
+    const cacheKey = "pokeabyss_dex_1025_v2";
     try {
       const cached = localStorage.getItem(cacheKey);
       if (cached) {
@@ -412,6 +412,27 @@ window.PokeAbyss = window.PokeAbyss || {};
       const data = await res.json();
       const results = data.results || [];
       const generated = [];
+      // Obtener los tipos REALES de los 1.025 Pokémon con solo 18 peticiones a PokéAPI
+      if (onProgress) onProgress(45, "Cargando tipos reales de los 1.025 Pokémon...");
+      const typeMap = {};
+      const enTypes = Object.keys(TYPE_EN_TO_ES);
+      await Promise.all(enTypes.map(async enT => {
+        try {
+          const tRes = await fetch(`https://pokeapi.co/api/v2/type/${enT}`);
+          if (!tRes.ok) return;
+          const tData = await tRes.json();
+          const esT = TYPE_EN_TO_ES[enT];
+          (tData.pokemon || []).forEach(pEntry => {
+            const m = (pEntry.pokemon?.url || "").match(/\/pokemon\/(\d+)\//);
+            if (!m) return;
+            const pid = parseInt(m[1], 10);
+            if (pid < 1 || pid > 1025) return;
+            if (!typeMap[pid]) typeMap[pid] = [];
+            typeMap[pid][pEntry.slot - 1] = esT;
+          });
+        } catch (_) {}
+      }));
+
       results.forEach((entry, idx) => {
         const id = idx + 1;
         if (map.has(id)) {
@@ -419,10 +440,9 @@ window.PokeAbyss = window.PokeAbyss || {};
           return;
         }
         const rawName = entry.name.charAt(0).toUpperCase() + entry.name.slice(1).replace(/-/g, " ");
-        const typeKeys = Object.keys(TYPE_COLORS);
-        const t1 = typeKeys[(id * 7) % typeKeys.length];
-        const t2 = id % 3 === 0 ? typeKeys[(id * 13 + 3) % typeKeys.length] : null;
-        const types = t2 && t2 !== t1 ? [t1, t2] : [t1];
+        const realTypes = (typeMap[id] || []).filter(Boolean);
+        const types = realTypes.length ? realTypes : ["Normal"];
+        const t1 = types[0];
         const bst = 290 + ((id * 37) % 310);
         const stage = inferStage(bst);
         const biomeObj = BIOMES[id % 28];
@@ -434,7 +454,7 @@ window.PokeAbyss = window.PokeAbyss || {};
           cost: inferCost(bst, id),
           gen: inferGen(id),
           stage,
-          evolvesTo: stage < 3 && id < 1025 ? id + 1 : null,
+          evolvesTo: null,
           biome: biomeObj.name,
           ability: "Instinto Abisal",
           passive: "Adaptabilidad",
@@ -454,6 +474,30 @@ window.PokeAbyss = window.PokeAbyss || {};
     return Array.from(map.values()).sort((a, b) => a.id - b.id);
   }
 
+  // Comprueba (y cachea) si una especie es forma base (no evolución) vía PokéAPI
+  const _baseFormCacheKey = "pokeabyss_base_forms_v1";
+  let _baseFormCache = {};
+  try { _baseFormCache = JSON.parse(localStorage.getItem(_baseFormCacheKey) || "{}"); } catch (_) {}
+
+  async function isBaseSpecies(sp) {
+    if (!sp) return false;
+    if (STARTER_IDS.includes(sp.id)) return true;
+    if (sp.stage === 1 && SEED_POKEMON.some(s => s.id === sp.id)) return true;
+    if (SEED_POKEMON.some(s => s.id === sp.id) && sp.stage > 1) return false;
+    if (_baseFormCache[sp.id] !== undefined) return !!_baseFormCache[sp.id];
+    try {
+      const res = await fetch(`https://pokeapi.co/api/v2/pokemon-species/${sp.id}`);
+      if (res.ok) {
+        const data = await res.json();
+        const isBase = !data.evolves_from_species;
+        _baseFormCache[sp.id] = isBase;
+        try { localStorage.setItem(_baseFormCacheKey, JSON.stringify(_baseFormCache)); } catch (_) {}
+        return isBase;
+      }
+    } catch (_) {}
+    return sp.stage === 1;
+  }
+
   ns.Catalog = {
     TYPE_COLORS,
     TYPE_EN_TO_ES,
@@ -468,6 +512,7 @@ window.PokeAbyss = window.PokeAbyss || {};
     getSpriteUrl,
     getBackSpriteUrl,
     buildDefaultMoves,
-    loadFullPokedex
+    loadFullPokedex,
+    isBaseSpecies
   };
 })(window.PokeAbyss);

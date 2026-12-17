@@ -161,14 +161,26 @@ window.PokeAbyss = window.PokeAbyss || {};
         ctx.stroke();
       }
 
-      // Dibujar sprites en combate
+      // Dibujar sprites en combate centrados por los pies en cada círculo de plataforma
       if (sceneMode === "battle") {
+        // Anclas adaptables según bioma o sala de jefe (coordenadas del centro del círculo)
+        const defaultEnemyAnchor = { x: 618, footY: 286, size: 176 };
+        const defaultPlayerAnchor = { x: 278, footY: 468, size: 196 };
+        let eAnc = (biome && biome.enemyAnchor) || defaultEnemyAnchor;
+        let pAnc = (biome && biome.playerAnchor) || defaultPlayerAnchor;
+
+        if (runState.floor === 100 || runState.floor === 200 || runState.floor === 300) {
+          eAnc = { x: 645, footY: 282, size: 205 };
+          pAnc = { x: 272, footY: 466, size: 196 };
+        }
+
         if (this.sprites.enemy && this.animState.enemyAlpha > 0) {
           const sx = this.animState.shakeEnemy > 0 ? (Math.random() - 0.5) * 14 : 0;
           if (this.animState.shakeEnemy > 0) this.animState.shakeEnemy--;
           ctx.save();
           ctx.globalAlpha = this.animState.enemyAlpha;
-          ctx.drawImage(this.sprites.enemy, 592 + sx, 128, 176, 176);
+          const es = eAnc.size || 176;
+          ctx.drawImage(this.sprites.enemy, Math.round(eAnc.x - es / 2 + sx), Math.round(eAnc.footY - es), es, es);
           ctx.restore();
         }
 
@@ -177,7 +189,8 @@ window.PokeAbyss = window.PokeAbyss || {};
           if (this.animState.shakePlayer > 0) this.animState.shakePlayer--;
           ctx.save();
           ctx.globalAlpha = this.animState.playerAlpha;
-          ctx.drawImage(this.sprites.player, 165 + px, 294, 200, 200);
+          const ps = pAnc.size || 196;
+          ctx.drawImage(this.sprites.player, Math.round(pAnc.x - ps / 2 + px), Math.round(pAnc.footY - ps), ps, ps);
           ctx.restore();
         }
 

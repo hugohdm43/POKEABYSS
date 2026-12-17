@@ -506,3 +506,193 @@ html, body {
   justify-content: center;
   gap: 2px;
 }
+
+/* =========================================================
+   PANTALLA COMPLETA DE EQUIPO (ESTILO POKÉMON HGSS)
+   ========================================================= */
+.party-screen-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 45;
+  background: linear-gradient(180deg, #6bd3c7 0%, #98ebe0 50%, #7ad8ce 100%);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 16px 20px 14px;
+  font-family: var(--font-pixel);
+}
+.hgss-party-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 14px 18px;
+  flex: 1;
+  min-height: 0;
+  margin-bottom: 14px;
+}
+.hgss-slot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  border: 4px solid #134e4a;
+  background: linear-gradient(180deg, #1ea352 0%, #178c43 100%);
+  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.35), inset 0 2px 0 rgba(255,255,255,0.28);
+  cursor: pointer;
+  transition: transform 0.08s, filter 0.1s;
+  color: #fff;
+}
+.hgss-slot:hover:not(.empty):not(.active-slot) {
+  transform: translateY(-2px);
+  filter: brightness(1.08);
+}
+.hgss-slot.active-slot {
+  border-color: #ef4444;
+  box-shadow: 0 0 0 3px #fecaca, 0 5px 0 rgba(0,0,0,0.4);
+  background: linear-gradient(180deg, #22b85c 0%, #189649 100%);
+}
+.hgss-slot.fainted {
+  background: linear-gradient(180deg, #b91c1c 0%, #7f1d1d 100%);
+  border-color: #450a0a;
+  cursor: not-allowed;
+}
+.hgss-slot.empty {
+  background: rgba(15, 76, 70, 0.35);
+  border: 4px dashed rgba(20, 83, 45, 0.5);
+  box-shadow: none;
+  cursor: default;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 9px;
+}
+.hgss-ball-sprite {
+  position: relative;
+  width: 78px;
+  height: 78px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle, rgba(255,255,255,0.25) 0%, rgba(0,0,0,0.18) 70%);
+  border-radius: 50%;
+  border: 2px solid rgba(255,255,255,0.35);
+}
+.hgss-ball-sprite img {
+  width: 72px;
+  height: 72px;
+  image-rendering: pixelated;
+}
+.hgss-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.hgss-top-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 13px;
+  text-shadow: 2px 2px 0 rgba(0,0,0,0.6);
+}
+.hgss-hp-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.hgss-ps-tag {
+  background: #1f2937;
+  color: #facc15;
+  font-size: 8px;
+  padding: 3px 5px;
+  border-radius: 4px;
+  border: 1px solid #000;
+}
+.hgss-hp-track {
+  flex: 1;
+  height: 14px;
+  background: #1f2937;
+  border: 2px solid #000;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.hgss-hp-fill {
+  height: 100%;
+  background: #22c55e;
+  transition: width 0.25s;
+}
+.hgss-hp-fill.yellow { background: #eab308; }
+.hgss-hp-fill.orange { background: #f97316; }
+.hgss-hp-fill.red { background: #ef4444; }
+.hgss-bottom-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  text-shadow: 2px 2px 0 rgba(0,0,0,0.6);
+}
+.hgss-footer {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 68px;
+}
+.hgss-dialog {
+  flex: 1;
+  height: 100%;
+  background: #f8fafc;
+  color: #1e293b;
+  border: 4px solid #334155;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  font-family: var(--font-vt);
+  font-size: 26px;
+  box-shadow: inset 0 0 0 2px #cbd5e1;
+}
+.hgss-exit-btn {
+  height: 100%;
+  min-width: 140px;
+  background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%);
+  color: #fff;
+  border: 4px solid #1e3a8a;
+  border-radius: 10px;
+  font-family: var(--font-pixel);
+  font-size: 12px;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #172554;
+}
+.hgss-exit-btn:hover { filter: brightness(1.1); }
+.hgss-exit-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* TCG: Apertura estrictamente 1 a 1 (carta grande centrada) */
+.tcg-single-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+.tcg-single-wrap .tcg-card {
+  width: 220px;
+  height: 310px;
+}
+.tcg-single-wrap .tcg-front img {
+  width: 120px;
+  height: 120px;
+}
+.tcg-progress-dots {
+  display: flex;
+  gap: 8px;
+}
+.tcg-progress-dot {
+  width: 26px;
+  height: 10px;
+  border-radius: 4px;
+  background: #1f2937;
+  border: 1px solid #4b5563;
+}
+.tcg-progress-dot.done { background: #38bdf8; border-color: #7dd3fc; }
+.tcg-progress-dot.current { background: #fbbf24; border-color: #fde047; }
