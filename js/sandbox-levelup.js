@@ -1,8 +1,9 @@
-// Extensión Sandbox para PokéAbyss: subir de nivel rápidamente
+// Extensión Sandbox para PokéAbyss: subir de nivel rápidamente y disparar evoluciones
 (function () {
   function attachSandboxLevelUp() {
     if (!window.game) return;
     window.game.sbLevelUp = function (amount = 10, wholeTeam = false, setExact = false) {
+      if (this._evoState) return;
       if (!this.run) this.startNewRun();
       if (!this.run || !this.run.team || !this.run.team.length) return;
 
@@ -15,11 +16,16 @@
         : [this._getActivePlayer()].filter(Boolean);
 
       targets.forEach(m => {
+        const prevLevel = m.level || 1;
         const prevMaxHp = m.maxHp || 1;
         m.level = setExact
           ? Math.max(1, Math.min(100, amount))
-          : Math.min(100, (m.level || 1) + amount);
+          : Math.min(100, prevLevel + amount);
         m.nextXp = m.level * 28;
+        if (m.level !== prevLevel) {
+          m._evoCancelledAtLevel = null;
+        }
+        m._evoCheckPending = true;
         if (computeStats) {
           const st = computeStats(m, m.level, m.ivs, m.nature, m.shinyTier, this.run.relics);
           m.stats = st;
@@ -47,6 +53,8 @@
 
       if (window.PokeAbyssEvolution && typeof window.PokeAbyssEvolution.processPendingEvolutions === "function") {
         window.PokeAbyssEvolution.processPendingEvolutions(this, refreshHud);
+      } else if (typeof this._runPendingEvolutions === "function") {
+        this._runPendingEvolutions(refreshHud);
       } else {
         refreshHud();
       }

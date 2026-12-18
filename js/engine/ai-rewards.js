@@ -4,7 +4,6 @@ window.PokeAbyss = window.PokeAbyss || {};
   const { ITEMS, RELICS, BIOMES } = ns.Catalog;
   const { getTypeEffectiveness } = ns.BattleMath;
 
-  // Puntuación de emparejamiento (docs/enemy-ai.md: getMatchupScore)
   function getMatchupScore(candidate, target) {
     let atkScore = 1;
     (candidate.moves || []).forEach(m => {
@@ -26,7 +25,6 @@ window.PokeAbyss = window.PokeAbyss || {};
     const active = enemyParty[activeIdx];
     const currentScore = getMatchupScore(active, playerMon);
 
-    // Evaluar cambio táctico si hay otro miembro vivo con mucha mejor ventaja
     if (enemyParty.length > 1 && currentScore < 1.6 && Math.random() < 0.65) {
       let bestIdx = -1;
       let bestScore = currentScore * 1.45;
@@ -44,7 +42,6 @@ window.PokeAbyss = window.PokeAbyss || {};
       }
     }
 
-    // Elegir el movimiento con mayor puntuación esperada
     const usable = (active.moves || []).filter(m => m.pp > 0);
     if (usable.length === 0) {
       return {
@@ -88,12 +85,11 @@ window.PokeAbyss = window.PokeAbyss || {};
     return { points: pts, rank, upgradeChance: Math.min(0.55, 0.05 + pts * 0.035) };
   }
 
-  // Pesos dinámicos estilo init-modifier-pools.ts de PokéRogue
   function rollRewardChoices(runState, count = 3) {
     const team = runState.team || [];
     const injuredCount = team.filter(m => m.hp > 0 && m.hp < m.maxHp * 0.65).length;
     const faintedCount = team.filter(m => m.hp <= 0).length;
-    const hasEvolvable = team.some(m => m.evolvesTo && m.level >= 16);
+    const hasEvolvable = team.some(m => m.evolvesTo && (m._canItemEvolve || m.level >= 16));
     const luck = getLuckInfo(team);
 
     const tierOrder = ["comun", "raro", "epico", "rogue", "maestro"];
@@ -107,7 +103,6 @@ window.PokeAbyss = window.PokeAbyss || {};
         acc += baseWeights[tierOrder[i]];
         if (r <= acc) { chosenIdx = i; break; }
       }
-      // Mejora de rareza por Suerte (Shinies)
       let upgraded = false;
       if (chosenIdx < tierOrder.length - 1 && Math.random() < luck.upgradeChance) {
         chosenIdx++;
@@ -130,7 +125,7 @@ window.PokeAbyss = window.PokeAbyss || {};
         if (it.kind === "heal" && injuredCount > 0) w += injuredCount * 14;
         if (it.kind === "revive" && faintedCount > 0) w += faintedCount * 22;
         if (it.kind === "evolve") w = hasEvolvable ? 88 : 0;
-        if (it.kind === "pack") w = Math.random() < 0.12 ? 2 : 0; // Sobres muy raros
+        if (it.kind === "pack") w = Math.random() < 0.12 ? 2 : 0;
         return { item: it, w };
       }).filter(x => x.w > 0);
 
@@ -148,12 +143,10 @@ window.PokeAbyss = window.PokeAbyss || {};
     return chosen;
   }
 
-  // Generación procedural por semilla de 3 puertas entre salas
   function generateThreeDoors(runState, combatOnly = false) {
     const floor = runState.floor;
     const doors = [];
 
-    // Puerta 1: Combate Salvaje (el cambio de bioma ocurre tras la sala especial post-piso 10)
     doors.push({
       id: "wild",
       title: "Sendero Salvaje",
@@ -162,7 +155,6 @@ window.PokeAbyss = window.PokeAbyss || {};
       biome: runState.biome
     });
 
-    // Puerta 2: Combate Entrenador Élite o Sala Shiny
     if (Math.random() < 0.22) {
       doors.push({
         id: "shiny_room",
@@ -181,7 +173,6 @@ window.PokeAbyss = window.PokeAbyss || {};
       });
     }
 
-    // Puerta 3: Evento Especial (solo si no acabamos de salir de una sala especial en este piso)
     if (combatOnly || runState.visitedSpecialFloor === floor) {
       doors.push({
         id: "anomaly",
@@ -230,7 +221,6 @@ window.PokeAbyss = window.PokeAbyss || {};
     return doors;
   }
 
-  // 3 puertas de bioma al completar un bloque de 10 pisos + sala especial
   function generateNextBiomeDoors(runState) {
     const floor = runState.floor;
     const pool = BIOMES.filter(b =>
