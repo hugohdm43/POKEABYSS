@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
 <div id="app">
@@ -41,6 +41,7 @@
     <button class="px-btn sm" onclick="game.sbLevelUp(10, false)">+10 NIV</button>
     <button class="px-btn sm" onclick="game.sbLevelUp(10, true)">+10 EQUIPO</button>
     <button class="px-btn sm gold" onclick="game.sbLevelUp(100, true, true)">NIV. 100</button>
+    <button class="px-btn sm purple" onclick="game.sbTestEvoItem()">EVO ACTIVO</button>
   </div>
 
   <!-- ESCENARIO PRINCIPAL -->
@@ -330,83 +331,13 @@
         <div class="console-actions" id="console-actions"></div>
       </div>
     </section>
+    <div id="evolution-overlay" class="evolution-overlay" style="display:none;"></div>
   </main>
   <!-- NOTIFICACIÓN DE SOBRE RECIBIDO -->
   <div id="pack-toast" class="pack-toast" style="display:none;"></div>
 </div>
 
-<!-- Carga ordenada de módulos (compatible con file:// y GitHub Pages) -->
-<script src="js/data/catalog.js"></script>
-<script src="js/engine/battle-math.js"></script>
-<script src="js/engine/phases.js"></script>
-<script src="js/engine/ai-rewards.js"></script>
-<script src="js/ui/battle-hud.js"></script>
-<script src="js/ui/hub-tcg.js"></script>
-<script src="js/main.js"></script>
-<script src="js/menu_music.js"></script>
-<script>
-(function () {
-  function attachSandboxLevelUp() {
-    if (!window.game) return;
-    window.game.sbLevelUp = function (amount, wholeTeam, setExact) {
-      if (amount === undefined) amount = 10;
-      if (!this.run) this.startNewRun();
-      if (!this.run || !this.run.team || !this.run.team.length) return;
-
-      var ns = window.PokeAbyss || {};
-      var computeStats = ns.BattleMath && ns.BattleMath.computeStats;
-      var updateBattleHUD = ns.BattleHUD && ns.BattleHUD.updateBattleHUD;
-
-      var targets = wholeTeam
-        ? this.run.team
-        : [this._getActivePlayer()].filter(Boolean);
-
-      targets.forEach(function (m) {
-        var prevMaxHp = m.maxHp || 1;
-        m.level = setExact
-          ? Math.max(1, Math.min(100, amount))
-          : Math.min(100, (m.level || 1) + amount);
-        m.nextXp = m.level * 28;
-        if (computeStats) {
-          var st = computeStats(m, m.level, m.ivs, m.nature, m.shinyTier, this.run.relics);
-          m.stats = st;
-          m.maxHp = st.maxHp;
-          if (m.hp > 0) {
-            m.hp = Math.min(m.maxHp, m.hp + Math.max(0, m.maxHp - prevMaxHp));
-          }
-        }
-      }, this);
-
-      var self = this;
-      var refreshHud = function () {
-        var player = self._getActivePlayer();
-        var enemy = self.run.enemyParty && self.run.enemyParty[self.run.enemyIdx];
-        if (updateBattleHUD && player && enemy) {
-          updateBattleHUD(self.run, enemy, player, function (id) { return !!self.meta.unlocked[id]; });
-        }
-        if (typeof self._beep === "function") self._beep(740, 0.08);
-        var label = setExact
-          ? "Nivel fijado en " + amount
-          : "+" + amount + " nivel" + (amount === 1 ? "" : "es");
-        if (typeof self._setDialog === "function") {
-          self._setDialog("[SANDBOX] " + label + " " + (wholeTeam ? "para todo el equipo" : "para el Pokémon activo") + ".");
-        }
-      };
-
-      if (window.PokeAbyssEvolution && typeof window.PokeAbyssEvolution.processPendingEvolutions === "function") {
-        window.PokeAbyssEvolution.processPendingEvolutions(this, refreshHud);
-      } else {
-        refreshHud();
-      }
-    };
-  }
-
-  if (document.readyState === "loading") {
-    window.addEventListener("DOMContentLoaded", function () { setTimeout(attachSandboxLevelUp, 0); });
-  } else {
-    attachSandboxLevelUp();
-  }
-})();
-</script>
+<!-- Script único consolidado (compatible con file:// y GitHub Pages) -->
+<script src="game.js"></script>
 </body>
 </html>

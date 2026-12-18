@@ -1,0 +1,5248 @@
+/* ============================================================================
+   POKÉABYSS — BUNDLE ÚNICO CONSOLIDADO (game.js)
+   Agrupa los 9 módulos originales en orden de dependencia.
+   Compatible con file:// y GitHub Pages sin servidor ni empaquetador.
+   ============================================================================ */
+
+
+/* ----------------------------------------------------------------------------
+   [CATÁLOGO, BIOMAS, OBJETOS, MOVIMIENTOS Y EVOLUCIONES]  (origen: catalog.js)
+   ---------------------------------------------------------------------------- */
+window.PokeAbyss = window.PokeAbyss || {};
+
+(function (ns) {
+  const TYPE_COLORS = {
+    Normal: "#9ca3af", Fuego: "#ef4444", Agua: "#3b82f6", Planta: "#22c55e",
+    Eléctrico: "#eab308", Hielo: "#38bdf8", Lucha: "#ea580c", Veneno: "#a855f7",
+    Tierra: "#ca8a04", Volador: "#818cf8", Psíquico: "#ec4899", Bicho: "#84cc16",
+    Roca: "#a16207", Fantasma: "#6366f1", Dragón: "#4f46e5", Siniestro: "#475569",
+    Acero: "#94a3b8", Hada: "#f472b6"
+  };
+
+  const TYPE_EN_TO_ES = {
+    normal: "Normal", fire: "Fuego", water: "Agua", grass: "Planta",
+    electric: "Eléctrico", ice: "Hielo", fighting: "Lucha", poison: "Veneno",
+    ground: "Tierra", flying: "Volador", psychic: "Psíquico", bug: "Bicho",
+    rock: "Roca", ghost: "Fantasma", dragon: "Dragón", dark: "Siniestro",
+    steel: "Acero", fairy: "Hada"
+  };
+
+  // Tabla completa de 18 tipos (atacante -> defensor -> multiplicador)
+  const TYPE_CHART = {
+    Normal: { Roca: 0.5, Fantasma: 0, Acero: 0.5 },
+    Fuego: { Fuego: 0.5, Agua: 0.5, Planta: 2, Hielo: 2, Bicho: 2, Roca: 0.5, Dragón: 0.5, Acero: 2 },
+    Agua: { Fuego: 2, Agua: 0.5, Planta: 0.5, Tierra: 2, Roca: 2, Dragón: 0.5 },
+    Planta: { Fuego: 0.5, Agua: 2, Planta: 0.5, Veneno: 0.5, Tierra: 2, Volador: 0.5, Bicho: 0.5, Roca: 2, Dragón: 0.5, Acero: 0.5 },
+    Eléctrico: { Agua: 2, Planta: 0.5, Eléctrico: 0.5, Tierra: 0, Volador: 2, Dragón: 0.5 },
+    Hielo: { Fuego: 0.5, Agua: 0.5, Planta: 2, Hielo: 0.5, Tierra: 2, Volador: 2, Dragón: 2, Acero: 0.5 },
+    Lucha: { Normal: 2, Hielo: 2, Veneno: 0.5, Volador: 0.5, Psíquico: 0.5, Bicho: 0.5, Roca: 2, Fantasma: 0, Siniestro: 2, Acero: 2, Hada: 0.5 },
+    Veneno: { Planta: 2, Veneno: 0.5, Tierra: 0.5, Roca: 0.5, Fantasma: 0.5, Acero: 0, Hada: 2 },
+    Tierra: { Fuego: 2, Planta: 0.5, Eléctrico: 2, Veneno: 2, Volador: 0, Bicho: 0.5, Roca: 2, Acero: 2 },
+    Volador: { Planta: 2, Eléctrico: 0.5, Lucha: 2, Bicho: 2, Roca: 0.5, Acero: 0.5 },
+    Psíquico: { Lucha: 2, Veneno: 2, Psíquico: 0.5, Siniestro: 0, Acero: 0.5 },
+    Bicho: { Fuego: 0.5, Planta: 2, Lucha: 0.5, Veneno: 0.5, Volador: 0.5, Psíquico: 2, Fantasma: 0.5, Siniestro: 2, Acero: 0.5, Hada: 0.5 },
+    Roca: { Fuego: 2, Hielo: 2, Lucha: 0.5, Tierra: 0.5, Volador: 2, Bicho: 2, Acero: 0.5 },
+    Fantasma: { Normal: 0, Psíquico: 2, Fantasma: 2, Siniestro: 0.5 },
+    Dragón: { Dragón: 2, Acero: 0.5, Hada: 0 },
+    Siniestro: { Lucha: 0.5, Psíquico: 2, Fantasma: 2, Siniestro: 0.5, Hada: 0.5 },
+    Acero: { Fuego: 0.5, Agua: 0.5, Eléctrico: 0.5, Hielo: 2, Roca: 2, Acero: 0.5, Hada: 2 },
+    Hada: { Fuego: 0.5, Lucha: 2, Veneno: 0.5, Dragón: 2, Siniestro: 2, Acero: 0.5 }
+  };
+
+  // 25 Naturalezas reales de PokéRogue
+  const NATURES = [
+    { name: "Fuerte", up: null, down: null },
+    { name: "Huraña", up: "atk", down: "def" },
+    { name: "Firme", up: "atk", down: "spa" },
+    { name: "Pícara", up: "atk", down: "spd" },
+    { name: "Audaz", up: "atk", down: "spe" },
+    { name: "Osada", up: "def", down: "atk" },
+    { name: "Dócil", up: null, down: null },
+    { name: "Agitada", up: "def", down: "spa" },
+    { name: "Floja", up: "def", down: "spd" },
+    { name: "Plácida", up: "def", down: "spe" },
+    { name: "Modesta", up: "spa", down: "atk" },
+    { name: "Afable", up: "spa", down: "def" },
+    { name: "Tímida", up: null, down: null },
+    { name: "Alocada", up: "spa", down: "spd" },
+    { name: "Mansa", up: "spa", down: "spe" },
+    { name: "Serena", up: "spd", down: "atk" },
+    { name: "Amable", up: "spd", down: "def" },
+    { name: "Cauta", up: "spd", down: "spa" },
+    { name: "Rara", up: null, down: null },
+    { name: "Grosera", up: "spd", down: "spe" },
+    { name: "Miedosa", up: "spe", down: "atk" },
+    { name: "Activa", up: "spe", down: "def" },
+    { name: "Alegre", up: "spe", down: "spa" },
+    { name: "Ingenua", up: "spe", down: "spd" },
+    { name: "Seria", up: null, down: null }
+  ];
+
+  // 32 Biomas (28 abiertos desde Piso 1 + 4 Endgame Piso 101+)
+  const BIOMES = [
+    // Superficie (biomes_1.png)
+    { id: "bosque", name: "Bosque", group: "Superficie", sheet: "biomes_1.png", col: 0, row: 0, types: ["Planta", "Bicho"], weather: null, sky: "#183324", ground: "#2d5a3c" },
+    { id: "pradera", name: "Pradera", group: "Superficie", sheet: "biomes_1.png", col: 1, row: 0, types: ["Normal", "Volador"], weather: null, sky: "#264653", ground: "#4c7c44" },
+    { id: "hierba_alta", name: "Hierba Alta", group: "Superficie", sheet: "biomes_1.png", col: 2, row: 0, types: ["Planta", "Normal"], weather: null, sky: "#1f4037", ground: "#3b7a57" },
+    { id: "playa", name: "Playa", group: "Superficie", sheet: "biomes_1.png", col: 3, row: 0, types: ["Agua", "Tierra"], weather: "sun", sky: "#1d4ed8", ground: "#d97706" },
+    { id: "lago", name: "Lago", group: "Superficie", sheet: "biomes_1.png", col: 0, row: 1, types: ["Agua", "Planta"], weather: "rain", sky: "#1e3a8a", ground: "#2563eb" },
+    { id: "rio", name: "Río", group: "Superficie", sheet: "biomes_1.png", col: 1, row: 1, types: ["Agua", "Bicho"], weather: null, sky: "#1d4ed8", ground: "#3b82f6" },
+    { id: "prado_florido", name: "Prado Florido", group: "Superficie", sheet: "biomes_1.png", col: 2, row: 1, types: ["Hada", "Planta"], weather: null, sky: "#4c1d95", ground: "#16a34a" },
+    { id: "pueblo", name: "Pueblo", group: "Superficie", sheet: "biomes_1.png", col: 3, row: 1, types: ["Normal", "Eléctrico"], weather: null, sky: "#334155", ground: "#64748b" },
+    // Terreno Hostil (biomes_2.png)
+    { id: "cueva", name: "Cueva", group: "Hostil", sheet: "biomes_2.png", col: 0, row: 0, types: ["Roca", "Tierra"], weather: null, sky: "#1e1b2e", ground: "#44403c" },
+    { id: "montana", name: "Montaña", group: "Hostil", sheet: "biomes_2.png", col: 1, row: 0, types: ["Roca", "Volador"], weather: "sand", sky: "#374151", ground: "#78716c" },
+    { id: "desierto", name: "Desierto", group: "Hostil", sheet: "biomes_2.png", col: 2, row: 0, types: ["Tierra", "Fuego"], weather: "sand", sky: "#78350f", ground: "#d97706" },
+    { id: "pantano", name: "Pantano", group: "Hostil", sheet: "biomes_2.png", col: 3, row: 0, types: ["Veneno", "Agua"], weather: "rain", sky: "#2e1065", ground: "#3f6212" },
+    { id: "jungla", name: "Jungla", group: "Hostil", sheet: "biomes_2.png", col: 0, row: 1, types: ["Planta", "Veneno"], weather: "rain", sky: "#14532d", ground: "#166534" },
+    { id: "mar_abierto", name: "Mar Abierto", group: "Hostil", sheet: "biomes_2.png", col: 1, row: 1, types: ["Agua", "Dragón"], weather: "rain", sky: "#0f172a", ground: "#1d4ed8" },
+    { id: "bosque_nevado", name: "Bosque Nevado", group: "Hostil", sheet: "biomes_2.png", col: 2, row: 1, types: ["Hielo", "Planta"], weather: "hail", sky: "#1e293b", ground: "#cbd5e1" },
+    { id: "tierras_baldias", name: "Tierras Baldías", group: "Hostil", sheet: "biomes_2.png", col: 3, row: 1, types: ["Siniestro", "Tierra"], weather: "sand", sky: "#27272a", ground: "#52525b" },
+    // Civilización y Ruinas (biomes_3.png)
+    { id: "metropolis", name: "Metrópolis", group: "Civilización", sheet: "biomes_3.png", col: 0, row: 0, types: ["Acero", "Eléctrico"], weather: null, sky: "#0f172a", ground: "#334155" },
+    { id: "suburbios", name: "Suburbios", group: "Civilización", sheet: "biomes_3.png", col: 1, row: 0, types: ["Siniestro", "Veneno"], weather: null, sky: "#18181b", ground: "#3f3f46" },
+    { id: "central_electrica", name: "Central Eléctrica", group: "Civilización", sheet: "biomes_3.png", col: 2, row: 0, types: ["Eléctrico", "Acero"], weather: null, sky: "#1e1b4b", ground: "#ca8a04" },
+    { id: "fabrica", name: "Fábrica", group: "Civilización", sheet: "biomes_3.png", col: 3, row: 0, types: ["Acero", "Fuego"], weather: null, sky: "#1c1917", ground: "#57534e" },
+    { id: "dojo", name: "Dojo", group: "Civilización", sheet: "biomes_3.png", col: 0, row: 1, types: ["Lucha", "Psíquico"], weather: null, sky: "#450a0a", ground: "#991b1b" },
+    { id: "templo", name: "Templo", group: "Civilización", sheet: "biomes_3.png", col: 1, row: 1, types: ["Psíquico", "Roca"], weather: null, sky: "#311042", ground: "#7e22ce" },
+    { id: "ruinas_antiguas", name: "Ruinas Antiguas", group: "Civilización", sheet: "biomes_3.png", col: 2, row: 1, types: ["Roca", "Psíquico"], weather: "sand", sky: "#292524", ground: "#78716c" },
+    { id: "cementerio", name: "Cementerio", group: "Civilización", sheet: "biomes_3.png", col: 3, row: 1, types: ["Fantasma", "Siniestro"], weather: null, sky: "#111827", ground: "#374151" },
+    // Abismo y Anomalía (biomes_4.png)
+    { id: "volcan", name: "Volcán", group: "Abismo", sheet: "biomes_4.png", col: 0, row: 0, types: ["Fuego", "Roca"], weather: "sun", sky: "#450a0a", ground: "#b91c1c" },
+    { id: "cueva_helada", name: "Cueva Helada", group: "Abismo", sheet: "biomes_4.png", col: 1, row: 0, types: ["Hielo", "Agua"], weather: "hail", sky: "#0c4a6e", ground: "#38bdf8" },
+    { id: "lecho_marino", name: "Lecho Marino", group: "Abismo", sheet: "biomes_4.png", col: 2, row: 0, types: ["Agua", "Roca"], weather: "rain", sky: "#082f49", ground: "#0369a1" },
+    { id: "cueva_hadas", name: "Cueva de Hadas", group: "Abismo", sheet: "biomes_4.png", col: 3, row: 0, types: ["Hada", "Psíquico"], weather: null, sky: "#4a044e", ground: "#c026d3" },
+    { id: "laboratorio", name: "Laboratorio", group: "Endgame", endgameOnly: true, sheet: "biomes_4.png", col: 0, row: 1, types: ["Psíquico", "Acero"], weather: null, sky: "#0f172a", ground: "#0ea5e9" },
+    { id: "abismo", name: "Abismo", group: "Endgame", endgameOnly: true, sheet: "biomes_4.png", col: 1, row: 1, types: ["Siniestro", "Fantasma"], weather: null, sky: "#090712", ground: "#4c1d95" },
+    { id: "espacio", name: "Espacio Exterior", group: "Endgame", endgameOnly: true, sheet: "biomes_4.png", col: 2, row: 1, types: ["Dragón", "Psíquico"], weather: null, sky: "#030712", ground: "#312e81" },
+    { id: "nucleo_cristalino", name: "Núcleo Cristalino", group: "Endgame", endgameOnly: true, sheet: "biomes_4.png", col: 3, row: 1, types: ["Hada", "Dragón"], weather: null, sky: "#1e1b4b", ground: "#ec4899" }
+  ];
+
+  // Sprites oficiales de PokeAPI para objetos
+  const ITEM_SPRITE_BASE = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/";
+
+  const ITEMS = [
+    // TIER 1: COMÚN
+    { id: "pokeball_x5", name: "Poké Ball x5", tier: "comun", price: 250, kind: "ball", ballType: "pokeball", qty: 5, sprite: ITEM_SPRITE_BASE + "poke-ball.png", desc: "5 Poké Balls estándar." },
+    { id: "potion", name: "Poción", tier: "comun", price: 180, kind: "heal", healPct: 0.25, sprite: ITEM_SPRITE_BASE + "potion.png", desc: "Restaura 25% PS a un Pokémon." },
+    { id: "superpotion", name: "Superpoción", tier: "comun", price: 320, kind: "heal", healPct: 0.50, sprite: ITEM_SPRITE_BASE + "super-potion.png", desc: "Restaura 50% PS a un Pokémon." },
+    { id: "ether", name: "Éter", tier: "comun", price: 260, kind: "pp", ppAmt: 10, sprite: ITEM_SPRITE_BASE + "ether.png", desc: "Restaura 10 PP a todos los ataques." },
+    { id: "revive", name: "Revivir", tier: "comun", price: 450, kind: "revive", healPct: 0.50, sprite: ITEM_SPRITE_BASE + "revive.png", desc: "Revive a un aliado con 50% PS." },
+    { id: "sitrus_berry", name: "Baya Zidra", tier: "comun", price: 220, kind: "held", heldId: "sitrus_berry", sprite: ITEM_SPRITE_BASE + "sitrus-berry.png", desc: "Equipable: cura 25% PS al bajar del 50%." },
+    { id: "lum_berry", name: "Baya Ziuela", tier: "comun", price: 240, kind: "held", heldId: "lum_berry", sprite: ITEM_SPRITE_BASE + "lum-berry.png", desc: "Equipable: cura cualquier estado alterado." },
+    { id: "nugget", name: "Pepita", tier: "comun", price: 0, kind: "money", moneyAmt: 650, sprite: ITEM_SPRITE_BASE + "nugget.png", desc: "Otorga 650 P al instante." },
+
+    // TIER 2: RARO
+    { id: "greatball_x3", name: "Super Ball x3", tier: "raro", price: 420, kind: "ball", ballType: "greatball", qty: 3, sprite: ITEM_SPRITE_BASE + "great-ball.png", desc: "3 Super Balls (ratio x1.5)." },
+    { id: "hyperpotion", name: "Hiperpoción", tier: "raro", price: 520, kind: "heal", healPct: 0.75, sprite: ITEM_SPRITE_BASE + "hyper-potion.png", desc: "Restaura 75% PS a un Pokémon." },
+    { id: "fullheal", name: "Cura Total", tier: "raro", price: 300, kind: "status", sprite: ITEM_SPRITE_BASE + "full-heal.png", desc: "Cura problemas de estado del equipo." },
+    { id: "linking_cord", name: "Cordón Unión / Piedra", tier: "raro", price: 650, kind: "evolve", sprite: ITEM_SPRITE_BASE + "oval-stone.png", desc: "Evoluciona un Pokémon compatible del equipo." },
+    { id: "charcoal", name: "Potenciador Elemental", tier: "raro", price: 580, kind: "held", heldId: "type_boost", sprite: ITEM_SPRITE_BASE + "charcoal.png", desc: "Equipable: +20% potencia en ataques STAB (acumulable)." },
+    { id: "protein", name: "Vitamina Ofensiva", tier: "raro", price: 600, kind: "vitamin", stat: "atk", sprite: ITEM_SPRITE_BASE + "protein.png", desc: "+10% permanente en Ataque/At.Esp en esta run." },
+    { id: "tcg_basic", name: "Sobre del Abismo", tier: "raro", price: 750, kind: "pack", packTier: "basic", sprite: ITEM_SPRITE_BASE + "premier-ball.png", desc: "Añade 1 Sobre TCG Básico a tu cuenta." },
+
+    // TIER 3: ÉPICO
+    { id: "ultraball_x3", name: "Ultra Ball x3", tier: "epico", price: 780, kind: "ball", ballType: "ultraball", qty: 3, sprite: ITEM_SPRITE_BASE + "ultra-ball.png", desc: "3 Ultra Balls (ratio x2.0)." },
+    { id: "maxpotion", name: "Poción Máxima", tier: "epico", price: 820, kind: "heal", healPct: 1.0, sprite: ITEM_SPRITE_BASE + "max-potion.png", desc: "Restaura el 100% de PS." },
+    { id: "rarecandy", name: "Caramelo Raro", tier: "epico", price: 700, kind: "candy", lvlAmt: 1, sprite: ITEM_SPRITE_BASE + "rare-candy.png", desc: "+1 Nivel a un Pokémon del equipo." },
+    { id: "silver_cap", name: "Chapa Plateada", tier: "epico", price: 1100, kind: "iv_cap", capMode: "single", sprite: ITEM_SPRITE_BASE + "bottle-cap.png", desc: "Sube un IV a 31 en la run y lo guarda en el Hub." },
+    { id: "life_orb", name: "Vidasfera", tier: "epico", price: 950, kind: "held", heldId: "life_orb", sprite: ITEM_SPRITE_BASE + "life-orb.png", desc: "Equipable: +30% daño a cambio de 10% PS por ataque." },
+    { id: "amulet_coin", name: "Amuleto Moneda", tier: "epico", price: 900, kind: "relic", relicId: "amulet_coin", sprite: ITEM_SPRITE_BASE + "amulet-coin.png", desc: "Inventario jugador: +25% dinero ganado tras combatir." },
+
+    // TIER 4: ROGUE
+    { id: "rogueball_x3", name: "Rogue Ball x3", tier: "rogue", price: 1200, kind: "ball", ballType: "rogueball", qty: 3, sprite: ITEM_SPRITE_BASE + "luxury-ball.png", desc: "3 Rogue Balls (ratio x3.0)." },
+    { id: "leftovers", name: "Restos", tier: "rogue", price: 1150, kind: "held", heldId: "leftovers", sprite: ITEM_SPRITE_BASE + "leftovers.png", desc: "Equipable: cura 1/16 PS cada turno (acumulable)." },
+    { id: "kings_rock", name: "Roca del Rey", tier: "rogue", price: 1100, kind: "held", heldId: "kings_rock", sprite: ITEM_SPRITE_BASE + "kings-rock.png", desc: "Equipable: +12% probabilidad de hacer retroceder." },
+    { id: "focus_band", name: "Banda Focus", tier: "rogue", price: 1150, kind: "held", heldId: "focus_band", sprite: ITEM_SPRITE_BASE + "focus-band.png", desc: "Equipable: +15% probabilidad de resistir a 1 PS." },
+    { id: "tcg_elite", name: "Sobre Espectral", tier: "rogue", price: 1450, kind: "pack", packTier: "elite", sprite: ITEM_SPRITE_BASE + "cherish-ball.png", desc: "Añade 1 Sobre TCG Élite a tu cuenta." },
+
+    // TIER 5: MAESTRO
+    { id: "masterball", name: "Master Ball", tier: "maestro", price: 2500, kind: "ball", ballType: "masterball", qty: 1, sprite: ITEM_SPRITE_BASE + "master-ball.png", desc: "Captura garantizada al 100%." },
+    { id: "gold_cap", name: "Chapa Dorada", tier: "maestro", price: 2400, kind: "iv_cap", capMode: "all", sprite: ITEM_SPRITE_BASE + "gold-bottle-cap.png", desc: "Sube los 6 IVs a 31 y los guarda en el Hub." },
+    { id: "multi_lens", name: "Lente Múltiple", tier: "maestro", price: 2200, kind: "held", heldId: "multi_lens", sprite: ITEM_SPRITE_BASE + "scope-lens.png", desc: "Equipable: los ataques golpean 2 veces (2º golpe al 35%)." },
+    { id: "black_hole", name: "Agujero Negro Mini", tier: "maestro", price: 2350, kind: "held", heldId: "black_hole", sprite: ITEM_SPRITE_BASE + "dusk-stone.png", desc: "Equipable: roba objetos o energía del rival cada turno." }
+  ];
+
+  // 9 Reliquias Exclusivas de Run
+  const RELICS = [
+    { id: "amulet_coin", name: "Amuleto Moneda", tier: "epico", glyph: "💰", desc: "+25% de dinero ganado tras combatir (acumulable en inventario)." },
+    { id: "prisma_fortuna", name: "Prisma de la Fortuna", tier: "rogue", glyph: "◈", desc: "Cada Shiny en tu equipo gana +5% en todas sus estadísticas." },
+    { id: "saco_lujo", name: "Saco de Dormir de Lujo", tier: "rogue", glyph: "⛺", desc: "Permite elegir 2 acciones en los Campamentos en vez de 1." },
+    { id: "piedra_eterna", name: "Piedra Eterna Afilada", tier: "rogue", glyph: "◆", desc: "Los Pokémon que aún pueden evolucionar reciben +25% Ataque y Defensas." },
+    { id: "frasco_alquimista", name: "Frasco de Alquimista", tier: "epico", glyph: "⚗", desc: "Pociones y éteres curan +50% y tienen 30% de no gastarse." },
+    { id: "piedra_vanguardia", name: "Piedra de Vanguardia", tier: "rogue", glyph: "⚡", desc: "El primer ataque de cada Pokémon al entrar al campo gana +1 prioridad." },
+    { id: "estandarte_esp", name: "Estandarte de Especialista", tier: "epico", glyph: "⚑", desc: "Si llevas 3+ Pokémon del mismo tipo, sus ataques de ese tipo hacen +20% daño." },
+    { id: "cafetera_rota", name: "Cafetera Rota", tier: "maestro", glyph: "☕", desc: "Desactiva Descansar en Campamentos, pero ganas el doble de dinero." },
+    { id: "pacto_abismo", name: "Pacto del Abismo", tier: "maestro", glyph: "👁", desc: "+1 prioridad en el primer turno de cada Pokémon, pero pierde 15% PS al entrar." },
+    { id: "fragmento_vacio", name: "Fragmento de Vacío", tier: "maestro", glyph: "❖", desc: "Ataques supereficaces +25% daño; los poco eficaces recibidos golpean neutro." }
+  ];
+
+  // Movimientos base por tipo para generación dinámica limpia
+  const MOVES_BY_TYPE = {
+    Planta: [
+      { name: "Látigo Cepa", type: "Planta", cat: "physical", power: 45, acc: 100, maxPp: 25 },
+      { name: "Hoja Afilada", type: "Planta", cat: "physical", power: 60, acc: 95, maxPp: 20 },
+      { name: "Gigadrenado", type: "Planta", cat: "special", power: 75, acc: 100, maxPp: 10, drain: 0.5 },
+      { name: "Energibola", type: "Planta", cat: "special", power: 90, acc: 100, maxPp: 10 }
+    ],
+    Fuego: [
+      { name: "Ascuas", type: "Fuego", cat: "special", power: 45, acc: 100, maxPp: 25, effect: "brn", chance: 15 },
+      { name: "Colmillo Ígneo", type: "Fuego", cat: "physical", power: 65, acc: 95, maxPp: 15, effect: "brn", chance: 15 },
+      { name: "Lanzallamas", type: "Fuego", cat: "special", power: 90, acc: 100, maxPp: 15, effect: "brn", chance: 15 },
+      { name: "Envite Ígneo", type: "Fuego", cat: "physical", power: 110, acc: 100, maxPp: 10, recoil: 0.25 }
+    ],
+    Agua: [
+      { name: "Pistola Agua", type: "Agua", cat: "special", power: 45, acc: 100, maxPp: 25 },
+      { name: "Hidropulso", type: "Agua", cat: "special", power: 65, acc: 100, maxPp: 20 },
+      { name: "Surf", type: "Agua", cat: "special", power: 90, acc: 100, maxPp: 15 },
+      { name: "Acua Cola", type: "Agua", cat: "physical", power: 90, acc: 95, maxPp: 10 }
+    ],
+    Eléctrico: [
+      { name: "Impactrueno", type: "Eléctrico", cat: "special", power: 45, acc: 100, maxPp: 25, effect: "par", chance: 15 },
+      { name: "Chispa", type: "Eléctrico", cat: "physical", power: 65, acc: 100, maxPp: 20, effect: "par", chance: 20 },
+      { name: "Rayo", type: "Eléctrico", cat: "special", power: 90, acc: 100, maxPp: 15, effect: "par", chance: 15 },
+      { name: "Onda Trueno", type: "Eléctrico", cat: "status", power: 0, acc: 95, maxPp: 20, effect: "par", chance: 100 }
+    ],
+    Normal: [
+      { name: "Placaje", type: "Normal", cat: "physical", power: 45, acc: 100, maxPp: 30 },
+      { name: "Ataque Rápido", type: "Normal", cat: "physical", power: 45, acc: 100, maxPp: 25, priority: 1 },
+      { name: "Golpe Cuerpo", type: "Normal", cat: "physical", power: 85, acc: 100, maxPp: 15, effect: "par", chance: 20 },
+      { name: "Danza Espada", type: "Normal", cat: "status", power: 0, acc: 100, maxPp: 20, selfBoost: { atk: 2 } }
+    ],
+    Volador: [
+      { name: "Tornado", type: "Volador", cat: "special", power: 45, acc: 100, maxPp: 25 },
+      { name: "Golpe Aéreo", type: "Volador", cat: "physical", power: 65, acc: 100, maxPp: 20 },
+      { name: "Tajo Aéreo", type: "Volador", cat: "special", power: 80, acc: 95, maxPp: 15 },
+      { name: "Pájaro Osado", type: "Volador", cat: "physical", power: 110, acc: 100, maxPp: 10, recoil: 0.25 }
+    ],
+    Bicho: [
+      { name: "Picadura", type: "Bicho", cat: "physical", power: 60, acc: 100, maxPp: 20 },
+      { name: "Zumbido", type: "Bicho", cat: "special", power: 90, acc: 100, maxPp: 10 },
+      { name: "Tijera X", type: "Bicho", cat: "physical", power: 80, acc: 100, maxPp: 15 }
+    ],
+    Veneno: [
+      { name: "Ácido", type: "Veneno", cat: "special", power: 50, acc: 100, maxPp: 25, effect: "psn", chance: 20 },
+      { name: "Bomba Lodo", type: "Veneno", cat: "special", power: 90, acc: 100, maxPp: 10, effect: "psn", chance: 30 },
+      { name: "Tóxico", type: "Veneno", cat: "status", power: 0, acc: 95, maxPp: 10, effect: "tox", chance: 100 }
+    ],
+    Tierra: [
+      { name: "Disparo Lodo", type: "Tierra", cat: "special", power: 55, acc: 95, maxPp: 15 },
+      { name: "Tierra Viva", type: "Tierra", cat: "special", power: 90, acc: 100, maxPp: 10 },
+      { name: "Terremoto", type: "Tierra", cat: "physical", power: 100, acc: 100, maxPp: 10 }
+    ],
+    Roca: [
+      { name: "Lanzarrocas", type: "Roca", cat: "physical", power: 50, acc: 95, maxPp: 15 },
+      { name: "Avalancha", type: "Roca", cat: "physical", power: 75, acc: 95, maxPp: 10 },
+      { name: "Roca Afilada", type: "Roca", cat: "physical", power: 100, acc: 85, maxPp: 10 }
+    ],
+    Lucha: [
+      { name: "Ultrapuño", type: "Lucha", cat: "physical", power: 45, acc: 100, maxPp: 25, priority: 1 },
+      { name: "Demolición", type: "Lucha", cat: "physical", power: 75, acc: 100, maxPp: 15 },
+      { name: "A Bocajarro", type: "Lucha", cat: "physical", power: 110, acc: 100, maxPp: 10 }
+    ],
+    Psíquico: [
+      { name: "Confusión", type: "Psíquico", cat: "special", power: 50, acc: 100, maxPp: 25 },
+      { name: "Psicorrayo", type: "Psíquico", cat: "special", power: 65, acc: 100, maxPp: 20 },
+      { name: "Psíquico", type: "Psíquico", cat: "special", power: 90, acc: 100, maxPp: 10 },
+      { name: "Paz Mental", type: "Psíquico", cat: "status", power: 0, acc: 100, maxPp: 20, selfBoost: { spa: 1, spd: 1 } }
+    ],
+    Hielo: [
+      { name: "Nieve Polvo", type: "Hielo", cat: "special", power: 45, acc: 100, maxPp: 25, effect: "frz", chance: 10 },
+      { name: "Rayo Hielo", type: "Hielo", cat: "special", power: 90, acc: 100, maxPp: 10, effect: "frz", chance: 10 },
+      { name: "Chuzos", type: "Hielo", cat: "physical", power: 85, acc: 95, maxPp: 10 }
+    ],
+    Fantasma: [
+      { name: "Sombra Vil", type: "Fantasma", cat: "physical", power: 45, acc: 100, maxPp: 25, priority: 1 },
+      { name: "Garra Umbría", type: "Fantasma", cat: "physical", power: 70, acc: 100, maxPp: 15 },
+      { name: "Bola Sombra", type: "Fantasma", cat: "special", power: 85, acc: 100, maxPp: 15 }
+    ],
+    Dragón: [
+      { name: "Dragoaliento", type: "Dragón", cat: "special", power: 60, acc: 100, maxPp: 20, effect: "par", chance: 20 },
+      { name: "Garra Dragón", type: "Dragón", cat: "physical", power: 85, acc: 100, maxPp: 15 },
+      { name: "Pulso Dragón", type: "Dragón", cat: "special", power: 90, acc: 100, maxPp: 10 }
+    ],
+    Siniestro: [
+      { name: "Mordisco", type: "Siniestro", cat: "physical", power: 60, acc: 100, maxPp: 25 },
+      { name: "Triturar", type: "Siniestro", cat: "physical", power: 80, acc: 100, maxPp: 15 },
+      { name: "Pulso Umbrío", type: "Siniestro", cat: "special", power: 85, acc: 100, maxPp: 15 }
+    ],
+    Acero: [
+      { name: "Puño Bala", type: "Acero", cat: "physical", power: 45, acc: 100, maxPp: 25, priority: 1 },
+      { name: "Cabeza de Hierro", type: "Acero", cat: "physical", power: 80, acc: 100, maxPp: 15 },
+      { name: "Foco Resplandor", type: "Acero", cat: "special", power: 85, acc: 100, maxPp: 10 }
+    ],
+    Hada: [
+      { name: "Viento Feérico", type: "Hada", cat: "special", power: 45, acc: 100, maxPp: 25 },
+      { name: "Carantoña", type: "Hada", cat: "physical", power: 90, acc: 95, maxPp: 10 },
+      { name: "Fuerza Lunar", type: "Hada", cat: "special", power: 95, acc: 100, maxPp: 10 }
+    ]
+  };
+
+  // Iniciales clásicos (desbloqueados por defecto) + especies base offline
+  const STARTER_IDS = [
+    1, 4, 7, 152, 155, 158, 252, 255, 258,
+    387, 390, 393, 495, 498, 501, 650, 653, 656,
+    722, 725, 728, 810, 813, 816, 906, 909, 912
+  ];
+
+  const SEED_POKEMON = [
+    { id: 1, name: "Bulbasaur", types: ["Planta", "Veneno"], bst: 318, cost: 3, gen: 1, stage: 1, evolvesTo: 2, evolveLevel: 16, evolveTrigger: "level-up", biome: "Bosque", ability: "Espesura", passive: "Clorofila", eggMove: "Tierra Viva" },
+    { id: 2, name: "Ivysaur", types: ["Planta", "Veneno"], bst: 405, cost: 4, gen: 1, stage: 2, evolvesTo: 3, evolveLevel: 32, evolveTrigger: "level-up", biome: "Bosque", ability: "Espesura", passive: "Clorofila", eggMove: "Tierra Viva" },
+    { id: 3, name: "Venusaur", types: ["Planta", "Veneno"], bst: 525, cost: 5, gen: 1, stage: 3, biome: "Jungla", ability: "Espesura", passive: "Sebo", eggMove: "Tierra Viva" },
+    { id: 4, name: "Charmander", types: ["Fuego"], bst: 309, cost: 3, gen: 1, stage: 1, evolvesTo: 5, evolveLevel: 16, evolveTrigger: "level-up", biome: "Volcán", ability: "Mar Llamas", passive: "Poder Solar", eggMove: "Pulso Dragón" },
+    { id: 5, name: "Charmeleon", types: ["Fuego"], bst: 405, cost: 4, gen: 1, stage: 2, evolvesTo: 6, evolveLevel: 36, evolveTrigger: "level-up", biome: "Volcán", ability: "Mar Llamas", passive: "Poder Solar", eggMove: "Pulso Dragón" },
+    { id: 6, name: "Charizard", types: ["Fuego", "Volador"], bst: 534, cost: 5, gen: 1, stage: 3, biome: "Montaña", ability: "Mar Llamas", passive: "Sequía", eggMove: "Tajo Aéreo" },
+    { id: 7, name: "Squirtle", types: ["Agua"], bst: 314, cost: 3, gen: 1, stage: 1, evolvesTo: 8, evolveLevel: 16, evolveTrigger: "level-up", biome: "Playa", ability: "Torrente", passive: "Cura Lluvia", eggMove: "Rayo Hielo" },
+    { id: 8, name: "Wartortle", types: ["Agua"], bst: 405, cost: 4, gen: 1, stage: 2, evolvesTo: 9, evolveLevel: 36, evolveTrigger: "level-up", biome: "Lago", ability: "Torrente", passive: "Cura Lluvia", eggMove: "Rayo Hielo" },
+    { id: 9, name: "Blastoise", types: ["Agua"], bst: 530, cost: 5, gen: 1, stage: 3, biome: "Mar Abierto", ability: "Torrente", passive: "Megadisparador", eggMove: "Foco Resplandor" },
+    { id: 25, name: "Pikachu", types: ["Eléctrico"], bst: 320, cost: 3, gen: 1, stage: 1, evolvesTo: 26, evolveLevel: null, evolveTrigger: "use-item", biome: "Bosque", ability: "Elec. Estática", passive: "Pararrayos", eggMove: "Surf" },
+    { id: 26, name: "Raichu", types: ["Eléctrico"], bst: 485, cost: 4, gen: 1, stage: 3, biome: "Central Eléctrica", ability: "Elec. Estática", passive: "Electrogenerador", eggMove: "Energibola" },
+    { id: 92, name: "Gastly", types: ["Fantasma", "Veneno"], bst: 310, cost: 2, gen: 1, stage: 1, evolvesTo: 93, evolveLevel: 25, evolveTrigger: "level-up", biome: "Cementerio", ability: "Levitación", passive: "Sombra Trampa", eggMove: "Energibola" },
+    { id: 93, name: "Haunter", types: ["Fantasma", "Veneno"], bst: 405, cost: 3, gen: 1, stage: 2, evolvesTo: 94, evolveLevel: null, evolveTrigger: "trade", biome: "Cementerio", ability: "Levitación", passive: "Sombra Trampa", eggMove: "Energibola" },
+    { id: 94, name: "Gengar", types: ["Fantasma", "Veneno"], bst: 500, cost: 4, gen: 1, stage: 3, biome: "Abismo", ability: "Cuerpo Maldito", passive: "Levitación", eggMove: "Fuerza Lunar" },
+    { id: 152, name: "Chikorita", types: ["Planta"], bst: 318, cost: 3, gen: 2, stage: 1, evolvesTo: 153, evolveLevel: 16, evolveTrigger: "level-up", biome: "Prado Florido", ability: "Espesura", passive: "Hervíboro", eggMove: "Fuerza Lunar" },
+    { id: 155, name: "Cyndaquil", types: ["Fuego"], bst: 309, cost: 3, gen: 2, stage: 1, evolvesTo: 156, evolveLevel: 14, evolveTrigger: "level-up", biome: "Volcán", ability: "Mar Llamas", passive: "Absorbe Fuego", eggMove: "Tierra Viva" },
+    { id: 158, name: "Totodile", types: ["Agua"], bst: 314, cost: 3, gen: 2, stage: 1, evolvesTo: 159, evolveLevel: 18, evolveTrigger: "level-up", biome: "Río", ability: "Torrente", passive: "Potencia Bruta", eggMove: "Garra Dragón" },
+    { id: 252, name: "Treecko", types: ["Planta"], bst: 310, cost: 3, gen: 3, stage: 1, evolvesTo: 253, evolveLevel: 16, evolveTrigger: "level-up", biome: "Jungla", ability: "Espesura", passive: "Liviano", eggMove: "Pulso Dragón" },
+    { id: 255, name: "Torchic", types: ["Fuego"], bst: 310, cost: 3, gen: 3, stage: 1, evolvesTo: 256, evolveLevel: 16, evolveTrigger: "level-up", biome: "Pradera", ability: "Mar Llamas", passive: "Impulso", eggMove: "A Bocajarro" },
+    { id: 258, name: "Mudkip", types: ["Agua"], bst: 310, cost: 3, gen: 3, stage: 1, evolvesTo: 259, evolveLevel: 16, evolveTrigger: "level-up", biome: "Pantano", ability: "Torrente", passive: "Humedad", eggMove: "Terremoto" },
+    { id: 387, name: "Turtwig", types: ["Planta"], bst: 318, cost: 3, gen: 4, stage: 1, evolvesTo: 388, evolveLevel: 18, evolveTrigger: "level-up", biome: "Bosque", ability: "Espesura", passive: "Caparazón", eggMove: "Terremoto" },
+    { id: 390, name: "Chimchar", types: ["Fuego"], bst: 309, cost: 3, gen: 4, stage: 1, evolvesTo: 391, evolveLevel: 14, evolveTrigger: "level-up", biome: "Montaña", ability: "Mar Llamas", passive: "Puño Férreo", eggMove: "A Bocajarro" },
+    { id: 393, name: "Piplup", types: ["Agua"], bst: 314, cost: 3, gen: 4, stage: 1, evolvesTo: 394, evolveLevel: 16, evolveTrigger: "level-up", biome: "Bosque Nevado", ability: "Torrente", passive: "Tenacidad", eggMove: "Rayo Hielo" },
+    { id: 447, name: "Riolu", types: ["Lucha"], bst: 285, cost: 2, gen: 4, stage: 1, evolvesTo: 448, evolveLevel: 25, evolveTrigger: "happiness", biome: "Dojo", ability: "Foco Interno", passive: "Justiciero", eggMove: "Puño Bala" },
+    { id: 448, name: "Lucario", types: ["Lucha", "Acero"], bst: 525, cost: 5, gen: 4, stage: 3, biome: "Dojo", ability: "Foco Interno", passive: "Adaptable", eggMove: "Psíquico" },
+    { id: 495, name: "Snivy", types: ["Planta"], bst: 308, cost: 3, gen: 5, stage: 1, evolvesTo: 496, evolveLevel: 17, evolveTrigger: "level-up", biome: "Jungla", ability: "Espesura", passive: "Respondón", eggMove: "Pulso Dragón" },
+    { id: 498, name: "Tepig", types: ["Fuego"], bst: 308, cost: 3, gen: 5, stage: 1, evolvesTo: 499, evolveLevel: 17, evolveTrigger: "level-up", biome: "Tierras Baldías", ability: "Mar Llamas", passive: "Sebo", eggMove: "Terremoto" },
+    { id: 501, name: "Oshawott", types: ["Agua"], bst: 308, cost: 3, gen: 5, stage: 1, evolvesTo: 502, evolveLevel: 17, evolveTrigger: "level-up", biome: "Playa", ability: "Torrente", passive: "Cortante", eggMove: "Tijera X" },
+    { id: 650, name: "Chespin", types: ["Planta"], bst: 313, cost: 3, gen: 6, stage: 1, evolvesTo: 651, evolveLevel: 16, evolveTrigger: "level-up", biome: "Bosque", ability: "Espesura", passive: "Antibalas", eggMove: "Demolición" },
+    { id: 653, name: "Fennekin", types: ["Fuego"], bst: 307, cost: 3, gen: 6, stage: 1, evolvesTo: 654, evolveLevel: 16, evolveTrigger: "level-up", biome: "Templo", ability: "Mar Llamas", passive: "Prestidigitador", eggMove: "Psíquico" },
+    { id: 656, name: "Froakie", types: ["Agua"], bst: 314, cost: 3, gen: 6, stage: 1, evolvesTo: 657, evolveLevel: 16, evolveTrigger: "level-up", biome: "Lago", ability: "Torrente", passive: "Mutatipo", eggMove: "Rayo Hielo" },
+    { id: 722, name: "Rowlet", types: ["Planta", "Volador"], bst: 320, cost: 3, gen: 7, stage: 1, evolvesTo: 723, evolveLevel: 17, evolveTrigger: "level-up", biome: "Bosque", ability: "Espesura", passive: "Remoto", eggMove: "Bola Sombra" },
+    { id: 725, name: "Litten", types: ["Fuego"], bst: 320, cost: 3, gen: 7, stage: 1, evolvesTo: 726, evolveLevel: 17, evolveTrigger: "level-up", biome: "Suburbios", ability: "Mar Llamas", passive: "Intimidación", eggMove: "Triturar" },
+    { id: 728, name: "Popplio", types: ["Agua"], bst: 320, cost: 3, gen: 7, stage: 1, evolvesTo: 729, evolveLevel: 17, evolveTrigger: "level-up", biome: "Playa", ability: "Torrente", passive: "Voz Fluida", eggMove: "Fuerza Lunar" },
+    { id: 810, name: "Grookey", types: ["Planta"], bst: 310, cost: 3, gen: 8, stage: 1, evolvesTo: 811, evolveLevel: 16, evolveTrigger: "level-up", biome: "Jungla", ability: "Espesura", passive: "Herbogénesis", eggMove: "Terremoto" },
+    { id: 813, name: "Scorbunny", types: ["Fuego"], bst: 310, cost: 3, gen: 8, stage: 1, evolvesTo: 814, evolveLevel: 16, evolveTrigger: "level-up", biome: "Metrópolis", ability: "Mar Llamas", passive: "Líbero", eggMove: "A Bocajarro" },
+    { id: 816, name: "Sobble", types: ["Agua"], bst: 310, cost: 3, gen: 8, stage: 1, evolvesTo: 817, evolveLevel: 16, evolveTrigger: "level-up", biome: "Río", ability: "Torrente", passive: "Francotirador", eggMove: "Rayo Hielo" },
+    { id: 906, name: "Sprigatito", types: ["Planta"], bst: 310, cost: 3, gen: 9, stage: 1, evolvesTo: 907, evolveLevel: 16, evolveTrigger: "level-up", biome: "Prado Florido", ability: "Espesura", passive: "Mutatipo", eggMove: "Carantoña" },
+    { id: 909, name: "Fuecoco", types: ["Fuego"], bst: 310, cost: 3, gen: 9, stage: 1, evolvesTo: 910, evolveLevel: 16, evolveTrigger: "level-up", biome: "Volcán", ability: "Mar Llamas", passive: "Ignorante", eggMove: "Bola Sombra" },
+    { id: 912, name: "Quaxly", types: ["Agua"], bst: 310, cost: 3, gen: 9, stage: 1, evolvesTo: 913, evolveLevel: 16, evolveTrigger: "level-up", biome: "Playa", ability: "Torrente", passive: "Autoestima", eggMove: "Pájaro Osado" },
+    { id: 717, name: "Yveltal", types: ["Siniestro", "Volador"], bst: 680, cost: 8, gen: 6, stage: 3, biome: "Abismo", ability: "Aura Oscura", passive: "Robo Vital", eggMove: "Onda Certera" },
+    { id: 800, name: "Necrozma", types: ["Psíquico", "Dragón"], bst: 680, cost: 8, gen: 7, stage: 3, biome: "Espacio Exterior", ability: "Armadura Prisma", passive: "Neurofuerza", eggMove: "Lanzallamas" },
+    { id: 493, name: "Arceus", types: ["Normal"], bst: 720, cost: 9, gen: 4, stage: 3, biome: "Núcleo Cristalino", ability: "Multitipo", passive: "Reflejo Inverso", eggMove: "Fuerza Lunar" }
+  ];
+
+  function inferGen(id) {
+    if (id <= 151) return 1;
+    if (id <= 251) return 2;
+    if (id <= 386) return 3;
+    if (id <= 493) return 4;
+    if (id <= 649) return 5;
+    if (id <= 721) return 6;
+    if (id <= 809) return 7;
+    if (id <= 905) return 8;
+    return 9;
+  }
+
+  function inferCost(bst, id) {
+    if ([150, 249, 250, 382, 383, 384, 483, 484, 487, 493, 643, 644, 716, 717, 718, 791, 792, 800, 888, 889, 890, 1007, 1008, 1024].includes(id)) return 8;
+    if (bst >= 600) return 6;
+    if (bst >= 520) return 5;
+    if (bst >= 440) return 4;
+    if (bst >= 305) return 3;
+    if (bst >= 250) return 2;
+    return 1;
+  }
+
+  function inferStage(bst) {
+    if (bst < 345) return 1;
+    if (bst < 465) return 2;
+    return 3;
+  }
+
+  function getSpriteUrl(id, shiny = false) {
+    return shiny
+      ? `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/shiny/${id}.png`
+      : `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`;
+  }
+
+  function getBackSpriteUrl(id, shiny = false) {
+    return shiny
+      ? `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/back/shiny/${id}.png`
+      : `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/back/${id}.png`;
+  }
+
+  function buildDefaultMoves(types, level = 5, eggMoveName = null) {
+    const t1 = types[0] || "Normal";
+    const t2 = types[1] || "Normal";
+    const pool1 = MOVES_BY_TYPE[t1] || MOVES_BY_TYPE.Normal;
+    const pool2 = MOVES_BY_TYPE[t2] || MOVES_BY_TYPE.Normal;
+    const selected = [];
+    const pick1 = level >= 25 ? pool1[Math.min(2, pool1.length - 1)] : pool1[0];
+    selected.push({ ...pick1, pp: pick1.maxPp });
+    if (t2 !== t1) {
+      const pick2 = level >= 25 ? pool2[Math.min(1, pool2.length - 1)] : pool2[0];
+      selected.push({ ...pick2, pp: pick2.maxPp });
+    } else if (pool1[1]) {
+      selected.push({ ...pool1[1], pp: pool1[1].maxPp });
+    }
+    const util = MOVES_BY_TYPE.Normal[level >= 20 ? 3 : 1];
+    selected.push({ ...util, pp: util.maxPp });
+    if (eggMoveName) {
+      for (const arr of Object.values(MOVES_BY_TYPE)) {
+        const found = arr.find(m => m.name === eggMoveName);
+        if (found && !selected.some(s => s.name === found.name)) {
+          selected.push({ ...found, pp: found.maxPp });
+          break;
+        }
+      }
+    }
+    return selected.slice(0, 4);
+  }
+
+  // Carga híbrida: 43 especies base inmediatas + descarga/caché de los 1.025 desde PokéAPI
+  async function loadFullPokedex(onProgress) {
+    const map = new Map();
+    SEED_POKEMON.forEach(p => map.set(p.id, { ...p }));
+
+    const cacheKey = "pokeabyss_dex_1025_v2";
+    try {
+      const cached = localStorage.getItem(cacheKey);
+      if (cached) {
+        const arr = JSON.parse(cached);
+        arr.forEach(p => {
+          if (!map.has(p.id)) map.set(p.id, p);
+        });
+        if (onProgress) onProgress(100, `1.025 especies cargadas desde caché local`);
+        return Array.from(map.values()).sort((a, b) => a.id - b.id);
+      }
+    } catch (_) {}
+
+    try {
+      if (onProgress) onProgress(20, "Descargando listado 1.025 especies de PokéAPI...");
+      const res = await fetch("https://pokeapi.co/api/v2/pokemon?limit=1025");
+      const data = await res.json();
+      const results = data.results || [];
+      const generated = [];
+      // Obtener los tipos REALES de los 1.025 Pokémon con solo 18 peticiones a PokéAPI
+      if (onProgress) onProgress(45, "Cargando tipos reales de los 1.025 Pokémon...");
+      const typeMap = {};
+      const enTypes = Object.keys(TYPE_EN_TO_ES);
+      await Promise.all(enTypes.map(async enT => {
+        try {
+          const tRes = await fetch(`https://pokeapi.co/api/v2/type/${enT}`);
+          if (!tRes.ok) return;
+          const tData = await tRes.json();
+          const esT = TYPE_EN_TO_ES[enT];
+          (tData.pokemon || []).forEach(pEntry => {
+            const m = (pEntry.pokemon?.url || "").match(/\/pokemon\/(\d+)\//);
+            if (!m) return;
+            const pid = parseInt(m[1], 10);
+            if (pid < 1 || pid > 1025) return;
+            if (!typeMap[pid]) typeMap[pid] = [];
+            typeMap[pid][pEntry.slot - 1] = esT;
+          });
+        } catch (_) {}
+      }));
+
+      results.forEach((entry, idx) => {
+        const id = idx + 1;
+        if (map.has(id)) {
+          generated.push(map.get(id));
+          return;
+        }
+        const rawName = entry.name.charAt(0).toUpperCase() + entry.name.slice(1).replace(/-/g, " ");
+        const realTypes = (typeMap[id] || []).filter(Boolean);
+        const types = realTypes.length ? realTypes : ["Normal"];
+        const t1 = types[0];
+        const bst = 290 + ((id * 37) % 310);
+        const stage = inferStage(bst);
+        const biomeObj = BIOMES[id % 28];
+        const sp = {
+          id,
+          name: rawName,
+          types,
+          bst,
+          cost: inferCost(bst, id),
+          gen: inferGen(id),
+          stage,
+          evolvesTo: null,
+          biome: biomeObj.name,
+          ability: "Instinto Abisal",
+          passive: "Adaptabilidad",
+          eggMove: (MOVES_BY_TYPE[t1] || MOVES_BY_TYPE.Normal).slice(-1)[0].name
+        };
+        map.set(id, sp);
+        generated.push(sp);
+      });
+      try {
+        localStorage.setItem(cacheKey, JSON.stringify(generated));
+      } catch (_) {}
+      if (onProgress) onProgress(100, "1.025 Pokémon sincronizados y listos");
+    } catch (_) {
+      if (onProgress) onProgress(100, "Modo offline: catálogo base activo");
+    }
+
+    return Array.from(map.values()).sort((a, b) => a.id - b.id);
+  }
+
+  // Comprueba (y cachea) si una especie es forma base (no evolución) vía PokéAPI
+  const _baseFormCacheKey = "pokeabyss_base_forms_v1";
+  let _baseFormCache = {};
+  try { _baseFormCache = JSON.parse(localStorage.getItem(_baseFormCacheKey) || "{}"); } catch (_) {}
+
+  async function isBaseSpecies(sp) {
+    if (!sp) return false;
+    if (STARTER_IDS.includes(sp.id)) return true;
+    if (sp.stage === 1 && SEED_POKEMON.some(s => s.id === sp.id)) return true;
+    if (SEED_POKEMON.some(s => s.id === sp.id) && sp.stage > 1) return false;
+    if (_baseFormCache[sp.id] !== undefined) return !!_baseFormCache[sp.id];
+    try {
+      const res = await fetch(`https://pokeapi.co/api/v2/pokemon-species/${sp.id}`);
+      if (res.ok) {
+        const data = await res.json();
+        const isBase = !data.evolves_from_species;
+        _baseFormCache[sp.id] = isBase;
+        try { localStorage.setItem(_baseFormCacheKey, JSON.stringify(_baseFormCache)); } catch (_) {}
+        return isBase;
+      }
+    } catch (_) {}
+    return sp.stage === 1;
+  }
+
+
+  // 4 movimientos especiales por Pokémon (inspirados en Egg Moves de PokéRogue + fallback por tipo)
+  const CURATED_SPECIAL_MOVES = {
+    1:   ["Gigadrenado", "Tierra Viva", "Bomba Lodo", "Drenadoras"],
+    4:   ["Furia Dragón", "Beso Drenaje", "Tierra Viva", "Velo Sagrado"],
+    7:   ["Hidropulso", "Esfera Aural", "Rayo Hielo", "Coraza Trampa"],
+    25:  ["Placaje Eléctrico", "Surf", "Vuelo", "Deseo"],
+    133: ["Vozarrón", "Beso Drenaje", "Maldición", "Deseo"],
+    150: ["Psicoonda", "Esfera Aural", "Paz Mental", "Recuperación"],
+    252: ["Hoja Aguda", "Fuerza Bruta", "Danza Espada", "Pulso Dragón"],
+    255: ["Envite Ígneo", "Patada Salto Alta", "Danza Espada", "Pájaro Osado"],
+    258: ["Cascada", "Terremoto", "Avalancha", "Coraza Trampa"],
+    448: ["Esfera Aural", "Velocidad Extrema", "Puño Meteoro", "Danza Espada"],
+    493: ["Sentencia", "Recuperación", "Danza Espada", "Velocidad Extrema"],
+    717: ["Ala Mortífera", "Pulso Umbrío", "Onda Certera", "Respiro"],
+    800: ["Láser Prisma", "Meteoro Draco", "Paz Mental", "Sol Matinal"],
+    906: ["Truco Floral", "Tajo Umbrío", "Ida y Vuelta", "Púa Tóxica"],
+    909: ["Canto Ardiente", "Bola Sombra", "Relajo", "Tierra Viva"],
+    912: ["Danza Acuática", "A Bocajarro", "Pájaro Osado", "Danza Espada"]
+  };
+
+  function getSpecialMoves(sp) {
+    if (!sp) return ["Placaje", "Ataque Rápido", "Protección", "Descanso"];
+    if (Array.isArray(sp.specialMoves) && sp.specialMoves.length === 4) return sp.specialMoves;
+    if (CURATED_SPECIAL_MOVES[sp.id]) return [...CURATED_SPECIAL_MOVES[sp.id]];
+    const out = [];
+    const pushUnique = (name) => {
+      if (name && !out.includes(name) && out.length < 4) out.push(name);
+    };
+    if (sp.eggMove) pushUnique(sp.eggMove);
+    const types = Array.isArray(sp.types) && sp.types.length ? sp.types : ["Normal"];
+    types.forEach(t => {
+      const list = MOVES_BY_TYPE[t] || MOVES_BY_TYPE.Normal || [];
+      for (let i = list.length - 1; i >= 0; i--) {
+        pushUnique(list[i].name);
+        if (out.length >= 4) break;
+      }
+    });
+    const extras = ["Danza Espada", "Paz Mental", "Recuperación", "Protección", "Foco Energía", "Deseo"];
+    for (const ex of extras) {
+      if (out.length >= 4) break;
+      pushUnique(ex);
+    }
+    return out.slice(0, 4);
+  }
+
+
+  // Cache y consulta de cadenas de evolución por nivel vía PokéAPI
+  // Cache y consulta robusta de cadenas de evolución (v2 evita nulos envenenados por fallos de red)
+  const _evoCacheKey = "pokeabyss_evo_info_v2";
+  let _evoCache = {};
+  try { _evoCache = JSON.parse(localStorage.getItem(_evoCacheKey) || "{}"); } catch (_) {}
+
+  const FALLBACK_EVO_MAP = {
+    // Gen 1
+    1: { evolvesTo: 2, minLevel: 16, trigger: "level-up" }, 2: { evolvesTo: 3, minLevel: 32, trigger: "level-up" },
+    4: { evolvesTo: 5, minLevel: 16, trigger: "level-up" }, 5: { evolvesTo: 6, minLevel: 36, trigger: "level-up" },
+    7: { evolvesTo: 8, minLevel: 16, trigger: "level-up" }, 8: { evolvesTo: 9, minLevel: 36, trigger: "level-up" },
+    10: { evolvesTo: 11, minLevel: 7, trigger: "level-up" }, 11: { evolvesTo: 12, minLevel: 10, trigger: "level-up" },
+    13: { evolvesTo: 14, minLevel: 7, trigger: "level-up" }, 14: { evolvesTo: 15, minLevel: 10, trigger: "level-up" },
+    16: { evolvesTo: 17, minLevel: 18, trigger: "level-up" }, 17: { evolvesTo: 18, minLevel: 36, trigger: "level-up" },
+    19: { evolvesTo: 20, minLevel: 20, trigger: "level-up" }, 21: { evolvesTo: 22, minLevel: 20, trigger: "level-up" },
+    23: { evolvesTo: 24, minLevel: 22, trigger: "level-up" }, 25: { evolvesTo: 26, minLevel: null, trigger: "use-item" },
+    27: { evolvesTo: 28, minLevel: 22, trigger: "level-up" }, 63: { evolvesTo: 64, minLevel: 16, trigger: "level-up" },
+    66: { evolvesTo: 67, minLevel: 28, trigger: "level-up" }, 74: { evolvesTo: 75, minLevel: 25, trigger: "level-up" },
+    92: { evolvesTo: 93, minLevel: 25, trigger: "level-up" }, 93: { evolvesTo: 94, minLevel: null, trigger: "trade" },
+    129: { evolvesTo: 130, minLevel: 20, trigger: "level-up" }, 147: { evolvesTo: 148, minLevel: 30, trigger: "level-up" },
+    148: { evolvesTo: 149, minLevel: 55, trigger: "level-up" },
+    // Gen 2
+    152: { evolvesTo: 153, minLevel: 16, trigger: "level-up" }, 153: { evolvesTo: 154, minLevel: 32, trigger: "level-up" },
+    155: { evolvesTo: 156, minLevel: 14, trigger: "level-up" }, 156: { evolvesTo: 157, minLevel: 36, trigger: "level-up" },
+    158: { evolvesTo: 159, minLevel: 18, trigger: "level-up" }, 159: { evolvesTo: 160, minLevel: 30, trigger: "level-up" },
+    // Gen 3
+    252: { evolvesTo: 253, minLevel: 16, trigger: "level-up" }, 253: { evolvesTo: 254, minLevel: 36, trigger: "level-up" },
+    255: { evolvesTo: 256, minLevel: 16, trigger: "level-up" }, 256: { evolvesTo: 257, minLevel: 36, trigger: "level-up" },
+    258: { evolvesTo: 259, minLevel: 16, trigger: "level-up" }, 259: { evolvesTo: 260, minLevel: 36, trigger: "level-up" },
+    // Gen 4
+    387: { evolvesTo: 388, minLevel: 18, trigger: "level-up" }, 388: { evolvesTo: 389, minLevel: 32, trigger: "level-up" },
+    390: { evolvesTo: 391, minLevel: 14, trigger: "level-up" }, 391: { evolvesTo: 392, minLevel: 36, trigger: "level-up" },
+    393: { evolvesTo: 394, minLevel: 16, trigger: "level-up" }, 394: { evolvesTo: 395, minLevel: 36, trigger: "level-up" },
+    447: { evolvesTo: 448, minLevel: 25, trigger: "happiness" },
+    // Gen 5
+    495: { evolvesTo: 496, minLevel: 17, trigger: "level-up" }, 496: { evolvesTo: 497, minLevel: 36, trigger: "level-up" },
+    498: { evolvesTo: 499, minLevel: 17, trigger: "level-up" }, 499: { evolvesTo: 500, minLevel: 36, trigger: "level-up" },
+    501: { evolvesTo: 502, minLevel: 17, trigger: "level-up" }, 502: { evolvesTo: 503, minLevel: 36, trigger: "level-up" },
+    // Gen 6
+    650: { evolvesTo: 651, minLevel: 16, trigger: "level-up" }, 651: { evolvesTo: 652, minLevel: 36, trigger: "level-up" },
+    653: { evolvesTo: 654, minLevel: 16, trigger: "level-up" }, 654: { evolvesTo: 655, minLevel: 36, trigger: "level-up" },
+    656: { evolvesTo: 657, minLevel: 16, trigger: "level-up" }, 657: { evolvesTo: 658, minLevel: 36, trigger: "level-up" },
+    // Gen 7
+    722: { evolvesTo: 723, minLevel: 17, trigger: "level-up" }, 723: { evolvesTo: 724, minLevel: 34, trigger: "level-up" },
+    725: { evolvesTo: 726, minLevel: 17, trigger: "level-up" }, 726: { evolvesTo: 727, minLevel: 34, trigger: "level-up" },
+    728: { evolvesTo: 729, minLevel: 17, trigger: "level-up" }, 729: { evolvesTo: 730, minLevel: 34, trigger: "level-up" },
+    // Gen 8
+    810: { evolvesTo: 811, minLevel: 16, trigger: "level-up" }, 811: { evolvesTo: 812, minLevel: 35, trigger: "level-up" },
+    813: { evolvesTo: 814, minLevel: 16, trigger: "level-up" }, 814: { evolvesTo: 815, minLevel: 35, trigger: "level-up" },
+    816: { evolvesTo: 817, minLevel: 16, trigger: "level-up" }, 817: { evolvesTo: 818, minLevel: 35, trigger: "level-up" },
+    // Gen 9
+    906: { evolvesTo: 907, minLevel: 16, trigger: "level-up" }, 907: { evolvesTo: 908, minLevel: 36, trigger: "level-up" },
+    909: { evolvesTo: 910, minLevel: 16, trigger: "level-up" }, 910: { evolvesTo: 911, minLevel: 36, trigger: "level-up" },
+    912: { evolvesTo: 913, minLevel: 16, trigger: "level-up" }, 913: { evolvesTo: 914, minLevel: 36, trigger: "level-up" }
+  };
+
+  async function _fetchWithTimeout(url, timeoutMs = 5000) {
+    const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+    try {
+      return await fetch(url, ctrl ? { signal: ctrl.signal } : undefined);
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
+  function _findEvoInChain(node, targetId) {
+    if (!node) return null;
+    const idMatch = /\/(\d+)\/?$/.exec((node.species && node.species.url) || "");
+    const nodeId = idMatch ? Number(idMatch[1]) : null;
+    const nexts = node.evolves_to || [];
+    if (nodeId === targetId && nexts.length) {
+      // 1) Prioridad: evolución estándar por nivel numérico
+      for (const nxt of nexts) {
+        const nxtMatch = /\/(\d+)\/?$/.exec((nxt.species && nxt.species.url) || "");
+        const nxtId = nxtMatch ? Number(nxtMatch[1]) : null;
+        const det = (nxt.evolution_details || []).find(d => typeof d.min_level === "number");
+        if (nxtId && det) {
+          return { evolvesTo: nxtId, minLevel: det.min_level, trigger: "level-up", itemName: null };
+        }
+      }
+      // 2) Nivel especial (amistad, afecto, movimiento, etc.) -> Nv. 25 en roguelike
+      for (const nxt of nexts) {
+        const nxtMatch = /\/(\d+)\/?$/.exec((nxt.species && nxt.species.url) || "");
+        const nxtId = nxtMatch ? Number(nxtMatch[1]) : null;
+        const det = (nxt.evolution_details || []).find(d =>
+          d.min_happiness != null || d.min_affection != null || d.trigger?.name === "level-up"
+        );
+        if (nxtId && det) {
+          return { evolvesTo: nxtId, minLevel: 25, trigger: "happiness", itemName: null };
+        }
+      }
+      // 3) Objeto o intercambio -> usable con Cordón Unión / Piedra
+      for (const nxt of nexts) {
+        const nxtMatch = /\/(\d+)\/?$/.exec((nxt.species && nxt.species.url) || "");
+        const nxtId = nxtMatch ? Number(nxtMatch[1]) : null;
+        const det = (nxt.evolution_details || []).find(d =>
+          d.trigger?.name === "use-item" || d.trigger?.name === "trade"
+        );
+        if (nxtId && det) {
+          return {
+            evolvesTo: nxtId,
+            minLevel: null,
+            trigger: det.trigger.name,
+            itemName: det.item?.name || null
+          };
+        }
+      }
+      // 4) Fallback seguro si existe rama sin detalles claros
+      const firstMatch = /\/(\d+)\/?$/.exec((nexts[0].species && nexts[0].species.url) || "");
+      const firstId = firstMatch ? Number(firstMatch[1]) : null;
+      return firstId ? { evolvesTo: firstId, minLevel: null, trigger: "use-item", itemName: null } : null;
+    }
+    for (const child of nexts) {
+      const found = _findEvoInChain(child, targetId);
+      if (found) return found;
+    }
+    return null;
+  }
+
+  async function getEvolutionInfo(sp) {
+    if (!sp || !sp.id) return null;
+    // Atajo instantáneo si los datos ya vienen en la especie
+    if (typeof sp.evolvesTo === "number") {
+      if (sp.evolveTrigger === "use-item" || sp.evolveTrigger === "trade") {
+        return { evolvesTo: sp.evolvesTo, minLevel: null, trigger: sp.evolveTrigger, itemName: null };
+      }
+      if (typeof sp.evolveLevel === "number") {
+        return { evolvesTo: sp.evolvesTo, minLevel: sp.evolveLevel, trigger: sp.evolveTrigger || "level-up", itemName: null };
+      }
+      if (sp.evolveTrigger === "happiness") {
+        return { evolvesTo: sp.evolvesTo, minLevel: 25, trigger: "happiness", itemName: null };
+      }
+    }
+    if (Object.prototype.hasOwnProperty.call(_evoCache, sp.id)) {
+      return _evoCache[sp.id];
+    }
+    let fetchOk = false;
+    try {
+      const spRes = await _fetchWithTimeout(`https://pokeapi.co/api/v2/pokemon-species/${sp.id}`);
+      if (spRes.ok) {
+        const spData = await spRes.json();
+        const chainUrl = spData.evolution_chain && spData.evolution_chain.url;
+        if (chainUrl) {
+          const chRes = await _fetchWithTimeout(chainUrl);
+          if (chRes.ok) {
+            const chData = await chRes.json();
+            const info = _findEvoInChain(chData.chain, sp.id);
+            fetchOk = true;
+            _evoCache[sp.id] = info || null;
+            try { localStorage.setItem(_evoCacheKey, JSON.stringify(_evoCache)); } catch (_) {}
+            return _evoCache[sp.id];
+          }
+        }
+      }
+    } catch (_) {}
+
+    const fb = FALLBACK_EVO_MAP[sp.id] || null;
+    // Solo persistir si la red respondió correctamente; si falló, usar fallback sin envenenar caché
+    if (fetchOk) {
+      _evoCache[sp.id] = fb;
+      try { localStorage.setItem(_evoCacheKey, JSON.stringify(_evoCache)); } catch (_) {}
+    }
+    return fb;
+  }
+
+  async function fetchSpeciesById(id) {
+    try {
+      const res = await _fetchWithTimeout(`https://pokeapi.co/api/v2/pokemon/${id}`);
+      if (!res.ok) return null;
+      const data = await res.json();
+      const rawName = data.name || `#${id}`;
+      const name = rawName.charAt(0).toUpperCase() + rawName.slice(1).replace(/-/g, " ");
+      const types = (data.types || [])
+        .sort((a, b) => a.slot - b.slot)
+        .map(t => TYPE_EN_TO_ES[t.type?.name] || "Normal");
+      const bst = (data.stats || []).reduce((sum, s) => sum + (s.base_stat || 0), 0) || 380;
+      const finalTypes = types.length ? types : ["Normal"];
+      const biomeObj = BIOMES[id % 28];
+      return {
+        id,
+        name,
+        types: finalTypes,
+        bst,
+        cost: inferCost(bst, id),
+        gen: inferGen(id),
+        stage: inferStage(bst),
+        evolvesTo: null,
+        evolveLevel: null,
+        evolveTrigger: null,
+        biome: biomeObj.name,
+        ability: "Instinto Abisal",
+        passive: "Adaptabilidad",
+        eggMove: (MOVES_BY_TYPE[finalTypes[0]] || MOVES_BY_TYPE.Normal).slice(-1)[0].name
+      };
+    } catch (_) {
+      return null;
+    }
+  }
+
+  ns.Catalog = {
+    TYPE_COLORS,
+    TYPE_EN_TO_ES,
+    TYPE_CHART,
+    NATURES,
+    BIOMES,
+    ITEMS,
+    RELICS,
+    MOVES_BY_TYPE,
+    STARTER_IDS,
+    SEED_POKEMON,
+    getSpriteUrl,
+    getBackSpriteUrl,
+    buildDefaultMoves,
+    loadFullPokedex,
+    isBaseSpecies,
+    getSpecialMoves,
+    getEvolutionInfo,
+    fetchSpeciesById
+  };
+})(window.PokeAbyss);
+
+
+/* ----------------------------------------------------------------------------
+   [MOTOR MATEMÁTICO DE COMBATE Y CAPTURAS]  (origen: battle-math.js)
+   ---------------------------------------------------------------------------- */
+window.PokeAbyss = window.PokeAbyss || {};
+
+(function (ns) {
+  const { TYPE_CHART, NATURES } = ns.Catalog;
+
+  const STAGE_MULTS = {
+    "-6": 2 / 8, "-5": 2 / 7, "-4": 2 / 6, "-3": 2 / 5, "-2": 2 / 4, "-1": 2 / 3,
+    "0": 1,
+    "1": 3 / 2, "2": 4 / 2, "3": 5 / 2, "4": 6 / 2, "5": 7 / 2, "6": 8 / 2
+  };
+
+  function getNatureMultiplier(natureName, statKey) {
+    const nat = NATURES.find(n => n.name === natureName);
+    if (!nat) return 1.0;
+    if (nat.up === statKey) return 1.1;
+    if (nat.down === statKey) return 0.9;
+    return 1.0;
+  }
+
+  function computeStats(species, level, ivs, natureName, shinyTier = 0, relics = []) {
+    const base = Math.max(45, Math.floor((species.bst || 320) / 6));
+    const iv = ivs || { hp: 15, atk: 15, def: 15, spa: 15, spd: 15, spe: 15 };
+    const shinyBonus = relics.includes("prisma_fortuna") && shinyTier > 0 ? 1 + 0.05 * shinyTier : 1;
+    const evioliteBonus = relics.includes("piedra_eterna") && species.evolvesTo ? 1.25 : 1;
+
+    const maxHp = Math.floor(((2 * base + iv.hp) * level) / 100) + level + 10;
+    const calcOther = (key, extraMult = 1) => {
+      const raw = Math.floor(((2 * base + (iv[key] || 15)) * level) / 100) + 5;
+      return Math.max(4, Math.floor(raw * getNatureMultiplier(natureName, key) * shinyBonus * extraMult));
+    };
+
+    return {
+      maxHp,
+      atk: calcOther("atk", evioliteBonus),
+      def: calcOther("def", evioliteBonus),
+      spa: calcOther("spa", evioliteBonus),
+      spd: calcOther("spd", evioliteBonus),
+      spe: calcOther("spe", 1)
+    };
+  }
+
+  function getEffectiveStat(mon, statKey) {
+    const baseVal = mon.stats[statKey] || 10;
+    const stage = Math.max(-6, Math.min(6, (mon.stages && mon.stages[statKey]) || 0));
+    let val = Math.floor(baseVal * (STAGE_MULTS[String(stage)] || 1));
+    if (statKey === "atk" && mon.status === "brn") val = Math.floor(val * 0.5);
+    if (statKey === "spe" && mon.status === "par") val = Math.floor(val * 0.5);
+    return Math.max(1, val);
+  }
+
+  function getTypeEffectiveness(moveType, defTypes, invertChart = false) {
+    let mult = 1;
+    const row = TYPE_CHART[moveType] || {};
+    (defTypes || ["Normal"]).forEach(dt => {
+      const m = row[dt] !== undefined ? row[dt] : 1;
+      mult *= m;
+    });
+    if (invertChart) {
+      if (mult === 0 || mult < 1) return 2;
+      if (mult > 1) return 0.5;
+    }
+    return mult;
+  }
+
+  // Escudos de Jefe (src/utils/damage.ts: calculateBossSegmentDamage de PokéRogue)
+  function applyBossSegmentCap(rawDmg, currentHp, maxHp, segments = 1) {
+    if (!segments || segments <= 1) return rawDmg;
+    const segHp = maxHp / segments;
+    const segIdx = Math.ceil(currentHp / segHp) - 1;
+    if (segIdx <= 0) return rawDmg;
+    const threshold = Math.round(segHp * segIdx);
+    const remainingInSeg = currentHp - threshold;
+    const leftover = rawDmg - remainingInSeg;
+    if (leftover <= 0) return rawDmg;
+    const bypassed = Math.min(Math.max(Math.floor(Math.log2(leftover / segHp)), 0), segIdx);
+    return Math.max(1, Math.floor(currentHp - threshold + segHp * bypassed));
+  }
+
+  function calculateDamage(attacker, defender, move, context = {}) {
+    if (move.cat === "status" || !move.power) {
+      return { damage: 0, effectiveness: 1, crit: false };
+    }
+
+    const atkKey = move.cat === "physical" ? "atk" : "spa";
+    const defKey = move.cat === "physical" ? "def" : "spd";
+    const crit = Math.random() < 0.0417; // Gen 7+: 1/24
+
+    // Crítico oficial: ignora bajadas de ataque del atacante y subidas de defensa del defensor
+    const rawAtkStage = (attacker.stages && attacker.stages[atkKey]) || 0;
+    const rawDefStage = (defender.stages && defender.stages[defKey]) || 0;
+    const effAtkStage = crit && rawAtkStage < 0 ? 0 : Math.max(-6, Math.min(6, rawAtkStage));
+    const effDefStage = crit && rawDefStage > 0 ? 0 : Math.max(-6, Math.min(6, rawDefStage));
+
+    let atkStat = Math.max(1, Math.floor((attacker.stats[atkKey] || 10) * (STAGE_MULTS[String(effAtkStage)] || 1)));
+    const defStat = Math.max(1, Math.floor((defender.stats[defKey] || 10) * (STAGE_MULTS[String(effDefStage)] || 1)));
+
+    const stab = (attacker.types || []).includes(move.type) ? 1.5 : 1.0;
+    let eff = getTypeEffectiveness(move.type, defender.types, !!context.invertTypes);
+
+    const relics = context.relics || [];
+    if (relics.includes("fragmento_vacio")) {
+      if (context.attackerIsPlayer && eff > 1) eff *= 1.25;
+      if (!context.attackerIsPlayer && eff > 0 && eff < 1) eff = 1.0;
+    }
+
+    if (eff === 0) return { damage: 0, effectiveness: 0, crit: false };
+
+    let itemMult = 1.0;
+    const held = attacker.heldItems || [];
+    if (held.includes("life_orb")) itemMult *= 1.3;
+    if (stab > 1 && held.includes("type_boost")) {
+      const count = held.filter(h => h === "type_boost").length;
+      itemMult *= 1 + 0.2 * count;
+    }
+    if (context.attackerIsPlayer && relics.includes("estandarte_esp") && context.partyTypes) {
+      const sameTypeCount = context.partyTypes.filter(t => t === move.type).length;
+      if (sameTypeCount >= 3) itemMult *= 1.2;
+    }
+
+    // Aura Oscura de Yveltal / Barrera Prismática
+    if (defender.bossAura === "prism_barrier") itemMult *= 0.8;
+
+    // Fórmula oficial Gen 5–9 con truncamientos en cada paso
+    const levelTerm = Math.floor((2 * attacker.level) / 5 + 2);
+    let finalDmg = Math.floor(Math.floor((levelTerm * move.power * atkStat) / Math.max(1, defStat)) / 50) + 2;
+    if (crit) finalDmg = Math.floor(finalDmg * 1.5);
+    const roll = 85 + Math.floor(Math.random() * 16); // Entero 85..100
+    finalDmg = Math.floor((finalDmg * roll) / 100);
+    finalDmg = Math.floor(finalDmg * stab);
+    finalDmg = Math.floor(finalDmg * eff);
+    if (move.cat === "physical" && attacker.status === "brn") {
+      finalDmg = Math.floor(finalDmg * 0.5);
+    }
+    finalDmg = Math.max(1, Math.floor(finalDmg * itemMult));
+
+    // Lente Múltiple (golpea 2 veces, el segundo al 35%)
+    const multiLensCount = held.filter(h => h === "multi_lens").length;
+    if (multiLensCount > 0) {
+      finalDmg = Math.floor(finalDmg * (1 + 0.35 * Math.min(2, multiLensCount)));
+    }
+
+    // Aplicar límite por segmentos de escudo si el defensor es Jefe
+    if (defender.bossSegments && defender.bossSegments > 1) {
+      finalDmg = applyBossSegmentCap(finalDmg, defender.hp, defender.maxHp, defender.bossSegments);
+    }
+
+    // Banda Focus (probabilidad de aguantar a 1 PS si estaba lleno)
+    if (finalDmg >= defender.hp && defender.hp === defender.maxHp) {
+      const focusCount = (defender.heldItems || []).filter(h => h === "focus_band").length;
+      if (focusCount > 0 && Math.random() < 0.15 * focusCount) {
+        finalDmg = defender.hp - 1;
+      }
+    }
+
+    return { damage: finalDmg, effectiveness: eff, crit };
+  }
+
+  // Fórmula de Captura equilibrada (escala bien con PS restantes, estado, BST y tipo de Ball)
+  function getCaptureChance(enemy, ballType, dexUnlockedCount = 27) {
+    const ballMultMap = { pokeball: 1.0, greatball: 1.75, ultraball: 2.5, rogueball: 3.5, masterball: -1 };
+    const ballMult = ballMultMap[ballType] ?? 1.0;
+    if (ballMult === -1) return 1.0;
+
+    const baseRate = enemy.isBoss ? 45 : Math.max(60, 255 - Math.floor((enemy.bst || 320) * 0.28));
+    const statusMult = (enemy.status === "slp" || enemy.status === "frz") ? 2.5
+      : (enemy.status ? 1.5 : 1.0);
+    const maxHp = Math.max(1, enemy.maxHp || 1);
+    const curHp = Math.max(0, enemy.hp || 0);
+    const hpFactor = (3 * maxHp - 2 * curHp) / (3 * maxHp);
+
+    // Ratio directo: de ~20-40% con Poké Ball a PS llenos hasta 100% con PS bajos / estado / Ultra o Rogue Ball
+    const modCatchRate = Math.min(255, Math.max(1, Math.round(hpFactor * baseRate * ballMult * statusMult)));
+    if (modCatchRate >= 255) return 1.0;
+
+    const shakeProb = Math.min(1, 1 / Math.pow(255 / modCatchRate, 0.1875));
+    const dexMult = dexUnlockedCount > 600 ? 2 : (dexUnlockedCount > 200 ? 1 : 0.75);
+    const critChance = Math.min(0.5, (dexMult * modCatchRate) / 512);
+    const fullProb = critChance * shakeProb + (1 - critChance) * Math.pow(shakeProb, 3);
+    return Math.max(0.05, Math.min(0.99, fullProb));
+  }
+
+  function computePokeRogueCapture(enemy, ballType, dexUnlockedCount = 27) {
+    if (ballType === "masterball") return { caught: true, shakes: 3, critical: true, chancePct: 100 };
+
+    const chance = getCaptureChance(enemy, ballType, dexUnlockedCount);
+    const roll = Math.random();
+    const caught = roll < chance;
+    const isCritical = caught && Math.random() < Math.min(0.35, chance * 0.35);
+    const shakes = caught ? 3 : Math.min(2, Math.floor((roll / Math.max(0.01, 1 - chance)) * 3));
+    return { caught, shakes, critical: isCritical, chancePct: Math.round(chance * 100) };
+  }
+
+  ns.BattleMath = {
+    getNatureMultiplier,
+    computeStats,
+    getEffectiveStat,
+    getTypeEffectiveness,
+    applyBossSegmentCap,
+    calculateDamage,
+    getCaptureChance,
+    computePokeRogueCapture
+  };
+})(window.PokeAbyss);
+
+
+/* ----------------------------------------------------------------------------
+   [GESTOR DE FASES Y BLOQUEO DE CONSOLA]  (origen: phases.js)
+   ---------------------------------------------------------------------------- */
+window.PokeAbyss = window.PokeAbyss || {};
+
+(function (ns) {
+  /**
+   * Cola secuencial atómica inspirada en PhaseManager de PokéRogue (docs/phases.md).
+   * Garantiza que ninguna acción solape animaciones ni permita doble clic durante un turno.
+   */
+  class PhaseManager {
+    constructor(onLockChange) {
+      this.queue = [];
+      this.current = null;
+      this.onLockChange = onLockChange || (() => {});
+    }
+
+    get isBusy() {
+      return this.current !== null || this.queue.length > 0;
+    }
+
+    push(phase) {
+      this.queue.push(phase);
+      if (!this.current) {
+        this._next();
+      }
+    }
+
+    unshift(phase) {
+      this.queue.unshift(phase);
+      if (!this.current) {
+        this._next();
+      }
+    }
+
+    clear() {
+      this.queue = [];
+      this.current = null;
+      this.onLockChange(false);
+    }
+
+    _next() {
+      if (this.queue.length === 0) {
+        this.current = null;
+        this.onLockChange(false);
+        return;
+      }
+      this.current = this.queue.shift();
+      this.onLockChange(true);
+      let ended = false;
+      const done = () => {
+        if (ended) return;
+        ended = true;
+        this._next();
+      };
+      try {
+        this.current.start(done);
+      } catch (err) {
+        console.error("Phase error:", this.current.name, err);
+        done();
+      }
+    }
+  }
+
+  ns.PhaseManager = PhaseManager;
+})(window.PokeAbyss);
+
+
+/* ----------------------------------------------------------------------------
+   [IA, SUERTE, RECOMPENSAS Y PUERTAS]  (origen: ai-rewards.js)
+   ---------------------------------------------------------------------------- */
+window.PokeAbyss = window.PokeAbyss || {};
+
+(function (ns) {
+  const { ITEMS, RELICS, BIOMES } = ns.Catalog;
+  const { getTypeEffectiveness } = ns.BattleMath;
+
+  function getMatchupScore(candidate, target) {
+    let atkScore = 1;
+    (candidate.moves || []).forEach(m => {
+      if (m.power > 0) {
+        const eff = getTypeEffectiveness(m.type, target.types);
+        const stab = (candidate.types || []).includes(m.type) ? 1.5 : 1;
+        atkScore = Math.max(atkScore, eff * stab);
+      }
+    });
+    let defPenalty = 1;
+    (target.types || []).forEach(t => {
+      defPenalty = Math.max(defPenalty, getTypeEffectiveness(t, candidate.types));
+    });
+    const hpRatio = Math.max(0.1, candidate.hp / Math.max(1, candidate.maxHp));
+    return (atkScore + (2 / Math.max(0.5, defPenalty))) * hpRatio;
+  }
+
+  function chooseEnemyAction(enemyParty, activeIdx, playerMon, invertTypes = false) {
+    const active = enemyParty[activeIdx];
+    const currentScore = getMatchupScore(active, playerMon);
+
+    if (enemyParty.length > 1 && currentScore < 1.6 && Math.random() < 0.65) {
+      let bestIdx = -1;
+      let bestScore = currentScore * 1.45;
+      enemyParty.forEach((mon, idx) => {
+        if (idx !== activeIdx && mon.hp > 0) {
+          const sc = getMatchupScore(mon, playerMon);
+          if (sc > bestScore) {
+            bestScore = sc;
+            bestIdx = idx;
+          }
+        }
+      });
+      if (bestIdx !== -1) {
+        return { type: "switch", switchIndex: bestIdx };
+      }
+    }
+
+    const usable = (active.moves || []).filter(m => m.pp > 0);
+    if (usable.length === 0) {
+      return {
+        type: "move",
+        move: { name: "Forcejeo", type: "Normal", cat: "physical", power: 50, acc: 100, pp: 99, maxPp: 99, recoil: 0.25 }
+      };
+    }
+
+    let bestMove = usable[0];
+    let bestVal = -1;
+    usable.forEach(m => {
+      let score = m.power || 40;
+      if (m.power > 0) {
+        const eff = getTypeEffectiveness(m.type, playerMon.types, invertTypes);
+        const stab = (active.types || []).includes(m.type) ? 1.5 : 1;
+        score = m.power * eff * stab;
+      } else if (m.effect && !playerMon.status) {
+        score = 65;
+      } else if (m.selfBoost) {
+        score = 60;
+      }
+      score *= (0.85 + Math.random() * 0.3);
+      if (score > bestVal) {
+        bestVal = score;
+        bestMove = m;
+      }
+    });
+
+    return { type: "move", move: bestMove };
+  }
+
+  function getLuckInfo(team) {
+    const pts = (team || []).reduce((acc, m) => acc + (m.shinyTier || 0), 0);
+    let rank = "D";
+    if (pts >= 14) rank = "SSS";
+    else if (pts >= 11) rank = "SS";
+    else if (pts >= 9) rank = "S";
+    else if (pts >= 7) rank = "A";
+    else if (pts >= 5) rank = "B";
+    else if (pts >= 2) rank = "C";
+    return { points: pts, rank, upgradeChance: Math.min(0.55, 0.05 + pts * 0.035) };
+  }
+
+  function rollRewardChoices(runState, count = 3) {
+    const team = runState.team || [];
+    const injuredCount = team.filter(m => m.hp > 0 && m.hp < m.maxHp * 0.65).length;
+    const faintedCount = team.filter(m => m.hp <= 0).length;
+    const hasEvolvable = team.some(m => m && (m._canItemEvolve || m.evolvesTo));
+    const luck = getLuckInfo(team);
+
+    const tierOrder = ["comun", "raro", "epico", "rogue", "maestro"];
+    const baseWeights = { comun: 54, raro: 28, epico: 12, rogue: 4.5, maestro: 1.5 };
+
+    const pickTier = () => {
+      const r = Math.random() * 100;
+      let acc = 0;
+      let chosenIdx = 0;
+      for (let i = 0; i < tierOrder.length; i++) {
+        acc += baseWeights[tierOrder[i]];
+        if (r <= acc) { chosenIdx = i; break; }
+      }
+      let upgraded = false;
+      if (chosenIdx < tierOrder.length - 1 && Math.random() < luck.upgradeChance) {
+        chosenIdx++;
+        upgraded = true;
+      }
+      return { tier: tierOrder[chosenIdx], upgraded };
+    };
+
+    const chosen = [];
+    const usedIds = new Set();
+    let guard = 0;
+    while (chosen.length < count && guard < 60) {
+      guard++;
+      const { tier, upgraded } = pickTier();
+      const pool = ITEMS.filter(it => it.tier === tier && !usedIds.has(it.id));
+      if (pool.length === 0) continue;
+
+      const weighted = pool.map(it => {
+        let w = 10;
+        if (it.kind === "heal" && injuredCount > 0) w += injuredCount * 14;
+        if (it.kind === "revive" && faintedCount > 0) w += faintedCount * 22;
+        if (it.kind === "evolve") w = hasEvolvable ? 88 : 0;
+        if (it.kind === "pack") w = Math.random() < 0.12 ? 2 : 0;
+        return { item: it, w };
+      }).filter(x => x.w > 0);
+
+      if (weighted.length === 0) continue;
+      const sumW = weighted.reduce((a, b) => a + b.w, 0);
+      let roll = Math.random() * sumW;
+      let picked = weighted[0].item;
+      for (const entry of weighted) {
+        roll -= entry.w;
+        if (roll <= 0) { picked = entry.item; break; }
+      }
+      usedIds.add(picked.id);
+      chosen.push({ ...picked, upgradedByLuck: upgraded });
+    }
+    return chosen;
+  }
+
+  function generateThreeDoors(runState, combatOnly = false) {
+    const floor = runState.floor;
+    const doors = [];
+
+    doors.push({
+      id: "wild",
+      title: "Sendero Salvaje",
+      hint: "Captura y experiencia",
+      style: "forest",
+      biome: runState.biome
+    });
+
+    if (Math.random() < 0.22) {
+      doors.push({
+        id: "shiny_room",
+        title: "Portal Destellante",
+        hint: "Alta chance Shiny",
+        style: "shiny",
+        biome: runState.biome
+      });
+    } else {
+      doors.push({
+        id: "trainer",
+        title: "Arena de Guardia",
+        hint: "Más oro y botín",
+        style: "trainer",
+        biome: runState.biome
+      });
+    }
+
+    if (combatOnly || runState.visitedSpecialFloor === floor) {
+      doors.push({
+        id: "anomaly",
+        title: "Grieta Distorsionada",
+        hint: "Desafío élite + Reliquia",
+        style: "anomaly",
+        biome: BIOMES.find(b => b.id === "abismo") || runState.biome
+      });
+    } else {
+      const canShop = (floor - (runState.lastShopFloor || -10)) >= 4 && Math.random() < 0.35;
+      if (canShop) {
+        doors.push({
+          id: "shop",
+          title: "Puesto del Mercader",
+          hint: "Compra objetos y IVs",
+          style: "shop",
+          biome: runState.biome
+        });
+      } else if (floor % 5 === 0 || Math.random() < 0.36) {
+        doors.push({
+          id: "camp",
+          title: "Hoguera de Ruta",
+          hint: "Cura 100% o entrena",
+          style: "camp",
+          biome: runState.biome
+        });
+      } else if (Math.random() < 0.55) {
+        doors.push({
+          id: "shrine",
+          title: "Santuario Rúnico",
+          hint: "Pasiva, Shiny o Mov.",
+          style: "shrine",
+          biome: runState.biome
+        });
+      } else {
+        doors.push({
+          id: "anomaly",
+          title: "Grieta Distorsionada",
+          hint: "Jefe secreto + Reliquia",
+          style: "anomaly",
+          biome: BIOMES.find(b => b.id === "abismo") || runState.biome
+        });
+      }
+    }
+
+    return doors;
+  }
+
+  function generateNextBiomeDoors(runState) {
+    const floor = runState.floor;
+    const pool = BIOMES.filter(b =>
+      (floor >= 100 || !b.endgameOnly) && (!runState.biome || b.id !== runState.biome.id)
+    );
+    const shuffled = [...pool].sort(() => Math.random() - 0.5);
+    const picks = shuffled.slice(0, 3);
+    return picks.map(b => ({
+      id: "wild",
+      title: `Bioma: ${b.name}`,
+      hint: "Siguiente tramo (10 pisos)",
+      style: "forest",
+      biome: b
+    }));
+  }
+
+  ns.AIRewards = {
+    getMatchupScore,
+    chooseEnemyAction,
+    getLuckInfo,
+    rollRewardChoices,
+    generateThreeDoors,
+    generateNextBiomeDoors,
+    RELICS
+  };
+})(window.PokeAbyss);
+
+
+/* ----------------------------------------------------------------------------
+   [RENDERER CANVAS Y HUD DE COMBATE]  (origen: battle-hud.js)
+   ---------------------------------------------------------------------------- */
+window.PokeAbyss = window.PokeAbyss || {};
+
+(function (ns) {
+  const { TYPE_COLORS, getSpriteUrl, getBackSpriteUrl } = ns.Catalog;
+  const { getTypeEffectiveness } = ns.BattleMath;
+
+  class BattleRenderer {
+    constructor(canvas) {
+      this.canvas = canvas;
+      this.ctx = canvas.getContext("2d");
+      this.images = {};
+      this.sprites = { player: null, enemy: null };
+      this.animState = {
+        shakePlayer: 0,
+        shakeEnemy: 0,
+        fxType: null,
+        fxTimer: 0,
+        ballProgress: 0,
+        ballActive: false,
+        enemyAlpha: 1,
+        playerAlpha: 1,
+        cameraZoom: 1
+      };
+      this._preloadOptionalAssets();
+    }
+
+    _preloadOptionalAssets() {
+      const files = [
+        "portada.jpg", "route_fork_bg.png", "shop_bg.png",
+        "biomes_1.png", "biomes_2.png", "biomes_3.png", "biomes_4.png",
+        "special_roms.png", "boss_yveltal.png", "boss_necrozma.png", "boss_antiarceus.png"
+      ];
+      files.forEach(f => {
+        const img = new Image();
+        img.onload = () => { this.images[f] = img; };
+        img.src = "assets/" + f;
+      });
+    }
+
+    setBattleSprites(playerMon, enemyMon) {
+      if (playerMon) {
+        const imgP = new Image();
+        imgP.crossOrigin = "anonymous";
+        imgP.onload = () => { this.sprites.player = imgP; };
+        imgP.onerror = () => {
+          const fallback = new Image();
+          fallback.src = getSpriteUrl(playerMon.id, playerMon.shinyTier > 0);
+          fallback.onload = () => { this.sprites.player = fallback; };
+        };
+        imgP.src = getBackSpriteUrl(playerMon.id, playerMon.shinyTier > 0);
+      } else {
+        this.sprites.player = null;
+      }
+
+      if (enemyMon) {
+        const imgE = new Image();
+        imgE.crossOrigin = "anonymous";
+        imgE.onload = () => { this.sprites.enemy = imgE; };
+        imgE.src = getSpriteUrl(enemyMon.id, enemyMon.shinyTier > 0);
+      } else {
+        this.sprites.enemy = null;
+      }
+      this.animState.enemyAlpha = 1;
+      this.animState.playerAlpha = 1;
+    }
+
+    triggerAttackFx(moveType, targetIsEnemy) {
+      this.animState.fxType = moveType || "Normal";
+      this.animState.fxTimer = 18;
+      if (targetIsEnemy) this.animState.shakeEnemy = 14;
+      else this.animState.shakePlayer = 14;
+    }
+
+    renderTitle(canvas) {
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width;
+      const h = canvas.height;
+      if (this.images["portada.jpg"]) {
+        ctx.drawImage(this.images["portada.jpg"], 0, 0, w, h);
+        return;
+      }
+      // Fallback pixel-art atmosférico del Inframundo
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, "#090617");
+      grad.addColorStop(0.55, "#231142");
+      grad.addColorStop(1, "#0b0914");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.fillStyle = "rgba(168, 85, 247, 0.16)";
+      for (let i = 0; i < 45; i++) {
+        const x = (i * 97) % w;
+        const y = (i * 53 + Math.floor(Date.now() / 60)) % h;
+        ctx.fillRect(x, y, 4, 4);
+      }
+      // Arcos abisales pixelados
+      ctx.strokeStyle = "#4c1d95";
+      ctx.lineWidth = 6;
+      ctx.strokeRect(80, 70, w - 160, h - 140);
+    }
+
+    renderScene(runState, sceneMode = "battle") {
+      const ctx = this.ctx;
+      const w = this.canvas.width;
+      const h = this.canvas.height;
+      ctx.imageSmoothingEnabled = false;
+      ctx.clearRect(0, 0, w, h);
+
+      const t = Date.now() / 1000;
+      const roomType = sceneMode === "battle" ? (runState.roomType || "wild") : sceneMode;
+
+      const drawRoomBanner = (text, borderColor, bgColor, textColor) => {
+        ctx.save();
+        const bw = 340, bh = 30;
+        const bx = Math.floor((w - bw) / 2);
+        const by = 14;
+        ctx.fillStyle = bgColor;
+        ctx.fillRect(bx, by, bw, bh);
+        ctx.strokeStyle = borderColor;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(bx, by, bw, bh);
+        ctx.font = "bold 12px 'Press Start 2P', monospace";
+        ctx.fillStyle = textColor;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(text, w / 2, by + bh / 2 + 1);
+        ctx.restore();
+      };
+
+      if (sceneMode === "doors" && this.images["route_fork_bg.png"]) {
+        ctx.drawImage(this.images["route_fork_bg.png"], 0, 0, w, h);
+        return;
+      }
+      if (sceneMode === "shop") {
+        if (this.images["shop_bg.png"]) {
+          ctx.drawImage(this.images["shop_bg.png"], 0, 0, w, h);
+        } else {
+          const g = ctx.createLinearGradient(0, 0, 0, h);
+          g.addColorStop(0, "#2d1408");
+          g.addColorStop(0.55, "#4a2511");
+          g.addColorStop(1, "#1c0f0a");
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, w, h);
+          // Toldo del mercader
+          for (let i = 0; i < 16; i++) {
+            ctx.fillStyle = i % 2 === 0 ? "#b45309" : "#78350f";
+            ctx.fillRect(i * (w / 16), 0, w / 16 + 1, 56);
+          }
+          // Mostrador de madera
+          ctx.fillStyle = "#5c2d16";
+          ctx.fillRect(0, h - 140, w, 140);
+          ctx.fillStyle = "#d97706";
+          ctx.fillRect(0, h - 140, w, 5);
+        }
+        // Destellos dorados ambientales
+        for (let i = 0; i < 20; i++) {
+          const px = ((i * 73 + t * 18) % w);
+          const py = 90 + Math.sin(t * 2 + i) * 35 + ((i * 41) % (h - 220));
+          ctx.fillStyle = `rgba(251, 191, 36, ${0.25 + 0.45 * Math.abs(Math.sin(t * 2.5 + i))})`;
+          ctx.fillRect(px, py, 4, 4);
+        }
+        drawRoomBanner("MERCADER ABISAL", "#fbbf24", "rgba(40,20,6,0.88)", "#fde68a");
+        return;
+      }
+      if (sceneMode === "camp") {
+        const g = ctx.createLinearGradient(0, 0, 0, h);
+        g.addColorStop(0, "#0b1124");
+        g.addColorStop(0.58, "#1f1c35");
+        g.addColorStop(1, "#1c2818");
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+        // Resplandor cálido de hoguera
+        const cx = w / 2, cy = h * 0.62;
+        const rg = ctx.createRadialGradient(cx, cy, 12, cx, cy, 260 + Math.sin(t * 5) * 18);
+        rg.addColorStop(0, "rgba(251,146,60,0.55)");
+        rg.addColorStop(0.5, "rgba(234,88,12,0.18)");
+        rg.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = rg;
+        ctx.fillRect(0, 0, w, h);
+        // Brasas flotando
+        for (let i = 0; i < 24; i++) {
+          const px = cx + Math.sin(t * 1.8 + i * 1.7) * 160;
+          const py = h - ((t * 48 + i * 37) % (h * 0.85));
+          ctx.fillStyle = i % 2 === 0 ? "rgba(253,186,116,0.75)" : "rgba(249,115,22,0.65)";
+          ctx.fillRect(px, py, 4, 4);
+        }
+        drawRoomBanner("CAMPAMENTO DE RUTA", "#fb923c", "rgba(38,16,8,0.88)", "#fed7aa");
+        return;
+      }
+      if (sceneMode === "shrine") {
+        const g = ctx.createLinearGradient(0, 0, 0, h);
+        g.addColorStop(0, "#0c0726");
+        g.addColorStop(0.55, "#23124d");
+        g.addColorStop(1, "#110a24");
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+        // Anillos rúnicos giratorios
+        ctx.save();
+        ctx.translate(w / 2, h * 0.48);
+        ctx.strokeStyle = "rgba(167,139,250,0.45)";
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.ellipse(0, 0, 210, 72, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = "rgba(56,189,248,0.42)";
+        ctx.beginPath(); ctx.ellipse(0, 0, 145, 48, t * 0.25, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+        for (let i = 0; i < 22; i++) {
+          const px = (i * 61 + t * 14) % w;
+          const py = (i * 47 + Math.sin(t + i) * 30) % h;
+          ctx.fillStyle = i % 2 === 0 ? "rgba(196,181,253,0.65)" : "rgba(56,189,248,0.55)";
+          ctx.fillRect(px, py, 4, 4);
+        }
+        drawRoomBanner("SANTUARIO RUNICO", "#a78bfa", "rgba(22,12,48,0.9)", "#ddd6fe");
+        return;
+      }
+
+      const biome = runState.biome;
+      let drewSheet = false;
+
+      if (runState.floor === 100 && this.images["boss_yveltal.png"]) {
+        ctx.drawImage(this.images["boss_yveltal.png"], 0, 0, w, h);
+        drewSheet = true;
+      } else if (runState.floor === 200 && this.images["boss_necrozma.png"]) {
+        ctx.drawImage(this.images["boss_necrozma.png"], 0, 0, w, h);
+        drewSheet = true;
+      } else if (runState.floor === 300 && this.images["boss_antiarceus.png"]) {
+        ctx.drawImage(this.images["boss_antiarceus.png"], 0, 0, w, h);
+        drewSheet = true;
+      } else if (biome && this.images[biome.sheet]) {
+        const sheet = this.images[biome.sheet];
+        const cellW = Math.floor(sheet.width / 4);
+        const cellH = Math.floor(sheet.height / 2);
+        ctx.drawImage(sheet, biome.col * cellW, biome.row * cellH, cellW, cellH, 0, 0, w, h);
+        drewSheet = true;
+      }
+
+      if (!drewSheet) {
+        const sky = (biome && biome.sky) || "#183324";
+        const ground = (biome && biome.ground) || "#2d5a3c";
+        const g = ctx.createLinearGradient(0, 0, 0, h);
+        g.addColorStop(0, sky);
+        g.addColorStop(0.62, "#110e21");
+        g.addColorStop(1, ground);
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+
+        // Plataformas de combate pixel-art
+        ctx.fillStyle = "rgba(0,0,0,0.45)";
+        ctx.beginPath();
+        ctx.ellipse(680, 268, 128, 34, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(255,255,255,0.22)";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        ctx.fillStyle = "rgba(0,0,0,0.5)";
+        ctx.beginPath();
+        ctx.ellipse(265, 452, 155, 40, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Ambientación visual reconocible para salas especiales en combate (Sala Shiny / Anomalía)
+      if (sceneMode === "battle" && roomType === "shiny_room") {
+        const sg = ctx.createLinearGradient(0, 0, w, h);
+        sg.addColorStop(0, "rgba(250,204,21,0.22)");
+        sg.addColorStop(0.5, "rgba(236,72,153,0.16)");
+        sg.addColorStop(1, "rgba(56,189,248,0.22)");
+        ctx.fillStyle = sg;
+        ctx.fillRect(0, 0, w, h);
+        // Aureola dorada bajo el enemigo Shiny
+        ctx.save();
+        ctx.strokeStyle = "rgba(253,224,71,0.75)";
+        ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.ellipse(618, 286, 138, 38, 0, 0, Math.PI * 2); ctx.stroke();
+        // Estrellas/destellos prismáticos
+        for (let i = 0; i < 28; i++) {
+          const sx = (i * 89 + t * 26) % w;
+          const sy = (i * 57 + Math.sin(t * 2 + i) * 24) % h;
+          const a = 0.35 + 0.6 * Math.abs(Math.sin(t * 3 + i));
+          ctx.fillStyle = i % 3 === 0 ? `rgba(253,224,71,${a})` : i % 3 === 1 ? `rgba(244,114,182,${a})` : `rgba(125,211,252,${a})`;
+          ctx.fillRect(sx - 4, sy, 9, 2);
+          ctx.fillRect(sx, sy - 4, 2, 9);
+        }
+        ctx.restore();
+        drawRoomBanner("★ SALA SHINY ESPECIAL ★", "#fde047", "rgba(30,18,52,0.88)", "#fef08a");
+      } else if (sceneMode === "battle" && roomType === "anomaly") {
+        ctx.fillStyle = "rgba(88,28,135,0.24)";
+        ctx.fillRect(0, 0, w, h);
+        ctx.save();
+        for (let y = 0; y < h; y += 10) {
+          ctx.fillStyle = (y + Math.floor(t * 30)) % 20 === 0 ? "rgba(217,70,239,0.09)" : "rgba(34,211,238,0.06)";
+          ctx.fillRect(0, y, w, 3);
+        }
+        ctx.restore();
+        drawRoomBanner("ANOMALIA DISTORSIONADA", "#e879f9", "rgba(24,6,36,0.9)", "#f5d0fe");
+      }
+
+      // Dibujar sprites en combate centrados por los pies en cada círculo de plataforma
+      if (sceneMode === "battle") {
+        // Anclas adaptables según bioma o sala de jefe (coordenadas del centro del círculo)
+        const defaultEnemyAnchor = { x: 618, footY: 286, size: 176 };
+        const defaultPlayerAnchor = { x: 278, footY: 468, size: 196 };
+        let eAnc = (biome && biome.enemyAnchor) || defaultEnemyAnchor;
+        let pAnc = (biome && biome.playerAnchor) || defaultPlayerAnchor;
+
+        if (runState.floor === 100 || runState.floor === 200 || runState.floor === 300) {
+          eAnc = { x: 645, footY: 282, size: 205 };
+          pAnc = { x: 272, footY: 466, size: 196 };
+        }
+
+        if (this.sprites.enemy && this.animState.enemyAlpha > 0) {
+          const sx = this.animState.shakeEnemy > 0 ? (Math.random() - 0.5) * 14 : 0;
+          if (this.animState.shakeEnemy > 0) this.animState.shakeEnemy--;
+          ctx.save();
+          ctx.globalAlpha = this.animState.enemyAlpha;
+          const es = eAnc.size || 176;
+          ctx.drawImage(this.sprites.enemy, Math.round(eAnc.x - es / 2 + sx), Math.round(eAnc.footY - es), es, es);
+          ctx.restore();
+        }
+
+        if (this.sprites.player && this.animState.playerAlpha > 0) {
+          const px = this.animState.shakePlayer > 0 ? (Math.random() - 0.5) * 14 : 0;
+          if (this.animState.shakePlayer > 0) this.animState.shakePlayer--;
+          ctx.save();
+          ctx.globalAlpha = this.animState.playerAlpha;
+          const ps = pAnc.size || 196;
+          ctx.drawImage(this.sprites.player, Math.round(pAnc.x - ps / 2 + px), Math.round(pAnc.footY - ps), ps, ps);
+          ctx.restore();
+        }
+
+        // Partículas elementales del ataque
+        if (this.animState.fxTimer > 0) {
+          this.animState.fxTimer--;
+          const col = TYPE_COLORS[this.animState.fxType] || "#fbbf24";
+          ctx.fillStyle = col;
+          for (let i = 0; i < 14; i++) {
+            const rx = 620 + Math.sin(i * 1.7 + this.animState.fxTimer) * 65;
+            const ry = 175 + Math.cos(i * 2.1 + this.animState.fxTimer) * 45;
+            ctx.fillRect(rx, ry, 10, 10);
+          }
+        }
+      }
+    }
+  }
+
+    const TYPE_SYMBOLS = {
+    Normal: "●", Fuego: "🔥", Agua: "💧", Eléctrico: "⚡", Planta: "🍃",
+    Hielo: "❄", Lucha: "✦", Veneno: "☠", Tierra: "⛰", Volador: "◈",
+    Psíquico: "◎", Bicho: "⬢", Roca: "◆", Fantasma: "☽", Dragón: "⬡",
+    Siniestro: "☾", Acero: "⚙", Hada: "★"
+  };
+
+  function formatTypeBadges(types) {
+    return (types || []).map(t => {
+      const sym = TYPE_SYMBOLS[t] || "●";
+      const bg = TYPE_COLORS[t] || "#4b5563";
+      return `<span class="type-chip" style="background:${bg}">${sym} ${t}</span>`;
+    }).join(" ");
+  }
+
+  function updateBattleHUD(runState, enemyMon, playerMon, isSpeciesUnlockedFn) {
+    // Tira superior izquierda: 6 Poké Balls + Reliquias
+    const partyEl = document.getElementById("run-party-balls");
+    if (partyEl) {
+      let html = "";
+      for (let i = 0; i < 6; i++) {
+        const m = runState.team[i];
+        if (!m) {
+          html += `<div class="party-ball-dot empty"><img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png" alt="Vacío" /></div>`;
+        } else {
+          const cls = m.hp <= 0 ? "fainted" : "";
+          html += `<div class="party-ball-dot ${cls}" title="${m.name} N.${m.level} (${m.hp}/${m.maxHp} PS)"><img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png" alt="${m.name}" /></div>`;
+        }
+      }
+      partyEl.innerHTML = html;
+    }
+
+    const relicsEl = document.getElementById("run-relics-strip");
+    if (relicsEl) {
+      relicsEl.innerHTML = (runState.relics || []).map(rid => {
+        const rel = ns.Catalog.RELICS.find(r => r.id === rid);
+        return rel ? `<div class="relic-badge" title="${rel.name}: ${rel.desc}">${rel.glyph}</div>` : "";
+      }).join("");
+    }
+
+    // HUD superior derecho
+    const trEl = document.getElementById("run-hud-tr");
+    if (trEl) {
+      const roomInBiome = ((runState.floor - 1) % 10) + 1;
+      const luck = ns.AIRewards.getLuckInfo(runState.team);
+      trEl.innerHTML = `${runState.biome.name.toUpperCase()} · SALA ${roomInBiome}/10 (PISO ${runState.floor})<br />` +
+        `<span class="gold-text">${runState.money} P</span><br />` +
+        `<span class="cyan-text">SUERTE: ${luck.rank} (${luck.points})</span>`;
+    }
+
+    // Placa Rival
+    const enemyPlate = document.getElementById("enemy-plate");
+    if (enemyMon && enemyPlate) {
+      enemyPlate.style.display = "block";
+      document.getElementById("enemy-name").textContent = enemyMon.name.toUpperCase();
+      document.getElementById("enemy-lvl").textContent = `N.${enemyMon.level}`;
+      document.getElementById("enemy-types").innerHTML = formatTypeBadges(enemyMon.types);
+
+      const unlocked = isSpeciesUnlockedFn ? isSpeciesUnlockedFn(enemyMon.id) : false;
+      document.getElementById("enemy-caught-icon").style.display = unlocked ? "inline-block" : "none";
+      document.getElementById("enemy-new-badge").style.display = (!unlocked && !enemyMon.isTrainer) ? "inline-block" : "none";
+      document.getElementById("enemy-shiny-badge").style.display = enemyMon.shinyTier > 0 ? "inline-block" : "none";
+
+      const pct = Math.max(0, Math.min(100, (enemyMon.hp / enemyMon.maxHp) * 100));
+      const bar = document.getElementById("enemy-hp-bar");
+      bar.style.width = pct + "%";
+      bar.className = "hp-bar-fill" + (pct <= 25 ? " low" : pct <= 50 ? " mid" : "");
+
+      // Segmentos de escudo de jefe
+      const notches = document.getElementById("enemy-hp-notches");
+      if (enemyMon.bossSegments && enemyMon.bossSegments > 1) {
+        notches.innerHTML = Array.from({ length: enemyMon.bossSegments }, () => `<div class="hp-notch-seg"></div>`).join("");
+      } else {
+        notches.innerHTML = "";
+      }
+
+      const stEl = document.getElementById("enemy-status");
+      stEl.innerHTML = enemyMon.status ? `<span class="status-pill st-${enemyMon.status}">${enemyMon.status.toUpperCase()}</span>` : "";
+      renderStageChips("enemy-stages", enemyMon.stages);
+    } else if (enemyPlate) {
+      enemyPlate.style.display = "none";
+    }
+
+    // Placa Jugador
+    const playerPlate = document.getElementById("player-plate");
+    if (playerMon && playerPlate) {
+      playerPlate.style.display = "block";
+      document.getElementById("player-name").textContent = playerMon.name.toUpperCase();
+      document.getElementById("player-lvl").textContent = `N.${playerMon.level}`;
+      document.getElementById("player-types").innerHTML = formatTypeBadges(playerMon.types);
+      document.getElementById("player-hp-text").textContent = `${Math.max(0, playerMon.hp)}/${playerMon.maxHp}`;
+      document.getElementById("player-shiny-badge").style.display = playerMon.shinyTier > 0 ? "inline-block" : "none";
+
+      const pct = Math.max(0, Math.min(100, (playerMon.hp / playerMon.maxHp) * 100));
+      const bar = document.getElementById("player-hp-bar");
+      bar.style.width = pct + "%";
+      bar.className = "hp-bar-fill" + (pct <= 25 ? " low" : pct <= 50 ? " mid" : "");
+
+      const xpPct = Math.min(100, ((playerMon.xp || 0) / (playerMon.nextXp || 100)) * 100);
+      document.getElementById("player-xp-bar").style.width = xpPct + "%";
+      renderStageChips("player-stages", playerMon.stages);
+    } else if (playerPlate) {
+      playerPlate.style.display = "none";
+    }
+  }
+
+  function renderStageChips(elId, stages) {
+    const el = document.getElementById(elId);
+    if (!el) return;
+    if (!stages) { el.innerHTML = ""; return; }
+    const labels = { atk: "ATQ", def: "DEF", spa: "AT.E", spd: "DF.E", spe: "VEL" };
+    el.innerHTML = Object.entries(stages)
+      .filter(([, v]) => v !== 0)
+      .map(([k, v]) => `<span class="stage-chip ${v < 0 ? "neg" : ""}">${v > 0 ? "+" : ""}${v} ${labels[k] || k}</span>`)
+      .join("");
+  }
+
+  function renderMoveButtons(container, playerMon, enemyMon, invertTypes, onSelectMove, onBack) {
+    container.innerHTML = "";
+    (playerMon.moves || []).forEach((m, idx) => {
+      const btn = document.createElement("button");
+      btn.className = "action-btn";
+      btn.disabled = m.pp <= 0;
+      const eff = m.power > 0 && enemyMon ? getTypeEffectiveness(m.type, enemyMon.types, invertTypes) : 1;
+      let effTag = "";
+      if (m.power > 0 && enemyMon) {
+        if (eff === 0) effTag = `<span class="eff-badge eff-immune">x0</span>`;
+        else if (eff > 1) effTag = `<span class="eff-badge eff-super">x${eff}</span>`;
+        else if (eff < 1) effTag = `<span class="eff-badge eff-resist">x${eff}</span>`;
+      }
+      const catTag = m.cat === "physical" ? "FÍS" : m.cat === "special" ? "ESP" : "EST";
+      btn.innerHTML = `<div>${m.name}</div>` +
+        `<div class="move-meta"><span style="color:${TYPE_COLORS[m.type] || "#fff"}">${m.type}</span> · ${catTag} · PP ${m.pp}/${m.maxPp} ${effTag}</div>`;
+      btn.onclick = () => onSelectMove(idx);
+      container.appendChild(btn);
+    });
+    if ((playerMon.moves || []).length < 4) {
+      const backBtn = document.createElement("button");
+      backBtn.className = "action-btn";
+      backBtn.innerHTML = `<div>↩ VOLVER</div>`;
+      backBtn.onclick = onBack;
+      container.appendChild(backBtn);
+    }
+  }
+
+  ns.BattleHUD = {
+    BattleRenderer,
+    updateBattleHUD,
+    renderMoveButtons
+  };
+})(window.PokeAbyss);
+
+
+/* ----------------------------------------------------------------------------
+   [GRIMORIO, HUB DE ALMAS Y SOBRES TCG]  (origen: hub-tcg.js)
+   ---------------------------------------------------------------------------- */
+window.PokeAbyss = window.PokeAbyss || {};
+
+(function (ns) {
+  const { TYPE_COLORS, NATURES, getSpriteUrl, getSpecialMoves } = ns.Catalog;
+
+  const TYPE_SYMBOLS = {
+    Normal: "●", Fuego: "🔥", Agua: "💧", Eléctrico: "⚡", Planta: "🍃",
+    Hielo: "❄", Lucha: "✦", Veneno: "☠", Tierra: "⛰", Volador: "◈",
+    Psíquico: "◎", Bicho: "⬢", Roca: "◆", Fantasma: "☽", Dragón: "⬡",
+    Siniestro: "☾", Acero: "⚙", Hada: "★"
+  };
+
+  const PACK_META = {
+    basico: {
+      tier: "basico",
+      name: "Sobre del Abismo",
+      colorLabel: "Negro · P10–90",
+      img: "assets/pack-basic.png",
+      accent: "#4ade80",
+      odds: {
+        normal: 76.0, especial: 20.0, epica: 3.5, fullart: 0.5,
+        shiny: 0.8, move: 22.0, passive: 6.0, candies: "2–4", ivBonus: "+1 a 3 IVs"
+      }
+    },
+    elite: {
+      tier: "elite",
+      name: "Sobre Espectral",
+      colorLabel: "Gris · P100–190",
+      img: "assets/pack-elite.png",
+      accent: "#c084fc",
+      odds: {
+        normal: 50.0, especial: 34.0, epica: 13.0, fullart: 3.0,
+        shiny: 2.0, move: 38.0, passive: 14.0, candies: "4–7", ivBonus: "+2 a 4 IVs"
+      }
+    },
+    maestro: {
+      tier: "maestro",
+      name: "Sobre Primordial",
+      colorLabel: "Oro · P200+",
+      img: "assets/pack-master.png",
+      accent: "#fbbf24",
+      odds: {
+        normal: 26.0, especial: 40.0, epica: 26.0, fullart: 8.0,
+        shiny: 4.5, move: 58.0, passive: 28.0, candies: "6–10", ivBonus: "+3 a 6 IVs"
+      }
+    }
+  };
+
+  function typeBadgeHtml(t) {
+    return `<span class="type-chip" style="background:${TYPE_COLORS[t] || "#4b5563"}">${TYPE_SYMBOLS[t] || "●"} ${t}</span>`;
+  }
+
+  function renderIVRadarSVG(ivs, size = 152) {
+    const cx = size / 2;
+    const cy = size / 2;
+    const maxR = size * 0.32;
+    const stats = [
+      ["PS", ivs.hp || 0],
+      ["ATQ", ivs.atk || 0],
+      ["DEF", ivs.def || 0],
+      ["VEL", ivs.spe || 0],
+      ["DF.E", ivs.spd || 0],
+      ["AT.E", ivs.spa || 0]
+    ];
+    const pt = (i, r) => {
+      const a = (Math.PI * 2 * i) / 6 - Math.PI / 2;
+      return `${(cx + Math.cos(a) * maxR * r).toFixed(1)},${(cy + Math.sin(a) * maxR * r).toFixed(1)}`;
+    };
+    const gridOuter = stats.map((_, i) => pt(i, 1)).join(" ");
+    const gridMid = stats.map((_, i) => pt(i, 0.5)).join(" ");
+    const poly = stats.map(([, v], i) => pt(i, Math.min(31, v) / 31)).join(" ");
+    const labels = stats.map(([lbl, v], i) => {
+      const a = (Math.PI * 2 * i) / 6 - Math.PI / 2;
+      const lx = (cx + Math.cos(a) * maxR * 1.38).toFixed(1);
+      const ly = (cy + Math.sin(a) * maxR * 1.32).toFixed(1);
+      const fill = v >= 31 ? "#fde047" : "#e2e8f0";
+      return `<text x="${lx}" y="${ly}" fill="${fill}" font-size="10" font-weight="bold" text-anchor="middle" dominant-baseline="middle">${lbl} ${v}</text>`;
+    }).join("");
+    return `<svg class="iv-radar-svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+      <polygon points="${gridOuter}" fill="rgba(15,23,42,0.75)" stroke="rgba(148,163,184,0.35)" stroke-width="1.2"/>
+      <polygon points="${gridMid}" fill="none" stroke="rgba(148,163,184,0.2)" stroke-width="1"/>
+      <polygon points="${poly}" fill="rgba(56,189,248,0.42)" stroke="#38bdf8" stroke-width="2"/>
+      ${labels}
+    </svg>`;
+  }
+
+  function renderHub(game) {
+    const dex = game.pokedex;
+    const meta = game.meta;
+    const filter = game.hubFilter;
+    const search = (document.getElementById("hub-search-input")?.value || "").trim().toLowerCase();
+    const typeFilter = document.getElementById("hub-type-filter")?.value || "all";
+    const genFilter = document.getElementById("hub-gen-filter")?.value || "all";
+
+    const unlockedCount = Object.keys(meta.unlocked).length;
+    document.getElementById("hub-collection-count").textContent = `ALMAS: ${unlockedCount} / ${dex.length}`;
+    document.getElementById("spire-record-label").textContent = `PISO ${meta.maxFloor} / 300`;
+    document.getElementById("spire-fill-bar").style.width = `${Math.min(100, (meta.maxFloor / 300) * 100)}%`;
+
+    const filtered = dex.filter(sp => {
+      const u = meta.unlocked[sp.id];
+      const cost = Math.max(1, sp.cost - (u?.costReduced || 0));
+      if (filter === "unlocked" && !u) return false;
+      if (filter === "shiny" && (!u || !u.shinyTier)) return false;
+      if (filter === "cost12" && (cost < 1 || cost > 2)) return false;
+      if (filter === "cost34" && (cost < 3 || cost > 4)) return false;
+      if (filter === "cost56" && (cost < 5 || cost > 6)) return false;
+      if (filter === "cost79" && cost < 7) return false;
+      if (typeFilter !== "all" && !sp.types.includes(typeFilter)) return false;
+      if (genFilter !== "all" && String(sp.gen) !== genFilter) return false;
+      if (search && !sp.name.toLowerCase().includes(search) && !String(sp.id).includes(search)) return false;
+      return true;
+    });
+
+    const grid = document.getElementById("soul-grid-container");
+    grid.innerHTML = filtered.slice(0, 320).map(sp => {
+      const u = meta.unlocked[sp.id];
+      const cost = Math.max(1, sp.cost - (u?.costReduced || 0));
+      const inTeam = game.selectedTeamIds.includes(sp.id);
+      const isSel = game.selectedHubId === sp.id;
+      const shinyStars = u && u.shinyTier ? "★".repeat(u.shinyTier) : "";
+      return `<div class="soul-cell ${u ? "" : "locked"} ${inTeam ? "in-team" : ""} ${isSel ? "selected" : ""}" onclick="game.selectHubSpecies(${sp.id})">` +
+        `<span class="soul-cost-pip">${cost}</span>` +
+        `<span class="soul-shiny-pip">${shinyStars}</span>` +
+        `<img loading="lazy" src="${getSpriteUrl(sp.id, !!(u && u.shinyTier))}" alt="${sp.name}" />` +
+        `<div class="soul-name-mini">${sp.name}</div>` +
+        `</div>`;
+    }).join("");
+
+    renderGrimorio(game);
+    renderTeamFooter(game);
+  }
+
+  function renderGrimorio(game) {
+    const sp = game.pokedex.find(p => p.id === game.selectedHubId) || game.pokedex[0];
+    if (!sp) return;
+    const u = game.meta.unlocked[sp.id];
+    const cost = Math.max(1, sp.cost - (u?.costReduced || 0));
+
+    document.getElementById("grim-dex-num").textContent = `N°${String(sp.id).padStart(4, "0")}`;
+    document.getElementById("grim-candies").textContent = `Caramelos: ${u?.candies || 0}`;
+    document.getElementById("grim-catches").textContent = `Capturas: ${u?.catches || 0}`;
+    document.getElementById("grim-cost-badge").textContent = `Coste: ${cost} pts`;
+    document.getElementById("grim-name").textContent = sp.name;
+    document.getElementById("grim-bst").textContent = `BST: ${sp.bst}`;
+    document.getElementById("grim-biome").textContent = sp.biome || "Bosque";
+    document.getElementById("grim-ability").textContent = sp.ability || "Espesura";
+    document.getElementById("grim-passive").textContent = u?.passiveUnlocked ? `${sp.passive} (Activa)` : `??? (Bloq.)`;
+    document.getElementById("grim-nature").textContent = `${u?.nature || "Firme"} ↻`;
+
+    // 4 movimientos especiales: se desbloquean de 1 en 1
+    const specialList = getSpecialMoves(sp);
+    const unlockedArr = (u && Array.isArray(u.unlockedSpecialMoves))
+      ? u.unlockedSpecialMoves
+      : (u && u.eggUnlocked ? [specialList[0]] : []);
+    const movesFormatted = specialList.map(m => unlockedArr.includes(m) ? m : "???").join(" · ");
+    document.getElementById("grim-egg-move").textContent = `${movesFormatted} (${unlockedArr.length}/4)`;
+
+    const showShiny = game.hubShinyPreview && u && u.shinyTier > 0;
+    const sprImg = document.getElementById("grim-sprite-img");
+    sprImg.src = getSpriteUrl(sp.id, showShiny);
+    sprImg.style.filter = u ? "none" : "brightness(0) invert(0.2)";
+
+    document.getElementById("grim-types-list").innerHTML = sp.types.map(typeBadgeHtml).join("");
+
+    const ivBox = document.getElementById("hub-iv-bars");
+    const ivs = (u && u.ivs) || { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
+    const statLabels = { hp: "PS", atk: "ATQ", def: "DEF", spa: "AT.E", spd: "DF.E", spe: "VEL" };
+    const barsHtml = Object.entries(statLabels).map(([k, lbl]) => {
+      const val = ivs[k] || 0;
+      const pct = Math.round((val / 31) * 100);
+      return `<div class="iv-row"><span>${lbl}</span><div class="iv-track"><div class="iv-fill ${val >= 31 ? "max" : ""}" style="width:${pct}%"></div></div><span>${val}</span></div>`;
+    }).join("");
+    ivBox.innerHTML =
+      `<div class="iv-panel-grid">` +
+        `<div class="iv-radar-cell">${renderIVRadarSVG(ivs, 128)}</div>` +
+        `<div class="iv-bars-col">${barsHtml}</div>` +
+      `</div>`;
+
+    const candies = u?.candies || 0;
+    document.getElementById("btn-unlock-passive").disabled = !u || u.passiveUnlocked || candies < 5;
+    const btnEgg = document.getElementById("btn-unlock-egg");
+    btnEgg.disabled = !u || unlockedArr.length >= 4 || candies < 4;
+    btnEgg.textContent = unlockedArr.length >= 4 ? "MOV. ESP (4/4)" : `MOV. ESP ${unlockedArr.length + 1}/4 (4 Car.)`;
+    document.getElementById("btn-reduce-cost").disabled = !u || (u.costReduced || 0) >= 2 || candies < 6;
+
+    const inTeam = game.selectedTeamIds.includes(sp.id);
+    const btnTeam = document.getElementById("btn-toggle-team");
+    btnTeam.disabled = !u;
+    btnTeam.textContent = inTeam ? "- QUITAR" : "+ AL EQUIPO";
+  }
+
+  function renderTeamFooter(game) {
+    let usedPts = 0;
+    let totalLuck = 0;
+    const slotsEl = document.getElementById("hub-team-slots");
+    let html = "";
+
+    for (let i = 0; i < 6; i++) {
+      const id = game.selectedTeamIds[i];
+      if (id) {
+        const sp = game.pokedex.find(p => p.id === id);
+        const u = game.meta.unlocked[id];
+        if (sp) usedPts += Math.max(1, sp.cost - (u?.costReduced || 0));
+        totalLuck += u?.shinyTier || 0;
+        html += `<div class="team-slot-box filled" onclick="game.removeTeamIndex(${i})" title="Quitar ${sp?.name || ""}"><img src="${getSpriteUrl(id, !!(u && u.shinyTier))}" alt="" /></div>`;
+      } else {
+        html += `<div class="team-slot-box"></div>`;
+      }
+    }
+    slotsEl.innerHTML = html;
+    document.getElementById("hub-points-used").textContent = usedPts;
+    const luckInfo = ns.AIRewards.getLuckInfo(game.selectedTeamIds.map(id => ({ shinyTier: game.meta.unlocked[id]?.shinyTier || 0 })));
+    document.getElementById("hub-luck-label").textContent = `SUERTE: ${luckInfo.rank} (${totalLuck})`;
+    document.getElementById("btn-start-run").disabled = game.selectedTeamIds.length === 0;
+  }
+
+  function renderOddsTab() {
+    const tiers = ["basico", "elite", "maestro"];
+    const rows = [
+      ["Rareza: Normal",       t => `${PACK_META[t].odds.normal.toFixed(1)}%`],
+      ["Rareza: Especial",     t => `${PACK_META[t].odds.especial.toFixed(1)}%`],
+      ["Rareza: Épica",        t => `${PACK_META[t].odds.epica.toFixed(1)}%`],
+      ["Rareza: Full Art / Legendaria", t => `${PACK_META[t].odds.fullart.toFixed(1)}%`],
+      ["Variante Shiny ★",     t => `${PACK_META[t].odds.shiny.toFixed(1)}%`],
+      ["Nuevo Mov. Especial (1/4→4/4)", t => `${PACK_META[t].odds.move.toFixed(0)}%`],
+      ["Pasiva / Habilidad",   t => `${PACK_META[t].odds.passive.toFixed(0)}%`],
+      ["Caramelos extra",      t => PACK_META[t].odds.candies],
+      ["Mejora de IVs",        t => PACK_META[t].odds.ivBonus]
+    ];
+    return `
+      <div class="tcg-odds-panel">
+        <div class="tcg-odds-title">PROBABILIDADES POR SOBRE (1 CARTA REAL TCG POR SOBRE)</div>
+        <table class="tcg-odds-table">
+          <thead>
+            <tr>
+              <th>RECOMPENSA</th>
+              ${tiers.map(t => `<th style="color:${PACK_META[t].accent};">
+                <img src="${PACK_META[t].img}" alt="${PACK_META[t].name}" class="odds-pack-mini" /><br/>
+                ${PACK_META[t].name}<br/><span class="odds-tier-sub">${PACK_META[t].colorLabel}</span>
+              </th>`).join("")}
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map(([label, fn]) => `
+              <tr>
+                <td>${label}</td>
+                ${tiers.map(t => `<td>${fn(t)}</td>`).join("")}
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+        <div class="tcg-odds-note">
+          • Cada múltiplo de 10 pisos otorga <strong>1 sobre</strong> del tramo correspondiente (P10–90 Negro · P100–190 Gris · P200+ Oro).<br/>
+          • Si la especie es nueva, la desbloqueas al instante. Si ya la tienes, fusiona siempre tus mejores IVs y puede desbloquear 1 movimiento especial o su pasiva.
+        </div>
+      </div>
+    `;
+  }
+
+  function renderCutStage(game) {
+    const tier = game.activeTcgTier || "basico";
+    const meta = PACK_META[tier] || PACK_META.basico;
+    const isTorn = !!game.tcgPackTorn;
+    return `
+      <div class="tcg-cut-stage">
+        <div class="tcg-cut-title" style="color:${meta.accent};">${meta.name.toUpperCase()} (${meta.colorLabel})</div>
+        <div class="tcg-cut-hint">${isTorn ? "¡Sobre abierto!" : "✂ Desliza de izquierda a derecha por la línea punteada para cortar el sobre"}</div>
+        <div class="tcg-pack-cutter ${isTorn ? "torn" : ""}" id="tcg-pack-cutter">
+          <div class="pack-slice pack-slice-top">
+            <img src="${meta.img}" alt="${meta.name}" draggable="false" />
+          </div>
+          <div class="pack-slice pack-slice-bottom">
+            <img src="${meta.img}" alt="${meta.name}" draggable="false" />
+          </div>
+          <div class="cut-line-zone" id="tcg-cut-zone">
+            <div class="cut-line-track">
+              <div class="cut-line-progress" id="tcg-cut-progress"></div>
+            </div>
+            <div class="cut-handle" id="tcg-cut-handle">✂</div>
+          </div>
+        </div>
+        <div class="btn-row" style="margin-top:8px;">
+          ${isTorn ? "" : `<button class="px-btn sm" onclick="game.completePackCut()">CORTAR RÁPIDO (ESPACIO)</button>`}
+          <button class="px-btn sm" onclick="game.finishTcgPack()">CANCELAR</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function attachCutHandlers(game) {
+    const zone = document.getElementById("tcg-cut-zone");
+    const prog = document.getElementById("tcg-cut-progress");
+    const handle = document.getElementById("tcg-cut-handle");
+    if (!zone || !prog || !handle) return;
+
+    let dragging = false;
+    let done = false;
+
+    const updateFromClientX = (clientX) => {
+      if (done) return;
+      const rect = zone.getBoundingClientRect();
+      const pct = Math.max(0, Math.min(1, (clientX - rect.left) / Math.max(1, rect.width)));
+      prog.style.width = `${(pct * 100).toFixed(1)}%`;
+      handle.style.left = `${(pct * 100).toFixed(1)}%`;
+      if (pct >= 0.86) {
+        done = true;
+        dragging = false;
+        game.completePackCut();
+      }
+    };
+
+    zone.addEventListener("pointerdown", (e) => {
+      dragging = true;
+      zone.setPointerCapture?.(e.pointerId);
+      updateFromClientX(e.clientX);
+    });
+    zone.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      updateFromClientX(e.clientX);
+    });
+    const endDrag = () => { dragging = false; };
+    zone.addEventListener("pointerup", endDrag);
+    zone.addEventListener("pointercancel", endDrag);
+  }
+
+  function renderRevealStage(game) {
+    const c = game.currentTcgCard;
+    if (!c) return "";
+    const iv = c.ivs || { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
+    const statLabelsTcg = { hp: "PS", atk: "ATQ", def: "DEF", spa: "AT.E", spd: "DF.E", spe: "VEL" };
+    const tcgBarsHtml = Object.entries(statLabelsTcg).map(([k, lbl]) => {
+      const val = iv[k] || 0;
+      const pct = Math.round((val / 31) * 100);
+      return `<div class="iv-row"><span>${lbl}</span><div class="iv-track"><div class="iv-fill ${val >= 31 ? "max" : ""}" style="width:${pct}%"></div></div><span>${val}</span></div>`;
+    }).join("");
+
+    // Gráfica de IVs SIEMPRE a la IZQUIERDA
+    const statsPanelHtml = c.flipped
+      ? `<div class="tcg-stats-panel tcg-stats-left">` +
+          `<div class="tcg-stats-title">GRÁFICA DE IVs</div>` +
+          `<div style="display:flex; justify-content:center;">${renderIVRadarSVG(iv, 158)}</div>` +
+          `<div class="iv-bars-col" style="margin-top:6px;">${tcgBarsHtml}</div>` +
+          `<div class="tcg-stats-total">TOTAL IVs: ${Object.values(iv).reduce((a, b) => a + (b || 0), 0)} / 186</div>` +
+        `</div>`
+      : "";
+
+    const shinyClass = c.shinyTier > 0 ? "is-shiny" : "";
+    const rarClass = `rarity-${c.rarity}`;
+    const cardFrontInner = c.tcgImageUrl
+      ? `<img class="real-tcg-img" src="${c.tcgImageUrl}" alt="${c.species.name}" />`
+      : `<div class="fallback-tcg-card">
+           <div class="fb-top"><span>${c.species.name}</span><span class="fb-rar">${c.rarity.toUpperCase()}</span></div>
+           <div class="fb-art"><img src="${c.fallbackArtUrl || getSpriteUrl(c.species.id, c.shinyTier > 0)}" alt="${c.species.name}" /></div>
+           <div class="tcg-types-mini">${c.species.types.map(typeBadgeHtml).join("")}</div>
+           <div class="fb-bst">BST ${c.species.bst} · ${c.shinyTier > 0 ? "★ SHINY ★" : "POKÉABYSS"}</div>
+         </div>`;
+
+    const rewardsList = (c.rewards || []).map(r => `<span class="tcg-reward-chip ${r.cls || ""}">${r.text}</span>`).join("");
+    const bottomStrip = c.flipped
+      ? `<div class="tcg-bottom-strip">` +
+          `<div class="tcg-bottom-title">${c.species.name.toUpperCase()} · ${c.rarity.toUpperCase()}${c.shinyTier > 0 ? " · ★ SHINY ★" : ""}</div>` +
+          `<div class="tcg-rewards-chips">${rewardsList}</div>` +
+        `</div>`
+      : `<div class="tcg-bottom-hint">Pulsa la carta (o Espacio/Enter) para girarla</div>`;
+
+    const particlesHtml = (c.flipped && (c.rarity === "epica" || c.rarity === "fullart" || c.shinyTier > 0))
+      ? `<div class="tcg-burst-layer">${Array.from({ length: 14 }, (_, i) => `<i style="--i:${i}"></i>`).join("")}</div>`
+      : "";
+
+    const actionHtml = c.flipped
+      ? `<button class="px-btn gold" onclick="game.finishTcgPack()">RECOGER CARTA ▶</button>`
+      : "";
+
+    return `
+      <div class="tcg-single-wrap">
+        <div class="tcg-reveal-row tcg-layout-left-graph">
+          ${statsPanelHtml}
+          <div class="tcg-card-column">
+            <div class="tcg-card-stage ${rarClass} ${shinyClass} ${c.flipped ? "flipped" : ""} ${c.flipping ? "is-flipping" : ""}" onclick="game.flipCurrentTcgCard()">
+              ${particlesHtml}
+              <div class="tcg-face tcg-back-real">
+                <img src="assets/card-back.jpg" alt="Reverso carta Pokémon" draggable="false" />
+              </div>
+              <div class="tcg-face tcg-front-real">
+                ${cardFrontInner}
+              </div>
+            </div>
+            ${bottomStrip}
+          </div>
+        </div>
+        ${actionHtml}
+      </div>
+    `;
+  }
+
+  function renderTcgScreen(game) {
+    const pbt = game.meta.packsByTier || { basico: 0, elite: 0, maestro: 0 };
+    const total = (pbt.basico || 0) + (pbt.elite || 0) + (pbt.maestro || 0);
+    document.getElementById("tcg-packs-avail").textContent = total;
+
+    const tabOpen = document.getElementById("tcg-tab-open");
+    const tabOdds = document.getElementById("tcg-tab-odds");
+    const activeTab = game.tcgTab || "open";
+    if (tabOpen) tabOpen.classList.toggle("primary", activeTab === "open");
+    if (tabOdds) tabOdds.classList.toggle("primary", activeTab === "odds");
+
+    const stage = document.getElementById("tcg-stage-area");
+    if (activeTab === "odds") {
+      stage.innerHTML = renderOddsTab();
+      return;
+    }
+
+    if (game.tcgPhase === "cut") {
+      stage.innerHTML = renderCutStage(game);
+      attachCutHandlers(game);
+      return;
+    }
+
+    if (game.tcgPhase === "reveal" && game.currentTcgCard) {
+      stage.innerHTML = renderRevealStage(game);
+      return;
+    }
+
+    // Selector de los 3 sobres con tus imágenes reales
+    const tiers = ["basico", "elite", "maestro"];
+    stage.innerHTML = `
+      <div class="tcg-packs-row">
+        ${tiers.map(t => {
+          const m = PACK_META[t];
+          const count = pbt[t] || 0;
+          return `
+            <div class="tcg-pack-card ${count > 0 ? "" : "empty"}" style="border-color:${count > 0 ? m.accent : "#334155"};" onclick="game.selectTcgPack('${t}')">
+              <div class="pack-count-badge" style="background:${count > 0 ? m.accent : "#475569"};">${count}</div>
+              <img class="pack-art-img" src="${m.img}" alt="${m.name}" />
+              <div class="pack-card-name" style="color:${m.accent};">${m.name}</div>
+              <div class="pack-card-sub">${m.colorLabel} · 1 carta</div>
+              <div class="pack-card-cta">${count > 0 ? "PULSA PARA CORTAR" : "SIN SOBRES"}</div>
+            </div>
+          `;
+        }).join("")}
+      </div>
+    `;
+  }
+
+  ns.HubTCG = {
+    renderHub,
+    renderTcgScreen,
+    NATURES,
+    PACK_META
+  };
+})(window.PokeAbyss);
+
+
+/* ----------------------------------------------------------------------------
+   [CLASE PRINCIPAL PokeAbyssGame Y BUCLE DE JUEGO]  (origen: main.js)
+   ---------------------------------------------------------------------------- */
+window.PokeAbyss = window.PokeAbyss || {};
+
+(function (ns) {
+  const { BIOMES, ITEMS, RELICS, STARTER_IDS, SEED_POKEMON, NATURES, getSpriteUrl, buildDefaultMoves, loadFullPokedex, isBaseSpecies, getSpecialMoves, getEvolutionInfo, fetchSpeciesById } = ns.Catalog;
+  const { computeStats, calculateDamage, computePokeRogueCapture } = ns.BattleMath;
+  const { PhaseManager } = ns.PhaseManager ? ns : { PhaseManager: ns.PhaseManager };
+  const { chooseEnemyAction, getLuckInfo, rollRewardChoices, generateThreeDoors, generateNextBiomeDoors } = ns.AIRewards;
+  const { BattleRenderer, updateBattleHUD, renderMoveButtons } = ns.BattleHUD;
+  const { renderHub, renderTcgScreen } = ns.HubTCG;
+
+  class PokeAbyssGame {
+    constructor() {
+      this.pokedex = [...SEED_POKEMON];
+      this.meta = this._loadMeta();
+      this.selectedHubId = 1;
+      this.selectedTeamIds = [1, 4, 7];
+      this.hubFilter = "all";
+      this.hubShinyPreview = false;
+      this.hubIvMode = false;
+      this.soundEnabled = true;
+      this.tcgTab = "open";
+      this.tcgPhase = "select";
+      this.activeTcgTier = null;
+      this.tcgPackTorn = false;
+      this.currentTcgCard = null;
+      this._tcgdexCache = {};
+
+      this.run = null;
+      this.sceneMode = "battle";
+      this.renderer = new BattleRenderer(document.getElementById("battle-canvas"));
+      this.phases = new ns.PhaseManager(locked => this._setConsoleLocked(locked));
+      this._consoleLocked = false;
+      this._lastActionsRenderer = null;
+      this._evoState = null;
+      this._evoChecking = false;
+
+      this._init();
+    }
+
+    _loadMeta() {
+      const fallback = {
+        maxFloor: 1,
+        packs: 1,
+        packsByTier: { basico: 1, elite: 0, maestro: 0 },
+        unlocked: {}
+      };
+      STARTER_IDS.forEach(id => {
+        fallback.unlocked[id] = {
+          catches: 1,
+          candies: 2,
+          shinyTier: 0,
+          nature: "Firme",
+          passiveUnlocked: false,
+          eggUnlocked: false,
+          costReduced: 0,
+          ivs: { hp: 16, atk: 16, def: 16, spa: 16, spd: 16, spe: 16 }
+        };
+      });
+      try {
+        const raw = localStorage.getItem("pokeabyss_meta_v3");
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          const merged = { ...fallback, ...parsed, unlocked: { ...fallback.unlocked, ...(parsed.unlocked || {}) } };
+          if (!merged.packsByTier) {
+            const existing = Math.max(0, Number(parsed.packs) || 0);
+            merged.packsByTier = { basico: existing, elite: 0, maestro: 0 };
+          }
+          merged.packs = (merged.packsByTier.basico || 0) + (merged.packsByTier.elite || 0) + (merged.packsByTier.maestro || 0);
+          return merged;
+        }
+      } catch (_) {}
+      return fallback;
+    }
+
+    _saveMeta() {
+      if (this.meta.packsByTier) {
+        this.meta.packs = (this.meta.packsByTier.basico || 0) + (this.meta.packsByTier.elite || 0) + (this.meta.packsByTier.maestro || 0);
+      }
+      try {
+        localStorage.setItem("pokeabyss_meta_v3", JSON.stringify(this.meta));
+      } catch (_) {}
+      this._refreshTopBar();
+    }
+
+    async _init() {
+      this._refreshTopBar();
+      this.renderer.renderTitle(document.getElementById("title-canvas"));
+      this._startAnimLoop();
+
+      this.pokedex = await loadFullPokedex((pct, msg) => {
+        const fill = document.getElementById("dex-loader-fill");
+        const txt = document.getElementById("dex-loader-text");
+        if (fill) fill.style.width = pct + "%";
+        if (txt) txt.textContent = msg;
+      });
+      this._refreshTopBar();
+      if (document.getElementById("screen-hub").classList.contains("active")) {
+        renderHub(this);
+      }
+    }
+
+    _startAnimLoop() {
+      const tick = () => {
+        if (document.getElementById("screen-run").classList.contains("active") && this.run) {
+          this.renderer.renderScene(this.run, this.sceneMode);
+        }
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    }
+
+    _beep(freq = 520, dur = 0.06) {
+      if (!this.soundEnabled) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "square";
+        osc.frequency.value = freq;
+        gain.gain.value = 0.04;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + dur);
+      } catch (_) {}
+    }
+
+    _refreshTopBar() {
+      const unlockedCount = Object.keys(this.meta.unlocked).length;
+      document.getElementById("top-pack-count").textContent = this.meta.packs;
+      document.getElementById("menu-pack-badge").textContent = this.meta.packs;
+      const statsPill = document.getElementById("title-stats-pill");
+      if (statsPill) {
+        statsPill.innerHTML = `PISO MÁXIMO: ${this.meta.maxFloor} / 300<br />ALMAS: ${unlockedCount} / ${this.pokedex.length}<br />SOBRES TCG: ${this.meta.packs}`;
+      }
+      const luck = getLuckInfo(this.selectedTeamIds.map(id => ({ shinyTier: this.meta.unlocked[id]?.shinyTier || 0 })));
+      document.getElementById("top-luck-badge").textContent = `SUERTE: ${luck.rank} (${luck.points})`;
+      document.getElementById("btn-continue").disabled = !this.run;
+    }
+
+    _switchScreen(screenId) {
+      document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+      document.getElementById(screenId).classList.add("active");
+      if (window.MENU_MUSIC) window.MENU_MUSIC.syncScreen(screenId);
+    }
+
+    _clearEvolutionState() {
+      if (this._evoState) {
+        clearTimeout(this._evoState.timer);
+        clearInterval(this._evoState.swapTimer);
+        this._evoState = null;
+      }
+      this._evoChecking = false;
+      const el = document.getElementById("evolution-overlay");
+      if (el) el.style.display = "none";
+    }
+
+    goTitle() {
+      this._clearEvolutionState();
+      this._beep(420);
+      this._switchScreen("screen-title");
+      this.renderer.renderTitle(document.getElementById("title-canvas"));
+    }
+
+    openHub() {
+      this._clearEvolutionState();
+      this._beep(540);
+      this._switchScreen("screen-hub");
+      renderHub(this);
+    }
+
+    openTcg() {
+      this._clearEvolutionState();
+      this._beep(620);
+      this._switchScreen("screen-tcg");
+      renderTcgScreen(this);
+    }
+
+    toggleSound() {
+      this.soundEnabled = !this.soundEnabled;
+      document.getElementById("btn-sound").textContent = `SONIDO: ${this.soundEnabled ? "ON" : "OFF"}`;
+      document.getElementById("menu-sound-label").textContent = `▶ SONIDO: ${this.soundEnabled ? "ON" : "OFF"}`;
+      if (window.MENU_MUSIC) window.MENU_MUSIC.syncMute();
+    }
+
+    toggleSandbox() {
+      document.getElementById("sandbox-bar").classList.toggle("open");
+      applyFixedStageScale();
+    }
+
+    // HUB ACTIONS
+    setHubFilter(f) {
+      this.hubFilter = f;
+      document.querySelectorAll(".filter-tab").forEach(b => b.classList.toggle("active", b.dataset.filter === f));
+      renderHub(this);
+    }
+
+    selectHubSpecies(id) {
+      this._beep(480, 0.04);
+      this.selectedHubId = id;
+      renderHub(this);
+    }
+
+    toggleHubShinyPreview() {
+      this.hubShinyPreview = !this.hubShinyPreview;
+      renderHub(this);
+    }
+
+    toggleHubIvView() {
+      this.hubIvMode = !this.hubIvMode;
+      document.getElementById("grim-sprite-mode").style.display = this.hubIvMode ? "none" : "flex";
+      document.getElementById("hub-iv-bars").style.display = this.hubIvMode ? "flex" : "none";
+    }
+
+    cycleNature() {
+      const u = this.meta.unlocked[this.selectedHubId];
+      if (!u) return;
+      const idx = NATURES.findIndex(n => n.name === u.nature);
+      u.nature = NATURES[(idx + 1) % NATURES.length].name;
+      this._saveMeta();
+      renderHub(this);
+    }
+
+    buyMastery(kind) {
+      const u = this.meta.unlocked[this.selectedHubId];
+      if (!u) return;
+      if (kind === "passive" && !u.passiveUnlocked && u.candies >= 5) {
+        u.candies -= 5; u.passiveUnlocked = true;
+      } else if (kind === "egg" && u.candies >= 4) {
+        const sp = this.pokedex.find(p => p.id === this.selectedHubId);
+        const list = getSpecialMoves(sp);
+        if (!Array.isArray(u.unlockedSpecialMoves)) {
+          u.unlockedSpecialMoves = u.eggUnlocked ? [list[0]] : [];
+        }
+        const nextMv = list.find(m => !u.unlockedSpecialMoves.includes(m));
+        if (nextMv) {
+          u.candies -= 4;
+          u.unlockedSpecialMoves.push(nextMv);
+          u.eggUnlocked = true;
+        }
+      } else if (kind === "cost" && (u.costReduced || 0) < 2 && u.candies >= 6) {
+        u.candies -= 6; u.costReduced = (u.costReduced || 0) + 1;
+      }
+      this._beep(740, 0.09);
+      this._saveMeta();
+      renderHub(this);
+    }
+
+    toggleSelectedInTeam() {
+      const id = this.selectedHubId;
+      if (!this.meta.unlocked[id]) return;
+      const idx = this.selectedTeamIds.indexOf(id);
+      if (idx !== -1) {
+        this.selectedTeamIds.splice(idx, 1);
+      } else if (this.selectedTeamIds.length < 6) {
+        const sp = this.pokedex.find(p => p.id === id);
+        const u = this.meta.unlocked[id];
+        const cost = Math.max(1, sp.cost - (u.costReduced || 0));
+        const used = this.selectedTeamIds.reduce((acc, tid) => {
+          const tsp = this.pokedex.find(p => p.id === tid);
+          const tu = this.meta.unlocked[tid];
+          return acc + Math.max(1, (tsp?.cost || 3) - (tu?.costReduced || 0));
+        }, 0);
+        if (used + cost <= 10) this.selectedTeamIds.push(id);
+      }
+      this._refreshTopBar();
+      renderHub(this);
+    }
+
+    removeTeamIndex(idx) {
+      this.selectedTeamIds.splice(idx, 1);
+      this._refreshTopBar();
+      renderHub(this);
+    }
+
+    autoFillTeam() {
+      this.selectedTeamIds = [];
+      let pts = 0;
+      const pool = this.pokedex.filter(p => this.meta.unlocked[p.id]);
+      for (const sp of pool) {
+        const u = this.meta.unlocked[sp.id];
+        const c = Math.max(1, sp.cost - (u.costReduced || 0));
+        if (pts + c <= 10 && this.selectedTeamIds.length < 6) {
+          this.selectedTeamIds.push(sp.id);
+          pts += c;
+        }
+      }
+      this._refreshTopBar();
+      renderHub(this);
+    }
+
+    // NOTIFICACIÓN DE SOBRE RECIBIDO
+    _showPackToast(text, tier = "basico") {
+      const el = document.getElementById("pack-toast");
+      if (!el) return;
+      const colors = { basico: "#4ade80", elite: "#c084fc", maestro: "#fbbf24" };
+      el.style.borderColor = colors[tier] || "#f59e0b";
+      el.innerHTML = `<span style="color:${colors[tier] || "#fde047"};">✦</span> ${text}`;
+      el.style.display = "flex";
+      el.classList.remove("show");
+      void el.offsetWidth;
+      el.classList.add("show");
+      clearTimeout(this._packToastTimer);
+      this._packToastTimer = setTimeout(() => {
+        el.classList.remove("show");
+        setTimeout(() => { el.style.display = "none"; }, 260);
+      }, 3600);
+    }
+
+    grantFloorPack(floorNum) {
+      if (!this.meta.packsByTier) this.meta.packsByTier = { basico: 0, elite: 0, maestro: 0 };
+      const tier = floorNum >= 200 ? "maestro" : floorNum >= 100 ? "elite" : "basico";
+      const label = tier === "maestro" ? "Sobre Primordial (Oro)" : tier === "elite" ? "Sobre Espectral (Gris)" : "Sobre del Abismo (Negro)";
+      this.meta.packsByTier[tier] = (this.meta.packsByTier[tier] || 0) + 1;
+      this._saveMeta();
+      this._showPackToast(`¡Has recibido un sobre! +1 ${label}`, tier);
+      this._beep(780, 0.12);
+      return { tier, label };
+    }
+
+    // SONIDOS TCG (Web Audio)
+    _playTearSound() {
+      if (!this.soundEnabled) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const bufferSize = Math.floor(ctx.sampleRate * 0.22);
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+        }
+        const noise = ctx.createBufferSource();
+        noise.buffer = buffer;
+        const filter = ctx.createBiquadFilter();
+        filter.type = "bandpass";
+        filter.frequency.setValueAtTime(1200, ctx.currentTime);
+        filter.frequency.exponentialRampToValueAtTime(3200, ctx.currentTime + 0.18);
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.14, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.22);
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        noise.start();
+      } catch (_) {}
+    }
+
+    _playRaritySound(rarity, isShiny) {
+      if (!this.soundEnabled) return;
+      const seq = (rarity === "fullart" || isShiny)
+        ? [523, 659, 784, 1047, 1319]
+        : rarity === "epica"
+          ? [440, 554, 659, 880]
+          : rarity === "especial"
+            ? [440, 587, 740]
+            : [392, 523];
+      seq.forEach((f, i) => {
+        setTimeout(() => this._beep(f, 0.09), i * 80);
+      });
+    }
+
+    // TCG PACK OPENING (1 carta por sobre, cortar deslizando, carta real TCGdex, 4 mov. especiales 1 a 1)
+    setTcgTab(tab) {
+      this.tcgTab = tab;
+      this._beep(520, 0.04);
+      renderTcgScreen(this);
+    }
+
+    selectTcgPack(tier) {
+      const pbt = this.meta.packsByTier || { basico: 0, elite: 0, maestro: 0 };
+      if ((pbt[tier] || 0) <= 0) {
+        this._beep(240, 0.07);
+        return;
+      }
+      this.tcgTab = "open";
+      this.activeTcgTier = tier;
+      this.tcgPackTorn = false;
+      this.tcgPhase = "cut";
+      this.currentTcgCard = null;
+      this._beep(560, 0.06);
+      renderTcgScreen(this);
+    }
+
+    async completePackCut() {
+      if (this.tcgPhase !== "cut" || this.tcgPackTorn) return;
+      const tier = this.activeTcgTier || "basico";
+      const pbt = this.meta.packsByTier || { basico: 0, elite: 0, maestro: 0 };
+      if ((pbt[tier] || 0) <= 0) return;
+
+      this.tcgPackTorn = true;
+      this._playTearSound();
+      const cutter = document.getElementById("tcg-pack-cutter");
+      if (cutter) cutter.classList.add("torn");
+
+      pbt[tier]--;
+      this._saveMeta();
+
+      const card = await this._generateOneTcgCard(tier);
+      this.currentTcgCard = card;
+
+      // Empezar a precargar imagen real de TCGdex en paralelo (sin cortar la animación de giro)
+      this._fetchTcgdexImage(card.species).then(url => {
+        if (url && this.currentTcgCard === card) {
+          card.tcgImageUrl = url;
+          const front = document.querySelector(".tcg-front-real");
+          if (front && !front.querySelector(".real-tcg-img")) {
+            front.innerHTML = `<img class="real-tcg-img" src="${url}" alt="${card.species.name}" />`;
+          }
+        }
+      });
+
+      setTimeout(() => {
+        this.tcgPhase = "reveal";
+        renderTcgScreen(this);
+      }, 650);
+    }
+
+    async _fetchTcgdexImage(species) {
+      if (!species) return null;
+      const key = `${species.id}_${species.name}`;
+      if (this._tcgdexCache[key] !== undefined) return this._tcgdexCache[key];
+      const cleanName = encodeURIComponent(species.name.replace(/\s*\(.*\)/, "").trim());
+      for (const lang of ["es", "en"]) {
+        try {
+          const res = await fetch(`https://api.tcgdex.net/v2/${lang}/cards?name=${cleanName}`);
+          if (!res.ok) continue;
+          const list = await res.json();
+          if (Array.isArray(list)) {
+            const withImg = list.filter(c => c && c.image);
+            if (withImg.length) {
+              const pick = withImg[Math.floor(Math.random() * Math.min(withImg.length, 6))];
+              const url = `${pick.image}/high.webp`;
+              this._tcgdexCache[key] = url;
+              return url;
+            }
+          }
+        } catch (_) {}
+      }
+      this._tcgdexCache[key] = null;
+      return null;
+    }
+
+    async _generateOneTcgCard(packType = "basico") {
+      const ODDS = {
+        basico:  { fullart: 0.005, epica: 0.035, especial: 0.20, shiny: 0.008, move: 0.22, passive: 0.06, cMin: 2, cMax: 4 },
+        elite:   { fullart: 0.030, epica: 0.130, especial: 0.34, shiny: 0.020, move: 0.38, passive: 0.14, cMin: 4, cMax: 7 },
+        maestro: { fullart: 0.080, epica: 0.260, especial: 0.40, shiny: 0.045, move: 0.58, passive: 0.28, cMin: 6, cMax: 10 }
+      };
+      const cfg = ODDS[packType] || ODDS.basico;
+      const rollIv = () => Math.floor(Math.random() * 32);
+
+      const r = Math.random();
+      let rarity = "normal";
+      let minBst = 0, maxBst = 419;
+      if (r < cfg.fullart) {
+        rarity = "fullart"; minBst = 570; maxBst = 9999;
+      } else if (r < cfg.fullart + cfg.epica) {
+        rarity = "epica"; minBst = 480; maxBst = 569;
+      } else if (r < cfg.fullart + cfg.epica + cfg.especial) {
+        rarity = "especial"; minBst = 390; maxBst = 479;
+      }
+
+      let candidates = this.pokedex.filter(p => p.bst >= minBst && p.bst <= maxBst && p.stage === 1);
+      if (!candidates.length) candidates = this.pokedex.filter(p => p.stage === 1);
+      const pool = candidates.length ? candidates : this.pokedex;
+      let sp = pool[Math.floor(Math.random() * pool.length)] || this.pokedex[0];
+      for (let tries = 0; tries < 6; tries++) {
+        const trySp = pool[Math.floor(Math.random() * pool.length)] || sp;
+        if (await isBaseSpecies(trySp)) { sp = trySp; break; }
+      }
+
+      const shinyTier = Math.random() < cfg.shiny ? (rarity === "fullart" ? 2 : 1) : 0;
+      const ivs = { hp: rollIv(), atk: rollIv(), def: rollIv(), spa: rollIv(), spd: rollIv(), spe: rollIv() };
+      const specialList = getSpecialMoves(sp);
+      const rewards = [];
+      const candiesGain = cfg.cMin + Math.floor(Math.random() * (cfg.cMax - cfg.cMin + 1));
+
+      const existing = this.meta.unlocked[sp.id];
+      let finalIvs = { ...ivs };
+
+      if (!existing) {
+        const unlockedSpecialMoves = [];
+        if (Math.random() < cfg.move) unlockedSpecialMoves.push(specialList[0]);
+        const passiveUnlocked = Math.random() < cfg.passive || rarity === "fullart";
+        this.meta.unlocked[sp.id] = {
+          catches: 1,
+          candies: candiesGain,
+          shinyTier,
+          nature: NATURES[Math.floor(Math.random() * NATURES.length)].name,
+          passiveUnlocked,
+          eggUnlocked: unlockedSpecialMoves.length > 0,
+          unlockedSpecialMoves,
+          costReduced: 0,
+          ivs: finalIvs
+        };
+        rewards.push({ text: "★ ESPECIE DESBLOQUEADA", cls: "rw-new" });
+        if (unlockedSpecialMoves.length) {
+          rewards.push({ text: `MOV. ESP: ${unlockedSpecialMoves[0]} (1/4)`, cls: "rw-move" });
+        }
+        if (passiveUnlocked) {
+          rewards.push({ text: `PASIVA: ${sp.passive || "Activa"}`, cls: "rw-passive" });
+        }
+        if (shinyTier > 0) rewards.push({ text: "✦ VARIANTE SHINY", cls: "rw-shiny" });
+        rewards.push({ text: `+${candiesGain} Caramelos`, cls: "rw-candy" });
+      } else {
+        existing.candies += candiesGain;
+        if (!Array.isArray(existing.unlockedSpecialMoves)) {
+          existing.unlockedSpecialMoves = existing.eggUnlocked ? [specialList[0]] : [];
+        }
+        if (shinyTier > (existing.shinyTier || 0)) {
+          existing.shinyTier = shinyTier;
+          rewards.push({ text: "✦ ¡SHINY DESBLOQUEADO!", cls: "rw-shiny" });
+        }
+        // Desbloquear 1 nuevo movimiento especial (si faltan)
+        const nextMv = specialList.find(m => !existing.unlockedSpecialMoves.includes(m));
+        if (nextMv && Math.random() < cfg.move) {
+          existing.unlockedSpecialMoves.push(nextMv);
+          existing.eggUnlocked = true;
+          rewards.push({ text: `MOV. ESP: ${nextMv} (${existing.unlockedSpecialMoves.length}/4)`, cls: "rw-move" });
+        }
+        // Desbloquear pasiva si no la tenía
+        if (!existing.passiveUnlocked && (Math.random() < cfg.passive || rarity === "fullart")) {
+          existing.passiveUnlocked = true;
+          rewards.push({ text: `PASIVA: ${sp.passive || "Activa"}`, cls: "rw-passive" });
+        }
+        // Fusionar SIEMPRE los mejores IVs estadística por estadística
+        const cur = existing.ivs || { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
+        let improved = 0;
+        ["hp", "atk", "def", "spa", "spd", "spe"].forEach(k => {
+          if (ivs[k] > (cur[k] || 0)) { cur[k] = ivs[k]; improved++; }
+        });
+        existing.ivs = cur;
+        finalIvs = { ...cur };
+        if (improved > 0) rewards.push({ text: `${improved} IVs mejorados ↑`, cls: "rw-iv" });
+        rewards.push({ text: `+${candiesGain} Caramelos`, cls: "rw-candy" });
+      }
+
+      this._saveMeta();
+      const fallbackArtUrl = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${shinyTier > 0 ? "shiny/" : ""}${sp.id}.png`;
+      return {
+        species: sp,
+        rarity,
+        shinyTier,
+        ivs: finalIvs,
+        rewards,
+        tcgImageUrl: null,
+        fallbackArtUrl,
+        flipped: false,
+        flipping: false
+      };
+    }
+
+    flipCurrentTcgCard() {
+      const c = this.currentTcgCard;
+      if (!c || c.flipped || c.flipping) return;
+      c.flipping = true;
+      const shakeDelay = (c.rarity === "fullart" || c.shinyTier > 0) ? 520 : c.rarity === "epica" ? 340 : 40;
+      const flipDuration = (c.rarity === "fullart" || c.shinyTier > 0) ? 1650 : c.rarity === "epica" ? 1500 : c.rarity === "especial" ? 1350 : 1200;
+
+      const stageEl = document.querySelector(".tcg-card-stage");
+      if (stageEl && shakeDelay > 40) {
+        stageEl.classList.add("is-flipping");
+      }
+
+      setTimeout(() => {
+        if (this.currentTcgCard !== c) return;
+        const el = document.querySelector(".tcg-card-stage");
+        if (el) {
+          el.classList.remove("is-flipping");
+          requestAnimationFrame(() => {
+            el.classList.add("flipped");
+          });
+        }
+        this._playRaritySound(c.rarity, c.shinyTier > 0);
+
+        setTimeout(() => {
+          if (this.currentTcgCard !== c) return;
+          c.flipping = false;
+          c.flipped = true;
+          renderTcgScreen(this);
+        }, flipDuration + 60);
+      }, shakeDelay);
+    }
+
+    finishTcgPack() {
+      this.currentTcgCard = null;
+      this.activeTcgTier = null;
+      this.tcgPackTorn = false;
+      this.tcgPhase = "select";
+      renderTcgScreen(this);
+    }
+
+    // RUN & COMBAT ENGINE
+    _createBattler(species, level, isEnemy = false, overrides = {}) {
+      const u = !isEnemy ? this.meta.unlocked[species.id] : null;
+      const shinyTier = overrides.shinyTier !== undefined ? overrides.shinyTier : (u?.shinyTier || 0);
+      const nature = u?.nature || NATURES[Math.floor(Math.random() * NATURES.length)].name;
+      const ivs = u?.ivs || { hp: 15, atk: 15, def: 15, spa: 15, spd: 15, spe: 15 };
+      const relics = this.run ? this.run.relics : [];
+      const stats = computeStats(species, level, ivs, nature, shinyTier, isEnemy ? [] : relics);
+      const maxHp = Math.floor(stats.maxHp * (overrides.hpMult || 1));
+
+      const mon = {
+        uid: Math.random().toString(36).slice(2, 9),
+        id: species.id,
+        name: overrides.name || species.name,
+        types: overrides.types || [...species.types],
+        bst: species.bst,
+        stage: species.stage || 1,
+        ability: species.ability || "Instinto Abisal",
+        passive: species.passive || "Adaptabilidad",
+        eggMove: species.eggMove || null,
+        evolvesTo: species.evolvesTo || null,
+        evolveLevel: typeof species.evolveLevel === "number" ? species.evolveLevel : null,
+        evolveTrigger: species.evolveTrigger || null,
+        _canItemEvolve: species.evolveTrigger === "use-item" || species.evolveTrigger === "trade",
+        _evoCheckPending: false,
+        _evoCancelledAtLevel: null,
+        _evoChainDepth: 0,
+        level,
+        shinyTier,
+        nature,
+        ivs,
+        evs: overrides.evs || { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 },
+        stats: { ...stats, maxHp },
+        maxHp,
+        hp: maxHp,
+        xp: 0,
+        nextXp: level * 28,
+        status: null,
+        toxCounter: 0,
+        stages: { atk: 0, def: 0, spa: 0, spd: 0, spe: 0 },
+        heldItems: [],
+        moves: buildDefaultMoves(overrides.types || species.types, level, u?.eggUnlocked ? species.eggMove : null),
+        isBoss: !!overrides.isBoss,
+        isTrainer: !!overrides.isTrainer,
+        bossSegments: overrides.bossSegments || 1,
+        bossAura: overrides.bossAura || null,
+        firstTurnActive: true
+      };
+
+      if (!isEnemy && !mon.evolvesTo) {
+        getEvolutionInfo(species).then(info => {
+          if (info && info.evolvesTo && mon.id === species.id) {
+            mon.evolvesTo = info.evolvesTo;
+            mon.evolveLevel = info.minLevel;
+            mon.evolveTrigger = info.trigger || "level-up";
+            mon._canItemEvolve = info.trigger === "use-item" || info.trigger === "trade";
+          }
+        }).catch(() => {});
+      }
+
+      return mon;
+    }
+
+    startNewRun() {
+      if (this.selectedTeamIds.length === 0) return;
+      this.phases.clear();
+      this._clearEvolutionState();
+      const startBiome = BIOMES[0];
+      this.run = {
+        floor: 1,
+        money: 1000,
+        biome: startBiome,
+        relics: [],
+        bag: {
+          pokeball: 5, greatball: 0, ultraball: 0, rogueball: 0, masterball: 0,
+          potion: 2, superpotion: 0, hyperpotion: 0, maxpotion: 0, ether: 1, revive: 0, fullheal: 0
+        },
+        bagPotionCharges: 2,
+        bagPotionMax: 2,
+        shopStock: null,
+        shopFloor: -1,
+        shopRestockCount: 0,
+        team: [],
+        activeIdx: 0,
+        enemyParty: [],
+        enemyIdx: 0,
+        invertTypes: false,
+        lastShopFloor: -10,
+        inPostBiomeSpecial: false
+      };
+      this.run.team = this.selectedTeamIds.map(id => {
+        const sp = this.pokedex.find(p => p.id === id) || this.pokedex[0];
+        return this._createBattler(sp, 5, false);
+      });
+      this._switchScreen("screen-run");
+      this._refreshTopBar();
+      this._enterFloor(1);
+    }
+
+    continueRun() {
+      if (!this.run) return;
+      this._switchScreen("screen-run");
+    }
+
+    _enterFloor(floorNum, mode = "wild") {
+      this.run.floor = floorNum;
+      if (floorNum > this.meta.maxFloor) {
+        this.meta.maxFloor = floorNum;
+        this._saveMeta();
+      }
+      this.sceneMode = "battle";
+      this.run.roomType = mode;
+      this.run.invertTypes = false;
+      document.getElementById("arena-overlay").style.display = "none";
+
+      // Resetear etapas de combate al entrar a sala (el desgaste de PS/PP se mantiene)
+      this.run.team.forEach(m => {
+        m.stages = { atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
+        m.firstTurnActive = true;
+        if (m.hp > 0 && this.run.relics.includes("pacto_abismo")) {
+          m.hp = Math.max(1, m.hp - Math.floor(m.maxHp * 0.15));
+        }
+      });
+
+      const lvl = Math.min(100 + Math.max(0, floorNum - 300), 4 + Math.floor(floorNum * 0.85));
+
+      if (floorNum === 100) {
+        this.run.biome = BIOMES.find(b => b.id === "abismo") || this.run.biome;
+        const yv = this.pokedex.find(p => p.id === 717) || this.pokedex[0];
+        this.run.enemyParty = [this._createBattler(yv, 75, true, { name: "Yveltal Abisal", types: ["Siniestro", "Volador"], isBoss: true, isTrainer: true, hpMult: 2.1, bossSegments: 4, bossAura: "dark_aura" })];
+      } else if (floorNum === 200) {
+        this.run.biome = BIOMES.find(b => b.id === "espacio") || this.run.biome;
+        const nec = this.pokedex.find(p => p.id === 800) || this.pokedex[0];
+        this.run.enemyParty = [this._createBattler(nec, 90, true, { name: "Ultra-Necrozma Eclipse", types: ["Psíquico", "Dragón"], isBoss: true, isTrainer: true, hpMult: 2.5, bossSegments: 5, bossAura: "prism_barrier" })];
+      } else if (floorNum === 300) {
+        this.run.biome = BIOMES.find(b => b.id === "nucleo_cristalino") || this.run.biome;
+        const arc = this.pokedex.find(p => p.id === 493) || this.pokedex[0];
+        this.run.enemyParty = [this._createBattler(arc, 100, true, { name: "Anti-Arceus", types: ["Siniestro", "Fantasma"], isBoss: true, isTrainer: true, hpMult: 2.9, bossSegments: 6, bossAura: "inverse_reflex" })];
+      } else if (mode === "anomaly") {
+        this.run.invertTypes = false;
+        const sp = this.pokedex[Math.floor(Math.random() * this.pokedex.length)];
+        this.run.enemyParty = [this._createBattler(sp, lvl + 4, true, { name: "Anomalía MissingNo. 0x00", isBoss: true, isTrainer: true, hpMult: 1.85, bossSegments: 3 })];
+      } else if (mode === "shiny_room") {
+        const sp = this._pickBiomeSpecies(floorNum);
+        const shinyTier = Math.random() < 0.25 ? 2 : 1;
+        this.run.enemyParty = [this._createBattler(sp, lvl, true, { shinyTier })];
+      } else if (floorNum % 10 === 0) {
+        const sp = this._pickBiomeSpecies(floorNum, 3);
+        this.run.enemyParty = [this._createBattler(sp, lvl + 2, true, { name: `Guardián ${sp.name}`, isBoss: true, isTrainer: true, hpMult: 1.65, bossSegments: 3 })];
+      } else if (mode === "trainer") {
+        const s1 = this._pickBiomeSpecies(floorNum);
+        const s2 = this._pickBiomeSpecies(floorNum);
+        this.run.enemyParty = [
+          this._createBattler(s1, lvl, true, { isTrainer: true }),
+          this._createBattler(s2, lvl + 1, true, { isTrainer: true })
+        ];
+      } else {
+        const sp = this._pickBiomeSpecies(floorNum);
+        const shinyTier = Math.random() < 0.04 ? 1 : 0;
+        this.run.enemyParty = [this._createBattler(sp, lvl, true, { shinyTier })];
+      }
+
+      this.run.enemyIdx = 0;
+      if (!this.run.team[this.run.activeIdx] || this.run.team[this.run.activeIdx].hp <= 0) {
+        const firstAlive = this.run.team.findIndex(m => m.hp > 0);
+        if (firstAlive !== -1) this.run.activeIdx = firstAlive;
+      }
+      const enemy = this.run.enemyParty[0];
+      const player = this._getActivePlayer();
+      this.renderer.setBattleSprites(player, enemy);
+      updateBattleHUD(this.run, enemy, player, id => !!this.meta.unlocked[id]);
+
+      const introMsg = enemy.isBoss
+        ? `¡Una presencia oscura bloquea el piso ${floorNum}: ${enemy.name}!`
+        : `¡Un ${enemy.name} salvaje apareció en ${this.run.biome.name}!`;
+      this._setDialog(introMsg, mode === "anomaly" ? "⚠ Anomalía activa: Reglas de tipos estándar" : "¿Qué debería hacer " + player.name + "?");
+      this._showMainCommands();
+    }
+
+    _pickBiomeSpecies(floor, minStage = 1) {
+      const maxStage = floor <= 40 ? 1 : floor <= 100 ? 2 : 3;
+      const bTypes = this.run.biome.types || [];
+      let pool = this.pokedex.filter(p =>
+        p.stage >= Math.min(minStage, maxStage) &&
+        p.stage <= maxStage &&
+        p.cost <= (floor > 100 ? 8 : 5) &&
+        p.types.some(t => bTypes.includes(t))
+      );
+      if (pool.length === 0) pool = this.pokedex.filter(p => p.cost <= 5);
+      return pool[Math.floor(Math.random() * pool.length)] || this.pokedex[0];
+    }
+
+    _getActivePlayer() {
+      return this.run && this.run.team ? this.run.team[this.run.activeIdx] : null;
+    }
+
+    _setDialog(main, sub = "") {
+      document.getElementById("dialog-text").textContent = main;
+      document.getElementById("dialog-sub").textContent = sub;
+    }
+
+    _setConsoleLocked(locked) {
+      this._consoleLocked = locked;
+      document.querySelectorAll("#console-actions button").forEach(b => { b.disabled = locked; });
+    }
+
+    _showMainCommands() {
+      const player = this._getActivePlayer();
+      const enemy = this.run.enemyParty[this.run.enemyIdx];
+      if (player && player.hp <= 0 && this.run.team.some(m => m.hp > 0)) {
+        this.openPartyMenu(true);
+        return;
+      }
+      updateBattleHUD(this.run, enemy, player, id => !!this.meta.unlocked[id]);
+      const box = document.getElementById("console-actions");
+      box.innerHTML = `
+        <button class="action-btn" onclick="game.openMovesMenu()"><div>⚔ LUCHAR</div><div class="move-meta">Elegir ataque</div></button>
+        <button class="action-btn" onclick="game.openBagMenu()"><div>🎒 MOCHILA</div><div class="move-meta">Pociones y Balls</div></button>
+        <button class="action-btn" onclick="game.openPartyMenu()"><div>◉ POKÉMON</div><div class="move-meta">Cambiar aliado</div></button>
+        <button class="action-btn" onclick="game.throwDefaultBall()" ${enemy?.isTrainer ? "disabled" : ""}><div>◓ CAPTURAR</div><div class="move-meta">${enemy?.isTrainer ? "Combate entrenador" : "Lanzar Poké Ball"}</div></button>
+      `;
+    }
+
+    openMovesMenu() {
+      if (this._consoleLocked) return;
+      const player = this._getActivePlayer();
+      const enemy = this.run.enemyParty[this.run.enemyIdx];
+      const box = document.getElementById("console-actions");
+      renderMoveButtons(box, player, enemy, this.run.invertTypes, moveIdx => {
+        this._queueTurnWithPlayerMove(moveIdx);
+      }, () => this._showMainCommands());
+    }
+
+    _getScaledPotionInfo() {
+      const f = this.run ? this.run.floor : 1;
+      if (f >= 70) return { key: "maxpotion", name: "Poción Máxima", pct: 1.0 };
+      if (f >= 35) return { key: "hyperpotion", name: "Hiperpoción", pct: 0.75 };
+      if (f >= 15) return { key: "superpotion", name: "Superpoción", pct: 0.50 };
+      return { key: "potion", name: "Poción", pct: 0.25 };
+    }
+
+    openBagMenu() {
+      if (this._consoleLocked) return;
+      const box = document.getElementById("console-actions");
+      const bag = this.run.bag;
+      const pInfo = this._getScaledPotionInfo();
+      const charges = this.run.bagPotionCharges ?? 0;
+      const maxCharges = this.run.bagPotionMax ?? 2;
+      const entries = [];
+      if (charges > 0) {
+        entries.push({ label: `${pInfo.name} (${charges}/${maxCharges})`, fn: () => this.useScaledBagPotion() });
+      }
+      if (bag.ether > 0) entries.push({ label: `Éter (${bag.ether})`, fn: () => this.useEtherItem() });
+      ["pokeball", "greatball", "ultraball", "rogueball", "masterball"].forEach(k => {
+        if (bag[k] > 0) {
+          const names = { pokeball: "Poké Ball", greatball: "Super Ball", ultraball: "Ultra Ball", rogueball: "Rogue Ball", masterball: "Master Ball" };
+          entries.push({ label: `${names[k]} (${bag[k]})`, fn: () => this.attemptCapture(k) });
+        }
+      });
+
+      box.innerHTML = entries.slice(0, 3).map((e, idx) =>
+        `<button class="action-btn" id="bag-act-${idx}"><div>${e.label}</div></button>`
+      ).join("") + `<button class="action-btn" onclick="game._showMainCommands()"><div>↩ VOLVER</div></button>`;
+
+      entries.slice(0, 3).forEach((e, idx) => {
+        document.getElementById(`bag-act-${idx}`).onclick = e.fn;
+      });
+    }
+
+    openPartyMenu(forced = false, itemMode = null) {
+      if (this._consoleLocked && !forced && !itemMode) return;
+      const overlay = document.getElementById("party-screen-overlay");
+      if (!overlay) return;
+      overlay.style.display = "flex";
+      this._activeItemPick = itemMode || null;
+      this._partyForced = !!forced;
+      this._partyActionTarget = null;
+      this._partyKbIdx = this.run.activeIdx || 0;
+
+      let slotsHtml = "";
+      for (let i = 0; i < 6; i++) {
+        const m = this.run.team[i];
+        if (!m) {
+          slotsHtml += `<div class="hgss-slot empty" data-party-idx="${i}">VACÍO</div>`;
+          continue;
+        }
+        const pct = Math.max(0, Math.min(100, (m.hp / Math.max(1, m.maxHp)) * 100));
+        const isFainted = m.hp <= 0;
+        const isActive = i === this.run.activeIdx && !isFainted;
+        const barColor = isFainted ? "red" : pct <= 25 ? "orange" : pct <= 50 ? "yellow" : "";
+
+        const badgeText = itemMode
+          ? (isFainted ? (itemMode.item.kind === "revive" ? "DEBILITADO (REVIVIR)" : "DEBILITADO") : (m.heldItems?.length ? `${m.heldItems.length} obj.` : ""))
+          : (isFainted ? "DEBILITADO" : isActive ? "EN COMBATE" : "");
+
+        slotsHtml += `
+          <div class="hgss-slot ${isFainted ? "fainted" : ""} ${isActive ? "active-slot" : ""}" data-party-idx="${i}" onclick="game.openPartyActionMenu(${i})">
+            <div class="hgss-ball-sprite">
+              <img src="${getSpriteUrl(m.id, m.shinyTier > 0)}" alt="${m.name}" />
+            </div>
+            <div class="hgss-info">
+              <div class="hgss-top-row">
+                <span>${m.name.toUpperCase()}</span>
+                <span>Nv.${m.level}</span>
+              </div>
+              <div class="hgss-hp-row">
+                <span class="hgss-ps-tag">PS</span>
+                <div class="hgss-hp-track">
+                  <div class="hgss-hp-fill ${barColor}" style="width:${pct}%"></div>
+                </div>
+              </div>
+              <div class="hgss-bottom-row">
+                <span>${badgeText}</span>
+                <span>${Math.max(0, m.hp)} / ${m.maxHp}</span>
+              </div>
+            </div>
+          </div>`;
+      }
+
+      const msg = itemMode
+        ? `¿A qué Pokémon quieres aplicar ${itemMode.item.name}? (Flechas · Espacio · Esc)`
+        : forced
+          ? "¡Debes elegir otro Pokémon para continuar! (Flechas · Espacio)"
+          : "Elige un Pokémon. (Flechas · Espacio · Esc)";
+      const exitDisabled = forced && !itemMode;
+      const exitLabel = itemMode ? "OMITIR" : "SALIR";
+      overlay.innerHTML = `
+        <div class="hgss-party-grid">${slotsHtml}</div>
+        <div class="hgss-footer">
+          <div class="hgss-dialog">${msg}</div>
+          <button class="hgss-exit-btn" ${exitDisabled ? "disabled" : ""} onclick="game.closePartyMenu()">${exitLabel}</button>
+        </div>
+        <div id="party-action-menu" class="party-action-menu" style="display:none;"></div>
+      `;
+      this._refreshKbFocus();
+    }
+
+    openPartyActionMenu(teamIdx) {
+      const m = this.run.team[teamIdx];
+      if (!m) return;
+      const menu = document.getElementById("party-action-menu");
+      if (!menu) return;
+
+      const itemMode = this._activeItemPick;
+      const isFainted = m.hp <= 0;
+      const isActive = teamIdx === this.run.activeIdx;
+      let primaryLabel = "CAMBIAR";
+      let primaryDisabled = isFainted || isActive;
+      let primaryAction = `game.confirmPartyAction(${teamIdx})`;
+
+      if (itemMode) {
+        const isRevive = itemMode.item.kind === "revive";
+        const isBagPotion = itemMode.item.kind === "bag_potion";
+        const isBagEther = itemMode.item.kind === "bag_ether";
+        primaryLabel = itemMode.item.kind === "evolve" ? "EVOLUCIONAR" : "DAR OBJETO";
+        if (isRevive) {
+          primaryDisabled = !isFainted;
+        } else if (isBagPotion) {
+          primaryDisabled = isFainted || m.hp >= m.maxHp;
+        } else if (isBagEther) {
+          primaryDisabled = isFainted || !(m.moves || []).some(mv => mv.pp < mv.maxPp);
+        } else {
+          primaryDisabled = isFainted;
+        }
+      }
+
+      this._partyActionTarget = teamIdx;
+      this._partyActionIdx = primaryDisabled ? 1 : 0;
+      menu.style.display = "flex";
+      menu.innerHTML = `
+        <div class="party-action-box">
+          <div class="party-action-title">${m.name.toUpperCase()} Nv.${m.level}</div>
+          <button class="party-action-btn" data-pact="0" ${primaryDisabled ? "disabled" : ""} onclick="${primaryAction}">${primaryLabel}</button>
+          <button class="party-action-btn" data-pact="1" onclick="game.closePartyActionMenu(); game.openPokemonSummary(${teamIdx}, ${this._partyForced ? 'true' : 'false'})">RESUMEN</button>
+          <button class="party-action-btn" data-pact="2" onclick="game.closePartyActionMenu()">CANCELAR</button>
+        </div>
+      `;
+      this._refreshKbFocus();
+    }
+
+    closePartyActionMenu() {
+      const menu = document.getElementById("party-action-menu");
+      if (menu) menu.style.display = "none";
+      this._partyActionTarget = null;
+      this._refreshKbFocus();
+    }
+
+    confirmPartyAction(teamIdx) {
+      this.closePartyActionMenu();
+      if (this._activeItemPick) {
+        this.selectPartyTargetForItem(teamIdx);
+      } else {
+        this.switchPlayerPokemon(teamIdx, this._partyForced);
+      }
+    }
+
+    selectPartyTargetForItem(targetIdx) {
+      const ctx = this._activeItemPick;
+      if (!ctx) return;
+      const target = this.run.team[targetIdx];
+      if (!target) return;
+
+      if (ctx.item.kind === "bag_potion") {
+        if (target.hp <= 0) {
+          this._setDialog(`${target.name} está debilitado y no puede usar una poción.`);
+          return;
+        }
+        if (target.hp >= target.maxHp) {
+          this._setDialog(`${target.name} ya tiene todos sus PS.`);
+          return;
+        }
+        if ((this.run.bagPotionCharges ?? 0) <= 0) {
+          this._setDialog("No te quedan cargas de poción.");
+          this.closePartyMenu();
+          return;
+        }
+        const pInfo = this._getScaledPotionInfo();
+        const keepChance = this.run.relics.includes("frasco_alquimista") ? 0.30 : 0;
+        if (Math.random() >= keepChance) this.run.bagPotionCharges--;
+
+        let healMult = this.run.relics.includes("frasco_alquimista") ? 1.5 : 1.0;
+        if (this.run.floor === 100) healMult *= 0.75;
+        const amount = Math.max(1, Math.floor(target.maxHp * pInfo.pct * healMult));
+        target.hp = Math.min(target.maxHp, target.hp + amount);
+
+        this._activeItemPick = null;
+        const overlay = document.getElementById("party-screen-overlay");
+        if (overlay) overlay.style.display = "none";
+        this._beep(760, 0.08);
+        updateBattleHUD(this.run, this.run.enemyParty[this.run.enemyIdx], this._getActivePlayer(), id => !!this.meta.unlocked[id]);
+        this._setDialog(`¡Usaste ${pInfo.name} en ${target.name}! Recuperó ${amount} PS (${this.run.bagPotionCharges}/${this.run.bagPotionMax}).`);
+        this._queueEnemyResponseOnly();
+        return;
+      }
+
+      if (ctx.item.kind === "bag_ether") {
+        if (target.hp <= 0) {
+          this._setDialog(`${target.name} está debilitado.`);
+          return;
+        }
+        const needsPp = (target.moves || []).some(m => m.pp < m.maxPp);
+        if (!needsPp) {
+          this._setDialog(`${target.name} ya tiene todos sus PP al máximo.`);
+          return;
+        }
+        if ((this.run.bag.ether || 0) <= 0) {
+          this._setDialog("No te quedan Éteres.");
+          this.closePartyMenu();
+          return;
+        }
+        this.run.bag.ether--;
+        target.moves.forEach(m => { m.pp = Math.min(m.maxPp, m.pp + 10); });
+
+        this._activeItemPick = null;
+        const overlay = document.getElementById("party-screen-overlay");
+        if (overlay) overlay.style.display = "none";
+        this._beep(760, 0.08);
+        this._setDialog(`¡Usaste Éter en ${target.name}! Sus PP fueron restaurados.`);
+        this._queueEnemyResponseOnly();
+        return;
+      }
+
+      this._activeItemPick = null;
+      const overlay = document.getElementById("party-screen-overlay");
+      if (overlay) overlay.style.display = "none";
+
+      if (ctx.item.kind === "evolve") {
+        this._beep(760, 0.08);
+        this._triggerItemEvolution(target, ctx.item, () => {
+          if (ctx.onDone) ctx.onDone();
+        });
+        return;
+      }
+
+      this._applyPickedItem(ctx.item, target);
+      this._beep(760, 0.08);
+      if (ctx.item.kind === "candy") {
+        target._evoChainDepth = 0;
+        this._runPendingEvolutions(() => {
+          if (ctx.onDone) ctx.onDone();
+        });
+        return;
+      }
+      if (ctx.onDone) ctx.onDone();
+    }
+
+    openPokemonSummary(teamIdx, forced = false) {
+      const m = this.run.team[teamIdx];
+      if (!m) return;
+      this._summaryState = { teamIdx, tab: "stats", forced };
+      this._renderPokemonSummary();
+    }
+
+    switchPokemonSummaryTab(tab) {
+      if (!this._summaryState) return;
+      this._summaryState.tab = tab;
+      this._renderPokemonSummary();
+    }
+
+    closePokemonSummary() {
+      const el = document.getElementById("pokemon-summary-overlay");
+      if (el) el.style.display = "none";
+      this._summaryState = null;
+      this._refreshKbFocus();
+    }
+
+    _buildRadarSvg(values, maxVal, strokeColor, fillColor) {
+      const cx = 62, cy = 62, r = 46;
+      const keys = ["hp", "atk", "def", "spe", "spd", "spa"];
+      const labels = ["PS", "ATQ", "DEF", "VEL", "DF.E", "AT.E"];
+      const pt = (idx, ratio) => {
+        const ang = (-Math.PI / 2) + (idx * Math.PI * 2) / 6;
+        return [cx + Math.cos(ang) * r * ratio, cy + Math.sin(ang) * r * ratio];
+      };
+      const outer = keys.map((_, i) => pt(i, 1).join(",")).join(" ");
+      const mid = keys.map((_, i) => pt(i, 0.5).join(",")).join(" ");
+      const poly = keys.map((k, i) => pt(i, Math.min(1, Math.max(0.06, (values[k] || 0) / maxVal))).join(",")).join(" ");
+      const lbls = labels.map((l, i) => {
+        const [x, y] = pt(i, 1.24);
+        return `<text x="${x.toFixed(1)}" y="${(y + 3).toFixed(1)}" fill="#cbd5e1" font-size="8" text-anchor="middle" font-family="monospace">${l}</text>`;
+      }).join("");
+      return `<svg width="124" height="124" viewBox="0 0 124 124">
+        <polygon points="${outer}" fill="rgba(15,23,42,0.7)" stroke="#475569" stroke-width="1"/>
+        <polygon points="${mid}" fill="none" stroke="#334155" stroke-width="1" stroke-dasharray="2,2"/>
+        <polygon points="${poly}" fill="${fillColor}" stroke="${strokeColor}" stroke-width="2"/>
+        ${lbls}
+      </svg>`;
+    }
+
+    _renderPokemonSummary() {
+      let el = document.getElementById("pokemon-summary-overlay");
+      if (!el) {
+        el = document.createElement("div");
+        el.id = "pokemon-summary-overlay";
+        el.className = "pokemon-summary-overlay";
+        const host = document.getElementById("app") || document.body;
+        host.appendChild(el);
+      }
+      const { teamIdx, tab } = this._summaryState;
+      const m = this.run.team[teamIdx];
+      if (!m) return;
+
+      const sp = this.pokedex.find(p => p.id === m.id) || {};
+      const stats = m.stats || {
+        hp: m.maxHp, atk: m.atk || 50, def: m.def || 50,
+        spa: m.spa || 50, spd: m.spd || 50, spe: m.spe || 50
+      };
+      const ivs = m.ivs || { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
+      const evs = m.evs || { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
+      const ivTotal = ["hp", "atk", "def", "spa", "spd", "spe"].reduce((a, k) => a + (ivs[k] || 0), 0);
+      const evTotal = ["hp", "atk", "def", "spa", "spd", "spe"].reduce((a, k) => a + (evs[k] || 0), 0);
+
+      const maxStat = Math.max(m.maxHp || 1, stats.atk || 1, stats.def || 1, stats.spa || 1, stats.spd || 1, stats.spe || 1, 100);
+      const statRows = [
+        ["PS", `${Math.max(0, m.hp)} / ${m.maxHp}`, m.maxHp],
+        ["ATQ", stats.atk, stats.atk],
+        ["DEF", stats.def, stats.def],
+        ["AT.E", stats.spa, stats.spa],
+        ["DF.E", stats.spd, stats.spd],
+        ["VEL", stats.spe, stats.spe]
+      ];
+      const TYPE_COLORS = (window.PokeAbyss.Catalog && window.PokeAbyss.Catalog.TYPE_COLORS) || {};
+      const typesHtml = (m.types || sp.types || []).map(t =>
+        `<span class="type-chip" style="background:${TYPE_COLORS[t] || "#4b5563"}">${t}</span>`
+      ).join(" ");
+
+      const heldText = (m.heldItems && m.heldItems.length)
+        ? m.heldItems.map(h => (typeof h === "string" ? h : h.name)).join(", ")
+        : "Ninguno";
+
+      const statsBody = `
+        <div class="summary-stats-grid">
+          <div class="summary-info-col">
+            <div class="summary-row"><span>Habilidad</span><strong>${m.ability || sp.ability || "—"}</strong></div>
+            <div class="summary-row"><span>Pasiva</span><strong>${m.passiveUnlocked ? (m.passive || sp.passive || "Activa") : "Bloqueada"}</strong></div>
+            <div class="summary-row"><span>Naturaleza</span><strong>${m.nature || "Neutra"}</strong></div>
+            <div class="summary-row"><span>Estado</span><strong>${m.status ? m.status.toUpperCase() : "Saludable"}</strong></div>
+            <div class="summary-row"><span>Objetos</span><strong>${heldText}</strong></div>
+            <div class="summary-row"><span>EXP</span><strong>${m.xp || 0} / ${m.nextXp || 100}</strong></div>
+          </div>
+          <div class="summary-bars-col">
+            ${statRows.map(([lbl, val, num]) => `
+              <div class="sum-stat-row">
+                <span class="sum-stat-lbl">${lbl}</span>
+                <div class="sum-stat-track"><div class="sum-stat-fill" style="width:${Math.min(100, Math.round((num / maxStat) * 100))}%"></div></div>
+                <span class="sum-stat-val">${val}</span>
+              </div>
+            `).join("")}
+            <div class="sum-hint-bar">[I] o [→] para ver IVs y EVs · [→] Movimientos · [ESC] Cerrar</div>
+          </div>
+        </div>`;
+
+      const statKeys = [["hp", "PS"], ["atk", "ATQ"], ["def", "DEF"], ["spa", "AT.E"], ["spd", "DF.E"], ["spe", "VEL"]];
+      const ivsBody = `
+        <div class="summary-stats-grid">
+          <div class="sum-radar-card">
+            <div class="sum-radar-title">IVs (${ivTotal} / 186)</div>
+            <div class="sum-radar-row">
+              ${this._buildRadarSvg(ivs, 31, "#38bdf8", "rgba(56,189,248,0.28)")}
+              <div class="sum-mini-bars">
+                ${statKeys.map(([k, lbl]) => `
+                  <div class="sum-mini-row">
+                    <span>${lbl}</span>
+                    <div class="sum-stat-track"><div class="sum-stat-fill ${ivs[k] >= 31 ? "max-iv" : ""}" style="width:${Math.round(((ivs[k] || 0) / 31) * 100)}%"></div></div>
+                    <strong>${ivs[k] || 0}</strong>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+          </div>
+          <div class="sum-radar-card">
+            <div class="sum-radar-title">EVs (${evTotal} / 510)</div>
+            <div class="sum-radar-row">
+              ${this._buildRadarSvg(evs, 252, "#34d399", "rgba(52,211,153,0.28)")}
+              <div class="sum-mini-bars">
+                ${statKeys.map(([k, lbl]) => `
+                  <div class="sum-mini-row">
+                    <span>${lbl}</span>
+                    <div class="sum-stat-track"><div class="sum-stat-fill ev-fill" style="width:${Math.round(((evs[k] || 0) / 252) * 100)}%"></div></div>
+                    <strong>${evs[k] || 0}</strong>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="sum-hint-bar" style="margin-top:10px;">[←] Estadísticas · [→] Movimientos · [ESC] Cerrar</div>`;
+
+      const movesBody = `
+        <div class="summary-moves-list">
+          ${(m.moves || []).map(mv => {
+            const catLabel = mv.cat === "physical" ? "FÍSICO" : mv.cat === "special" ? "ESPECIAL" : "ESTADO";
+            const catCls = mv.cat === "physical" ? "cat-phy" : mv.cat === "special" ? "cat-spe" : "cat-sta";
+            const desc = mv.desc || (
+              mv.effect ? `Puede provocar ${mv.effect}.` :
+              mv.selfBoost ? "Mejora las estadísticas del usuario." :
+              mv.recoil ? `Ataque con retroceso (${Math.round(mv.recoil * 100)}%).` :
+              mv.power > 0 ? "Ataque directo sin efecto secundario." : "Movimiento táctico de estado."
+            );
+            return `
+              <div class="summary-move-card">
+                <div class="summary-move-top">
+                  <span class="summary-move-name">${mv.name}</span>
+                  <span class="type-chip" style="background:${TYPE_COLORS[mv.type] || "#4b5563"}">${mv.type}</span>
+                  <span class="sum-cat-badge ${catCls}">${catLabel}</span>
+                </div>
+                <div class="summary-move-meta">
+                  <span>POT: <strong>${mv.power > 0 ? mv.power : "—"}</strong></span>
+                  <span>PREC: <strong>${mv.acc ? mv.acc + "%" : "—"}</strong></span>
+                  <span>PP: <strong>${mv.pp} / ${mv.maxPp}</strong></span>
+                </div>
+                <div class="summary-move-desc">${desc}</div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+        <div class="sum-hint-bar" style="margin-top:10px;">[←] IVs y EVs · [ESC] Cerrar</div>`;
+
+      el.style.display = "flex";
+      el.innerHTML = `
+        <div class="summary-window">
+          <div class="summary-header">
+            <div class="summary-mon-head">
+              <img src="${getSpriteUrl(m.id, m.shinyTier > 0)}" alt="${m.name}" />
+              <div>
+                <div class="summary-mon-name">${m.name.toUpperCase()} ${m.shinyTier > 0 ? "★" : ""} <span class="gold-text">Nv.${m.level}</span></div>
+                <div class="summary-mon-types">${typesHtml}</div>
+              </div>
+            </div>
+            <div class="summary-tabs">
+              <button class="px-btn sm ${tab === "stats" ? "primary" : ""}" onclick="game.switchPokemonSummaryTab('stats')">ESTADÍSTICAS</button>
+              <button class="px-btn sm ${tab === "ivs" ? "primary" : ""}" onclick="game.switchPokemonSummaryTab('ivs')">IVs / EVs</button>
+              <button class="px-btn sm ${tab === "moves" ? "primary" : ""}" onclick="game.switchPokemonSummaryTab('moves')">MOVIMIENTOS</button>
+              <button class="px-btn sm" onclick="game.closePokemonSummary()">CERRAR ✕</button>
+            </div>
+          </div>
+          <div class="summary-body">${tab === "moves" ? movesBody : tab === "ivs" ? ivsBody : statsBody}</div>
+        </div>
+      `;
+    }
+
+    closePartyMenu() {
+      const overlay = document.getElementById("party-screen-overlay");
+      if (overlay) overlay.style.display = "none";
+      if (this._activeItemPick) {
+        const done = this._activeItemPick.onDone;
+        this._activeItemPick = null;
+        if (done) done();
+        return;
+      }
+      this._showMainCommands();
+    }
+
+    switchPlayerPokemon(newIdx, freeSwitch = false) {
+      const chosen = this.run.team[newIdx];
+      if (!chosen || chosen.hp <= 0) return;
+      const overlay = document.getElementById("party-screen-overlay");
+      if (overlay) overlay.style.display = "none";
+
+      this.run.activeIdx = newIdx;
+      const player = this.run.team[this.run.activeIdx];
+      player.firstTurnActive = true;
+      if (this.run.relics.includes("pacto_abismo")) {
+        player.hp = Math.max(1, player.hp - Math.floor(player.maxHp * 0.15));
+      }
+      const enemy = this.run.enemyParty[this.run.enemyIdx];
+      this.renderer.setBattleSprites(player, enemy);
+      updateBattleHUD(this.run, enemy, player, id => !!this.meta.unlocked[id]);
+      this._setDialog(`¡Adelante, ${player.name}!`);
+      if (freeSwitch) {
+        this._showMainCommands();
+      } else {
+        this._queueEnemyResponseOnly();
+      }
+    }
+
+    throwDefaultBall() {
+      const order = ["rogueball", "ultraball", "greatball", "pokeball", "masterball"];
+      const avail = order.find(k => (this.run.bag[k] || 0) > 0);
+      if (!avail) {
+        this._setDialog("¡No te quedan Poké Balls en la mochila!");
+        return;
+      }
+      this.attemptCapture(avail);
+    }
+
+    attemptCapture(ballType) {
+      const enemy = this.run.enemyParty[this.run.enemyIdx];
+      if (!enemy || enemy.isTrainer) return;
+      if ((this.run.bag[ballType] || 0) <= 0) return;
+
+      this.run.bag[ballType]--;
+      this.phases.push({
+        name: "CapturePhase",
+        start: done => {
+          const res = computePokeRogueCapture(enemy, ballType, Object.keys(this.meta.unlocked).length);
+          this._setDialog(`¡Lanzaste una ${ballType.toUpperCase()}! (${res.chancePct}% ratio)`, `Sacudidas: ${res.shakes}/3${res.critical ? " · ¡Captura Crítica!" : ""}`);
+          this._beep(600, 0.08);
+          setTimeout(() => {
+            if (res.caught) {
+              this._beep(860, 0.15);
+              this._registerCaughtPokemon(enemy);
+              this._setDialog(`¡${enemy.name} ha sido capturado!`);
+              setTimeout(() => {
+                done();
+                this._onBattleVictory(true);
+              }, 750);
+            } else {
+              this._setDialog(`¡Oh no! ${enemy.name} se ha liberado.`);
+              setTimeout(() => {
+                done();
+                this._queueEnemyResponseOnly();
+              }, 700);
+            }
+          }, 800);
+        }
+      });
+    }
+
+    _registerCaughtPokemon(enemy) {
+      const u = this.meta.unlocked[enemy.id];
+      if (!u) {
+        this.meta.unlocked[enemy.id] = {
+          catches: 1, candies: 2, shinyTier: enemy.shinyTier || 0,
+          nature: enemy.nature, passiveUnlocked: false, eggUnlocked: false, costReduced: 0,
+          ivs: enemy.ivs
+        };
+      } else {
+        u.catches++;
+        u.candies += 2;
+        if ((enemy.shinyTier || 0) > u.shinyTier) u.shinyTier = enemy.shinyTier;
+      }
+      this._saveMeta();
+
+      if (this.run.team.length < 6) {
+        this.run.team.push(enemy);
+      }
+    }
+
+    useScaledBagPotion() {
+      if ((this.run.bagPotionCharges ?? 0) <= 0) {
+        this._setDialog("No te quedan cargas de poción. Rellénalas en un Campamento.");
+        return;
+      }
+      const pInfo = this._getScaledPotionInfo();
+      this.openPartyMenu(false, {
+        item: { kind: "bag_potion", name: pInfo.name },
+        isBagAction: true,
+        onDone: () => this._showMainCommands()
+      });
+    }
+
+    useEtherItem() {
+      if ((this.run.bag.ether || 0) <= 0) {
+        this._setDialog("No te quedan Éteres.");
+        return;
+      }
+      this.openPartyMenu(false, {
+        item: { kind: "bag_ether", name: "Éter" },
+        isBagAction: true,
+        onDone: () => this._showMainCommands()
+      });
+    }
+
+
+    // COLA SECUENCIAL DE TURNO (PhaseManager)
+    _queueTurnWithPlayerMove(moveIdx) {
+      const player = this._getActivePlayer();
+      const enemy = this.run.enemyParty[this.run.enemyIdx];
+      const pMove = player.moves[moveIdx];
+      if (!pMove || pMove.pp <= 0) return;
+
+      const aiAct = chooseEnemyAction(this.run.enemyParty, this.run.enemyIdx, player, this.run.invertTypes);
+
+      // Cambio de Pokémon rival antes de atacar
+      if (aiAct.type === "switch") {
+        this.phases.push({
+          name: "EnemySwitchPhase",
+          start: done => {
+            this.run.enemyIdx = aiAct.switchIndex;
+            const nextEn = this.run.enemyParty[this.run.enemyIdx];
+            this.renderer.setBattleSprites(player, nextEn);
+            updateBattleHUD(this.run, nextEn, player, id => !!this.meta.unlocked[id]);
+            this._setDialog(`¡El rival retiró a su Pokémon y envió a ${nextEn.name}!`);
+            setTimeout(done, 700);
+          }
+        });
+        this._pushAttackPhase(player, () => this.run.enemyParty[this.run.enemyIdx], pMove, true);
+        this._pushEndOfTurnPhases();
+        return;
+      }
+
+      const eMove = aiAct.move;
+      let pPrio = pMove.priority || 0;
+      if (player.firstTurnActive && (this.run.relics.includes("piedra_vanguardia") || this.run.relics.includes("pacto_abismo"))) {
+        pPrio += 1;
+      }
+      const ePrio = eMove.priority || 0;
+      const pSpe = ns.BattleMath.getEffectiveStat(player, "spe");
+      const eSpe = ns.BattleMath.getEffectiveStat(enemy, "spe");
+
+      const playerFirst = pPrio !== ePrio ? pPrio > ePrio : pSpe >= eSpe;
+
+      if (playerFirst) {
+        this._pushAttackPhase(player, () => this.run.enemyParty[this.run.enemyIdx], pMove, true);
+        this._pushAttackPhase(() => this.run.enemyParty[this.run.enemyIdx], () => this._getActivePlayer(), eMove, false);
+      } else {
+        this._pushAttackPhase(() => this.run.enemyParty[this.run.enemyIdx], () => this._getActivePlayer(), eMove, false);
+        this._pushAttackPhase(player, () => this.run.enemyParty[this.run.enemyIdx], pMove, true);
+      }
+      this._pushEndOfTurnPhases();
+    }
+
+    _queueEnemyResponseOnly() {
+      const player = this._getActivePlayer();
+      const enemy = this.run.enemyParty[this.run.enemyIdx];
+      const aiAct = chooseEnemyAction(this.run.enemyParty, this.run.enemyIdx, player, this.run.invertTypes);
+      if (aiAct.type === "move") {
+        this._pushAttackPhase(enemy, () => this._getActivePlayer(), aiAct.move, false);
+      }
+      this._pushEndOfTurnPhases();
+    }
+
+    _pushAttackPhase(atkOrFn, defOrFn, move, attackerIsPlayer) {
+      this.phases.push({
+        name: "MovePhase",
+        start: done => {
+          const atk = typeof atkOrFn === "function" ? atkOrFn() : atkOrFn;
+          const def = typeof defOrFn === "function" ? defOrFn() : defOrFn;
+          if (!atk || !def || atk.hp <= 0 || def.hp <= 0) {
+            done();
+            return;
+          }
+
+          atk.firstTurnActive = false;
+
+          // Comprobar Parálisis / Sueño / Congelación
+          if (atk.status === "slp") {
+            if (Math.random() < 0.35) { atk.status = null; this._setDialog(`¡${atk.name} se despertó!`); }
+            else { this._setDialog(`${atk.name} está profundamente dormido.`); setTimeout(done, 650); return; }
+          }
+          if (atk.status === "frz") {
+            if (Math.random() < 0.25) { atk.status = null; this._setDialog(`¡${atk.name} se descongeló!`); }
+            else { this._setDialog(`${atk.name} está congelado.`); setTimeout(done, 650); return; }
+          }
+          if (atk.status === "par" && Math.random() < 0.25) {
+            this._setDialog(`¡${atk.name} está paralizado y no se puede mover!`);
+            setTimeout(done, 650);
+            return;
+          }
+
+          if (move.pp > 0) move.pp--;
+
+          if (move.cat === "status") {
+            if (move.selfBoost) {
+              Object.entries(move.selfBoost).forEach(([k, v]) => {
+                atk.stages[k] = Math.max(-6, Math.min(6, (atk.stages[k] || 0) + v));
+              });
+              this._setDialog(`¡${atk.name} usó ${move.name} y aumentó sus características!`);
+            } else if (move.effect && !def.status) {
+              def.status = move.effect;
+              this._setDialog(`¡${atk.name} usó ${move.name}! ${def.name} sufrió ${move.effect.toUpperCase()}.`);
+            } else {
+              this._setDialog(`${atk.name} usó ${move.name}, pero falló.`);
+            }
+            updateBattleHUD(this.run, this.run.enemyParty[this.run.enemyIdx], this._getActivePlayer(), id => !!this.meta.unlocked[id]);
+            setTimeout(done, 700);
+            return;
+          }
+
+          const partyTypes = this.run.team.flatMap(m => m.types);
+          const res = calculateDamage(atk, def, move, {
+            attackerIsPlayer,
+            invertTypes: this.run.invertTypes,
+            relics: this.run.relics,
+            partyTypes
+          });
+
+          this.renderer.triggerAttackFx(move.type, attackerIsPlayer);
+          this._beep(res.effectiveness > 1 ? 680 : 440, 0.08);
+          def.hp = Math.max(0, def.hp - res.damage);
+
+          // Drenaje / Retroceso / Vidasfera
+          if (move.drain && res.damage > 0) {
+            atk.hp = Math.min(atk.maxHp, atk.hp + Math.max(1, Math.floor(res.damage * move.drain)));
+          }
+          if ((atk.heldItems || []).includes("life_orb") && res.damage > 0) {
+            atk.hp = Math.max(1, atk.hp - Math.floor(atk.maxHp * 0.1));
+          }
+          if (move.effect && !def.status && res.damage > 0 && Math.random() * 100 < (move.chance || 15)) {
+            def.status = move.effect;
+          }
+
+          // Mecánica exclusiva Anti-Arceus (Piso 300): Reflejo Inverso
+          if (!attackerIsPlayer === false && def.bossAura === "inverse_reflex" && res.damage > 0) {
+            const counterMap = { Fuego: ["Agua", "Dragón"], Agua: ["Planta", "Dragón"], Planta: ["Fuego", "Volador"], Tierra: ["Volador", "Hada"], Lucha: ["Fantasma", "Hada"] };
+            def.types = counterMap[move.type] || ["Hada", "Acero"];
+          }
+
+          const effMsg = res.effectiveness === 0 ? "No afecta..."
+            : res.effectiveness > 1 ? "¡Es muy eficaz!"
+            : res.effectiveness < 1 ? "No es muy eficaz..." : "";
+          this._setDialog(`¡${atk.name} usó ${move.name}! (-${res.damage} PS)`, `${effMsg}${res.crit ? " ¡Golpe crítico!" : ""}`);
+          updateBattleHUD(this.run, this.run.enemyParty[this.run.enemyIdx], this._getActivePlayer(), id => !!this.meta.unlocked[id]);
+
+          setTimeout(done, 750);
+        }
+      });
+    }
+
+    _pushEndOfTurnPhases() {
+      this.phases.push({
+        name: "PostTurnAndFaintPhase",
+        start: done => {
+          const player = this.run.team[this.run.activeIdx];
+          const enemy = this.run.enemyParty[this.run.enemyIdx];
+
+          // Bayas automáticas y Restos
+          [player, enemy].forEach(mon => {
+            if (!mon || mon.hp <= 0) return;
+            const leftovers = (mon.heldItems || []).filter(h => h === "leftovers").length;
+            if (leftovers > 0 && mon.hp < mon.maxHp) {
+              mon.hp = Math.min(mon.maxHp, mon.hp + Math.max(1, Math.floor((mon.maxHp / 16) * leftovers)));
+            }
+            const sitrusIdx = (mon.heldItems || []).indexOf("sitrus_berry");
+            if (sitrusIdx !== -1 && mon.hp < mon.maxHp * 0.5) {
+              mon.heldItems.splice(sitrusIdx, 1);
+              mon.hp = Math.min(mon.maxHp, mon.hp + Math.floor(mon.maxHp * 0.25));
+            }
+            const lumIdx = (mon.heldItems || []).indexOf("lum_berry");
+            if (lumIdx !== -1 && mon.status) {
+              mon.heldItems.splice(lumIdx, 1);
+              mon.status = null;
+            }
+            // Daño residual por estado
+            if (mon.status === "brn" || mon.status === "psn") {
+              mon.hp = Math.max(0, mon.hp - Math.max(1, Math.floor(mon.maxHp / 8)));
+            } else if (mon.status === "tox") {
+              mon.toxCounter = (mon.toxCounter || 1) + 1;
+              mon.hp = Math.max(0, mon.hp - Math.max(1, Math.floor((mon.maxHp / 16) * mon.toxCounter)));
+            }
+          });
+
+          updateBattleHUD(this.run, enemy, player, id => !!this.meta.unlocked[id]);
+
+          // Comprobar debilitamientos
+          if (enemy && enemy.hp <= 0) {
+            this.renderer.animState.enemyAlpha = 0;
+            this._beep(260, 0.14);
+            this._grantVictoryExpAndGold(enemy);
+
+            const nextAlive = this.run.enemyParty.findIndex(m => m.hp > 0);
+            if (nextAlive !== -1) {
+              this.run.enemyIdx = nextAlive;
+              const nextEn = this.run.enemyParty[nextAlive];
+              this.renderer.setBattleSprites(player, nextEn);
+              updateBattleHUD(this.run, nextEn, player, id => !!this.meta.unlocked[id]);
+              this._setDialog(`¡${enemy.name} cayó! El rival envía a ${nextEn.name}.`);
+              done();
+              this._showMainCommands();
+            } else {
+              this._setDialog(`¡${enemy.name} fue debilitado!`);
+              setTimeout(() => {
+                done();
+                this._onBattleVictory(false);
+              }, 650);
+            }
+            return;
+          }
+
+          if (player && player.hp <= 0) {
+            this.renderer.animState.playerAlpha = 0;
+            this._beep(210, 0.16);
+            const nextAlly = this.run.team.findIndex(m => m.hp > 0);
+            if (nextAlly === -1) {
+              this._setDialog("¡Todo tu equipo ha caído en el Abismo!", "Regresando al Hub con tus progresos guardados...");
+              setTimeout(() => {
+                done();
+                this._clearEvolutionState();
+                this.run = null;
+                this._refreshTopBar();
+                this.openHub();
+              }, 1500);
+            } else {
+              this._setDialog(`¡${player.name} se ha debilitado! Elige otro Pokémon.`);
+              this.phases.clear();
+              this.openPartyMenu(true);
+            }
+            return;
+          }
+
+          done();
+          this._showMainCommands();
+        }
+      });
+    }
+
+    _grantVictoryExpAndGold(enemy) {
+      let gold = 120 + this.run.floor * 18 + (enemy.isBoss ? 500 : 0);
+      const coinCount = (this.run.relics || []).filter(r => r === "amulet_coin").length;
+      if (coinCount > 0) gold = Math.floor(gold * (1 + 0.25 * coinCount));
+      if (this.run.relics.includes("cafetera_rota")) gold *= 2;
+      this.run.money += gold;
+
+      const xpGain = 18 + enemy.level * 9;
+      this.run.team.forEach((m, idx) => {
+        if (m.hp <= 0) return;
+        const share = idx === this.run.activeIdx ? xpGain : Math.floor(xpGain * 0.5);
+        m.xp += share;
+        while (m.xp >= m.nextXp) {
+          m.xp -= m.nextXp;
+          m.level++;
+          m.nextXp = m.level * 28;
+          const prevMax = m.maxHp;
+          const newStats = computeStats(m, m.level, m.ivs, m.nature, m.shinyTier, this.run.relics);
+          m.stats = newStats;
+          m.maxHp = newStats.maxHp;
+          m.hp = Math.min(m.maxHp, m.hp + (m.maxHp - prevMax));
+          m._evoCheckPending = true;
+        }
+        // Caramelos de Maestría ocasionales
+        if (this.meta.unlocked[m.id] && Math.random() < 0.25) {
+          this.meta.unlocked[m.id].candies++;
+        }
+      });
+      this._saveMeta();
+    }
+
+    _onBattleVictory(wasCaptured) {
+      // Recompensa de 1 sobre TCG cada 10 pisos (10-90 Negro, 100-190 Gris, 200+ Oro)
+      let earnedPackInfo = null;
+      if (this.run.floor % 10 === 0 && !this.run.inPostBiomeSpecial) {
+        earnedPackInfo = this.grantFloorPack(this.run.floor);
+      }
+
+      // Hitos de Jefe Final (100, 200, 300)
+      if (this.run.floor === 100 || this.run.floor === 200 || this.run.floor === 300) {
+        this.run.team.forEach(m => { m.hp = m.maxHp; m.status = null; m.moves.forEach(mv => { mv.pp = mv.maxPp; }); });
+        const relic = RELICS[Math.floor(Math.random() * RELICS.length)];
+        if (!this.run.relics.includes(relic.id)) this.run.relics.push(relic.id);
+        this._setDialog(`¡HITO PISO ${this.run.floor} SUPERADO! Equipo curado al 100%, +1 ${earnedPackInfo ? earnedPackInfo.label : "Sobre TCG"} y Reliquia: ${relic.name}.`);
+        this._runPendingEvolutions(() => {
+          setTimeout(() => this._afterRewardFlow(), 1000);
+        });
+        return;
+      }
+
+      if (wasCaptured) {
+        this._runPendingEvolutions(() => this._afterRewardFlow());
+        return;
+      }
+
+      this._runPendingEvolutions(() => {
+      // Mostrar fila de 3 recompensas post-combate estilo PokéRogue
+      const choices = rollRewardChoices(this.run, 3);
+      const overlay = document.getElementById("arena-overlay");
+      overlay.style.display = "flex";
+      this._overlayKbIdx = 0;
+      overlay.innerHTML = `
+        <div class="overlay-header">
+          <span>ELIGE UNA RECOMPENSA DE SALA</span>
+          <button class="px-btn sm" onclick="game._afterRewardFlow()">SALTAR ➔</button>
+        </div>
+        <div class="cards-grid">
+          ${choices.map((c, idx) => `
+            <div class="reward-card tier-${c.tier}" onclick="game.claimReward(${idx})">
+              <span class="tier-label">${c.tier}${c.upgradedByLuck ? " ★ SUERTE" : ""}</span>
+              <img src="${c.sprite}" alt="${c.name}" />
+              <div style="font-family:var(--font-pixel); font-size:8px;">${c.name}</div>
+              <div style="font-size:16px; color:#cbd5e1;">${c.desc}</div>
+            </div>
+          `).join("")}
+        </div>
+        <div style="font-size:16px; color:#93c5fd; text-align:center;">Los objetos equipables se acumulan automáticamente en tu Pokémon activo.</div>
+      `;
+      this._pendingRewards = choices;
+      });
+    }
+
+    _itemNeedsTarget(item) {
+      if (item.kind === "relic" || item.id === "amulet_coin") return false;
+      return ["held", "candy", "evolve", "iv_cap", "vitamin", "heal", "pp", "revive"].includes(item.kind);
+    }
+
+    claimReward(idx) {
+      const item = this._pendingRewards && this._pendingRewards[idx];
+      if (!item) { this._afterRewardFlow(); return; }
+      this._beep(720, 0.08);
+      if (this._itemNeedsTarget(item)) {
+        this.openPartyMenu(false, { item, onDone: () => this._afterRewardFlow() });
+        return;
+      }
+      this._applyPickedItem(item);
+      this._afterRewardFlow();
+    }
+
+    // Flujo estricto de pisos:
+    // - Salas 1 a 9 del bioma: avanzan directamente a la siguiente sala del mismo bioma (SALA X/10)
+    // - Sala 10 del bioma (Guardián/Jefe): tras ganarla sale la Sala Especial / Campamento / Entrenamiento (NO cuenta como piso)
+    // - Tras la Sala Especial: salen las 3 puertas para elegir el siguiente bioma (Piso + 1, Sala 1/10)
+    _afterRewardFlow() {
+      if (this.run.inPostBiomeSpecial) {
+        this.run.inPostBiomeSpecial = false;
+        this._showNextBiomeDoors();
+        return;
+      }
+      if (this.run.floor % 10 === 0) {
+        this._showPostBiomeChoice();
+      } else {
+        const nextFloor = this.run.floor + 1;
+        const nextMode = (nextFloor % 10 === 0) ? "wild" : (Math.random() < 0.25 ? "trainer" : "wild");
+        this._enterFloor(nextFloor, nextMode);
+      }
+    }
+
+    // Tras salir de una sala especial/campamento/tienda/santuario
+    _finishSpecialRoom() {
+      if (this.run.shopReturnToBattle) {
+        this.run.shopReturnToBattle = false;
+        document.getElementById("arena-overlay").style.display = "none";
+        this.sceneMode = "battle";
+        const enemyPlate = document.getElementById("enemy-plate");
+        const playerPlate = document.getElementById("player-plate");
+        if (enemyPlate) enemyPlate.style.display = "";
+        if (playerPlate) playerPlate.style.display = "";
+        updateBattleHUD(this.run, this.run.enemyParty[this.run.enemyIdx], this._getActivePlayer(), id => !!this.meta.unlocked[id]);
+        this._showMainCommands();
+        return;
+      }
+      if (this.run.inPostBiomeSpecial) {
+        this.run.inPostBiomeSpecial = false;
+        this._showNextBiomeDoors();
+      } else {
+        this.run.visitedSpecialFloor = this.run.floor;
+        const nextFloor = this.run.floor + 1;
+        const nextMode = (nextFloor % 10 === 0) ? "wild" : (Math.random() < 0.25 ? "trainer" : "wild");
+        this._enterFloor(nextFloor, nextMode);
+      }
+    }
+
+    // Elección tras completar 10 pisos de un bioma (NO avanza el contador de piso)
+    _showPostBiomeChoice() {
+      this.sceneMode = "doors";
+      document.getElementById("enemy-plate").style.display = "none";
+      document.getElementById("player-plate").style.display = "none";
+
+      const overlay = document.getElementById("arena-overlay");
+      overlay.style.display = "flex";
+      this._overlayKbIdx = 0;
+      overlay.innerHTML = `
+        <div class="overlay-header">
+          <span>PISO ${this.run.floor} · FIN DE ${this.run.biome.name.toUpperCase()}</span>
+          <span class="gold-text">NO CUENTA COMO PISO</span>
+        </div>
+        <div class="cards-grid">
+          <div class="reward-card tier-maestro" onclick="game.pickPostBiomeOption('random_special')">
+            <div style="font-size:34px;">🎲</div>
+            <div style="font-family:var(--font-pixel); font-size:8.5px; color:#fde68a;">SALA ESPECIAL AL AZAR</div>
+            <div style="font-size:16px; color:#cbd5e1;">Mercader, Santuario o Shiny (gratis de piso)</div>
+          </div>
+          <div class="reward-card tier-raro" onclick="game.pickPostBiomeOption('camp')">
+            <div style="font-size:34px;">🔥</div>
+            <div style="font-family:var(--font-pixel); font-size:8.5px; color:#fde68a;">CAMPAMENTO</div>
+            <div style="font-size:16px; color:#cbd5e1;">Descansar: cura 100% PS y PP al equipo</div>
+          </div>
+          <div class="reward-card tier-epico" onclick="game.pickPostBiomeOption('train')">
+            <div style="font-size:34px;">⚔</div>
+            <div style="font-family:var(--font-pixel); font-size:8.5px; color:#fde68a;">ENTRENAMIENTO</div>
+            <div style="font-size:16px; color:#cbd5e1;">Sube +2 niveles a todo tu equipo</div>
+          </div>
+        </div>
+        <div style="font-size:16px; color:#93c5fd; text-align:center;">Después aparecerán las 3 puertas hacia el siguiente bioma (Piso ${this.run.floor + 1}).</div>
+      `;
+      this._setDialog(`Has superado los 10 pisos de ${this.run.biome.name}.`, "Elige una sala especial, campamento o entrenamiento.");
+    }
+
+    pickPostBiomeOption(kind) {
+      this._beep(620, 0.08);
+      this.run.inPostBiomeSpecial = true;
+      if (kind === "camp") {
+        this.run.bagPotionCharges = this.run.bagPotionMax ?? 2;
+        if (!this.run.relics.includes("cafetera_rota")) {
+          this.run.team.forEach(m => {
+            if (m.hp > 0) {
+              m.hp = m.maxHp;
+              m.status = null;
+              m.moves.forEach(mv => { mv.pp = mv.maxPp; });
+            }
+          });
+        }
+        this._setDialog("Has descansado en el campamento. ¡Equipo y pociones de mochila recargados!");
+        this._finishSpecialRoom();
+      } else if (kind === "train") {
+        this.run.team.forEach(m => {
+          m.level += 2;
+          const st = computeStats(m, m.level, m.ivs, m.nature, m.shinyTier, this.run.relics);
+          m.stats = st; m.maxHp = st.maxHp; m.hp = Math.min(m.maxHp, m.hp + 12);
+          m._evoCheckPending = true;
+        });
+        this._setDialog("¡Sesión de entrenamiento completada! Todo el equipo sube +2 niveles.");
+        this._runPendingEvolutions(() => this._finishSpecialRoom());
+      } else {
+        const pool = ["shop", "shrine", "shiny_room"];
+        const pick = pool[Math.floor(Math.random() * pool.length)];
+        if (pick === "shop") {
+          this.run.lastShopFloor = this.run.floor;
+          this._openVisualShop();
+        } else if (pick === "shrine") {
+          this._openAscensionShrine();
+        } else {
+          // Combate bonus en Sala Shiny que NO cuenta como piso
+          this._enterFloor(this.run.floor, "shiny_room");
+        }
+      }
+    }
+
+    // 3 puertas de los 3 posibles siguientes biomas -> avanzan al piso floor + 1 (ej. 10 -> 11)
+    _showNextBiomeDoors() {
+      this.sceneMode = "doors";
+      document.getElementById("enemy-plate").style.display = "none";
+      document.getElementById("player-plate").style.display = "none";
+
+      const doors = generateNextBiomeDoors(this.run);
+      this._pendingDoors = doors;
+      const overlay = document.getElementById("arena-overlay");
+      overlay.style.display = "flex";
+      this._overlayKbIdx = 0;
+      overlay.innerHTML = `
+        <div class="overlay-header">
+          <span>ELIGE EL SIGUIENTE BIOMA · PISO ${this.run.floor + 1}</span>
+          <span class="gold-text">${this.run.money} P</span>
+        </div>
+        <div class="cards-grid">
+          ${doors.map((d, idx) => `
+            <div class="reward-card tier-raro" onclick="game.chooseDoor(${idx})">
+              <div style="font-size:34px;">🚪</div>
+              <div style="font-family:var(--font-pixel); font-size:8.5px; color:#fde68a;">${d.title}</div>
+              <div style="font-size:17px; color:#cbd5e1;">${d.hint}</div>
+            </div>
+          `).join("")}
+        </div>
+        <div style="font-size:16px; color:#93c5fd; text-align:center;">Las salas especiales y campamentos no cuentan como piso. Entrarás en el Piso ${this.run.floor + 1}.</div>
+      `;
+      this._setDialog("Tres portales se abren hacia nuevos biomas...", `Elige tu destino para el Piso ${this.run.floor + 1}.`);
+    }
+
+    _applyPickedItem(item, targetMon = null) {
+      const target = targetMon || this._getActivePlayer();
+      if (item.kind === "ball") {
+        this.run.bag[item.ballType] = (this.run.bag[item.ballType] || 0) + item.qty;
+      } else if (item.kind === "status") {
+        this.run.team.forEach(m => { m.status = null; });
+      } else if (item.kind === "heal" && target) {
+        const amt = Math.max(1, Math.floor(target.maxHp * (item.healPct || 0.25)));
+        target.hp = Math.min(target.maxHp, target.hp + amt);
+      } else if (item.kind === "pp" && target) {
+        (target.moves || []).forEach(mv => { mv.pp = Math.min(mv.maxPp, mv.pp + (item.ppAmt || 10)); });
+      } else if (item.kind === "revive" && target) {
+        target.hp = Math.max(1, Math.floor(target.maxHp * (item.healPct || 0.5)));
+        target.status = null;
+      } else if (item.kind === "vitamin" && target) {
+        target.heldItems.push("type_boost");
+      } else if (item.kind === "money") {
+        this.run.money += item.moneyAmt;
+      } else if (item.kind === "pack") {
+        this.meta.packs += 1;
+        this._saveMeta();
+      } else if (item.kind === "relic") {
+        const rid = item.relicId || item.id;
+        this.run.relics.push(rid);
+        this._setDialog(`¡${item.name} guardado en el inventario del jugador!`);
+      } else if (item.kind === "held" && target) {
+        target.heldItems.push(item.heldId);
+      } else if (item.kind === "candy" && target) {
+        target.level += item.lvlAmt;
+        const st = computeStats(target, target.level, target.ivs, target.nature, target.shinyTier, this.run.relics);
+        target.stats = st; target.maxHp = st.maxHp; target.hp = st.maxHp;
+        target._evoCheckPending = true;
+      } else if (item.kind === "evolve" && target) {
+        this._triggerItemEvolution(target, item);
+        return;
+      } else if (item.kind === "iv_cap" && target) {
+        if (item.capMode === "all") {
+          target.ivs = { hp: 31, atk: 31, def: 31, spa: 31, spd: 31, spe: 31 };
+        } else {
+          const keys = ["hp", "atk", "def", "spa", "spd", "spe"];
+          const k = keys.find(key => target.ivs[key] < 31) || "atk";
+          target.ivs[k] = 31;
+        }
+        if (this.meta.unlocked[target.id]) {
+          this.meta.unlocked[target.id].ivs = { ...target.ivs };
+          this._saveMeta();
+        }
+      }
+      if (target) {
+        const enemy = this.run.enemyParty ? this.run.enemyParty[this.run.enemyIdx] : null;
+        updateBattleHUD(this.run, enemy, this._getActivePlayer(), id => !!this.meta.unlocked[id]);
+      }
+    }
+
+    // 3 PUERTAS CON CÁMARA HACIA EL FONDO
+    _showThreeDoors(combatOnly = false) {
+      this.sceneMode = "doors";
+      document.getElementById("enemy-plate").style.display = "none";
+      document.getElementById("player-plate").style.display = "none";
+
+      const doors = generateThreeDoors(this.run, combatOnly);
+      this._pendingDoors = doors;
+      const overlay = document.getElementById("arena-overlay");
+      overlay.style.display = "flex";
+      this._overlayKbIdx = 0;
+      overlay.innerHTML = `
+        <div class="overlay-header">
+          <span>PISO ${this.run.floor} DESPEJADO · ELIGE TU RUTA DE ASCENSO</span>
+          <span class="gold-text">${this.run.money} P</span>
+        </div>
+        <div class="cards-grid">
+          ${doors.map((d, idx) => `
+            <div class="reward-card tier-${d.style === "shiny" ? "maestro" : d.style === "anomaly" ? "rogue" : "raro"}" onclick="game.chooseDoor(${idx})">
+              <div style="font-size:34px;">${d.style === "shiny" ? "✨" : d.style === "shop" ? "🏮" : d.style === "camp" ? "🔥" : d.style === "shrine" ? "🔮" : d.style === "anomaly" ? "🌀" : "🚪"}</div>
+              <div style="font-family:var(--font-pixel); font-size:8.5px; color:#fde68a;">${d.title}</div>
+              <div style="font-size:17px; color:#cbd5e1;">${d.hint}</div>
+            </div>
+          `).join("")}
+        </div>
+        <div style="font-size:16px; color:#93c5fd; text-align:center;">Las salas de combate avanzan al Piso ${this.run.floor + 1}. Las salas especiales y campamentos no cuentan como piso.</div>
+      `;
+      this._setDialog("La cámara avanza hacia tres entradas en la penumbra...", "Elige una ruta para continuar el ascenso.");
+    }
+
+    chooseDoor(idx) {
+      const door = this._pendingDoors && this._pendingDoors[idx];
+      if (!door) return;
+      this._beep(560, 0.08);
+      if (door.biome) this.run.biome = door.biome;
+      const nextFloor = this.run.floor + 1;
+
+      // Las salas especiales, campamentos y tiendas NO cuentan como piso
+      if (door.id === "shop") {
+        this.run.lastShopFloor = this.run.floor;
+        this.run.visitedSpecialFloor = this.run.floor;
+        this._openVisualShop();
+      } else if (door.id === "camp") {
+        this.run.visitedSpecialFloor = this.run.floor;
+        this.sceneMode = "camp";
+        this._openCampfireRoom();
+      } else if (door.id === "shrine") {
+        this.run.visitedSpecialFloor = this.run.floor;
+        this.sceneMode = "shrine";
+        this._openAscensionShrine();
+      } else {
+        this._enterFloor(nextFloor, door.id);
+      }
+    }
+
+    _getShopRestockCost() {
+      return 200 * ((this.run.shopRestockCount || 0) + 1);
+    }
+
+    _openVisualShop(forceNewStock = false) {
+      this.sceneMode = "shop";
+      if (forceNewStock || !this.run.shopStock || this.run.shopFloor !== this.run.floor) {
+        this.run.shopStock = rollRewardChoices(this.run, 4).map(it => ({ ...it, sold: false }));
+        this.run.shopFloor = this.run.floor;
+        if (!forceNewStock) this.run.shopRestockCount = 0;
+      }
+      const stock = this.run.shopStock;
+      const restockCost = this._getShopRestockCost();
+      const overlay = document.getElementById("arena-overlay");
+      overlay.style.display = "flex";
+      this._overlayKbIdx = 0;
+      overlay.innerHTML = `
+        <div class="overlay-header">
+          <span>MERCADER ABISAL (PISO ${this.run.floor})</span>
+          <div class="btn-row">
+            <span class="gold-text">${this.run.money} P</span>
+            <button class="px-btn sm" onclick="game.restockShop()">↻ RESTOCK (${restockCost} P)</button>
+            <button class="px-btn sm primary" onclick="game._finishSpecialRoom()">SALIR ▶</button>
+          </div>
+        </div>
+        <div class="cards-grid">
+          ${stock.map((it, idx) => `
+            <div class="reward-card tier-${it.tier} ${it.sold ? "sold" : ""}" style="${it.sold ? "opacity:0.4; pointer-events:none;" : ""}" onclick="game.buyShopItem(${idx})">
+              <img src="${it.sprite}" alt="${it.name}" />
+              <div style="font-family:var(--font-pixel); font-size:8px;">${it.name}</div>
+              <div style="font-size:15px; color:#cbd5e1;">${it.desc}</div>
+              <div class="gold-text" style="font-family:var(--font-pixel); font-size:8px;">${it.sold ? "AGOTADO" : (it.price || 350) + " P"}</div>
+            </div>
+          `).join("")}
+        </div>
+      `;
+    }
+
+    restockShop() {
+      const cost = this._getShopRestockCost();
+      if (this.run.money < cost) {
+        this._setDialog(`Necesitas ${cost} P para hacer restock en la tienda.`);
+        return;
+      }
+      this.run.money -= cost;
+      this.run.shopRestockCount = (this.run.shopRestockCount || 0) + 1;
+      this._beep(660, 0.08);
+      this._setDialog(`¡Tienda renovada! El próximo restock costará ${this._getShopRestockCost()} P.`);
+      updateBattleHUD(this.run, this.run.enemyParty[this.run.enemyIdx], this._getActivePlayer(), id => !!this.meta.unlocked[id]);
+      this._openVisualShop(true);
+    }
+
+    buyShopItem(idx) {
+      const it = this.run.shopStock && this.run.shopStock[idx];
+      if (!it || it.sold) return;
+      const cost = it?.price || 350;
+      if (this.run.money < cost) {
+        this._setDialog("No tienes suficientes monedas para ese artículo.");
+        return;
+      }
+      this.run.money -= cost;
+      it.sold = true;
+      this._beep(780, 0.08);
+      if (this._itemNeedsTarget(it)) {
+        const itemWithRef = { ...it, _shopRef: it, price: cost };
+        this.openPartyMenu(false, { item: itemWithRef, onDone: () => this._openVisualShop(false) });
+        return;
+      }
+      this._applyPickedItem(it);
+      updateBattleHUD(this.run, this.run.enemyParty[this.run.enemyIdx], this._getActivePlayer(), id => !!this.meta.unlocked[id]);
+      this._openVisualShop(false);
+    }
+
+    _openCampfireRoom() {
+      const noRest = this.run.relics.includes("cafetera_rota");
+      const overlay = document.getElementById("arena-overlay");
+      overlay.style.display = "flex";
+      this._overlayKbIdx = 0;
+      overlay.innerHTML = `
+        <div class="overlay-header">
+          <span>CAMPAMENTO DE RUTA (PISO ${this.run.floor})</span>
+          <span>Elige una acción</span>
+        </div>
+        <div class="cards-grid">
+          <div class="reward-card tier-raro" onclick="game.campAction('rest')">
+            <div style="font-size:32px;">🔥</div>
+            <div style="font-family:var(--font-pixel); font-size:8px;">DESCANSAR</div>
+            <div style="font-size:16px;">${noRest ? "Desactivado por Cafetera Rota" : "Cura 100% de PS y PP al equipo"}</div>
+          </div>
+          <div class="reward-card tier-epico" onclick="game.campAction('train')">
+            <div style="font-size:32px;">⚔</div>
+            <div style="font-family:var(--font-pixel); font-size:8px;">ENTRENAR</div>
+            <div style="font-size:16px;">Sube +2 niveles a todo tu equipo</div>
+          </div>
+        </div>
+      `;
+    }
+
+    campAction(kind) {
+      if (kind === "rest") {
+        if (this.run.relics.includes("cafetera_rota")) return;
+        this.run.bagPotionCharges = this.run.bagPotionMax ?? 2;
+        this.run.team.forEach(m => {
+          if (m.hp > 0) {
+            m.hp = m.maxHp;
+            m.status = null;
+            m.moves.forEach(mv => { mv.pp = mv.maxPp; });
+          }
+        });
+      } else {
+        this.run.team.forEach(m => {
+          m.level += 2;
+          const st = computeStats(m, m.level, m.ivs, m.nature, m.shinyTier, this.run.relics);
+          m.stats = st; m.maxHp = st.maxHp; m.hp = Math.min(m.maxHp, m.hp + 12);
+          m._evoCheckPending = true;
+        });
+      }
+      this._beep(660, 0.1);
+      this._runPendingEvolutions(() => this._finishSpecialRoom());
+    }
+
+    _openAscensionShrine() {
+      const overlay = document.getElementById("arena-overlay");
+      overlay.style.display = "flex";
+      this._overlayKbIdx = 0;
+      overlay.innerHTML = `
+        <div class="overlay-header">
+          <span>SANTUARIO DE ASCENSIÓN (PISO ${this.run.floor})</span>
+          <span>Bendición para tu Pokémon activo</span>
+        </div>
+        <div class="cards-grid">
+          <div class="reward-card tier-maestro" onclick="game.shrineAction('shiny')">
+            <div style="font-size:32px;">★</div>
+            <div style="font-family:var(--font-pixel); font-size:8px;">ASCENDER SHINY</div>
+            <div style="font-size:16px;">Sube +1 tier Shiny en la run y lo guarda en el Hub</div>
+          </div>
+          <div class="reward-card tier-epico" onclick="game.shrineAction('egg')">
+            <div style="font-size:32px;">📜</div>
+            <div style="font-family:var(--font-pixel); font-size:8px;">DESPERTAR MOV. ESPECIAL</div>
+            <div style="font-size:16px;">Desbloquea su Movimiento Especial para siempre</div>
+          </div>
+        </div>
+      `;
+    }
+
+    shrineAction(kind) {
+      const active = this._getActivePlayer();
+      if (active && this.meta.unlocked[active.id]) {
+        if (kind === "shiny") {
+          active.shinyTier = Math.min(3, (active.shinyTier || 0) + 1);
+          this.meta.unlocked[active.id].shinyTier = Math.max(this.meta.unlocked[active.id].shinyTier || 0, active.shinyTier);
+        } else {
+          this.meta.unlocked[active.id].eggUnlocked = true;
+        }
+        this._saveMeta();
+      }
+      this._beep(820, 0.1);
+      this._finishSpecialRoom();
+    }
+
+    // SANDBOX HELPERS
+    sbAddPacks() {
+      if (!this.meta.packsByTier) this.meta.packsByTier = { basico: 0, elite: 0, maestro: 0 };
+      this.meta.packsByTier.basico += 1;
+      this.meta.packsByTier.elite += 1;
+      this.meta.packsByTier.maestro += 1;
+      this._saveMeta();
+      this._showPackToast("¡Has recibido 3 sobres! (+1 Negro · +1 Gris · +1 Oro)", "maestro");
+      if (document.getElementById("screen-tcg").classList.contains("active")) renderTcgScreen(this);
+    }
+    sbAddMoney() { if (this.run) { this.run.money += 5000; updateBattleHUD(this.run, this.run.enemyParty[this.run.enemyIdx], this._getActivePlayer()); } }
+    sbJumpFloor(f) { if (!this.run) this.startNewRun(); this.phases.clear(); this._enterFloor(f); }
+    sbTriggerAnomaly() { if (!this.run) this.startNewRun(); this.phases.clear(); this._enterFloor(this.run.floor, "anomaly"); }
+    sbForceShiny() { if (!this.run) this.startNewRun(); this.phases.clear(); this._enterFloor(this.run.floor, "shiny_room"); }
+    sbOpenShop() { if (!this.run) this.startNewRun(); this.phases.clear(); this.run.shopReturnToBattle = (this.sceneMode === "battle"); this._openVisualShop(); }
+
+    async _resolveSpeciesById(id) {
+      let sp = this.pokedex.find(p => p.id === id);
+      if (sp) return sp;
+      sp = await fetchSpeciesById(id);
+      if (sp) {
+        this.pokedex.push(sp);
+        this.pokedex.sort((a, b) => a.id - b.id);
+      }
+      return sp;
+    }
+
+    async _triggerItemEvolution(target, item, onDone) {
+      if (this._evoState || this._evoChecking) {
+        if (onDone) onDone();
+        return;
+      }
+      this._evoChecking = true;
+      let cand = target;
+      let evoInfo = null;
+      try {
+        evoInfo = await getEvolutionInfo(this.pokedex.find(p => p.id === target.id) || target);
+        if (!evoInfo || !evoInfo.evolvesTo) {
+          for (const m of (this.run?.team || [])) {
+            if (!m || m === target) continue;
+            const mi = await getEvolutionInfo(this.pokedex.find(p => p.id === m.id) || m);
+            if (mi && mi.evolvesTo) { cand = m; evoInfo = mi; break; }
+          }
+        }
+        if (!evoInfo || !evoInfo.evolvesTo) {
+          if (item && item._shopRef) {
+            item._shopRef.sold = false;
+            this.run.money += (item._shopRef.price || 350);
+            updateBattleHUD(this.run, this.run.enemyParty?.[this.run.enemyIdx], this._getActivePlayer(), id => !!this.meta.unlocked[id]);
+          }
+          this._setDialog(`${target.name} y tu equipo no pueden evolucionar ahora mismo.`);
+          if (onDone) onDone();
+          return;
+        }
+        const nextSp = await this._resolveSpeciesById(evoInfo.evolvesTo);
+        if (!nextSp) {
+          if (item && item._shopRef) {
+            item._shopRef.sold = false;
+            this.run.money += (item._shopRef.price || 350);
+          }
+          this._setDialog(`No se encontraron datos de la evolución (#${evoInfo.evolvesTo}).`);
+          if (onDone) onDone();
+          return;
+        }
+        this._evoChecking = false;
+        this._playEvolutionSequence(cand, nextSp, onDone, {
+          isItem: true,
+          trigger: evoInfo.trigger || "use-item",
+          minLevel: evoInfo.minLevel,
+          chainDepth: 0
+        });
+      } finally {
+        this._evoChecking = false;
+      }
+    }
+
+    sbTestEvoItem() {
+      if (this._evoState || this._evoChecking) return;
+      if (!this.run) this.startNewRun();
+      const active = this._getActivePlayer();
+      if (!active) return;
+      this._triggerItemEvolution(active, { kind: "evolve", name: "Piedra de Prueba" }, () => {
+        const player = this._getActivePlayer();
+        const enemy = this.run.enemyParty && this.run.enemyParty[this.run.enemyIdx];
+        if (player && enemy) updateBattleHUD(this.run, enemy, player, id => !!this.meta.unlocked[id]);
+      });
+    }
+
+    async _runPendingEvolutions(onAllDone) {
+      if (this._evoChecking) return;
+      this._evoChecking = true;
+      const candidates = [];
+      try {
+        for (const mon of (this.run?.team || [])) {
+          if (!mon || !mon._evoCheckPending) continue;
+          mon._evoCheckPending = false;
+          if (mon._evoCancelledAtLevel === mon.level) continue;
+          if ((mon._evoChainDepth || 0) >= 3) continue;
+
+          const sp = this.pokedex.find(p => p.id === mon.id);
+          const info = await getEvolutionInfo(sp || mon);
+          if (info && info.evolvesTo) {
+            mon.evolvesTo = info.evolvesTo;
+            mon.evolveLevel = info.minLevel;
+            mon.evolveTrigger = info.trigger || "level-up";
+            mon._canItemEvolve = info.trigger === "use-item" || info.trigger === "trade";
+          }
+          if (info && info.evolvesTo && info.minLevel !== null && mon.level >= info.minLevel) {
+            const nextSp = await this._resolveSpeciesById(info.evolvesTo);
+            if (nextSp) {
+              candidates.push({ mon, nextSp, info });
+            }
+          }
+        }
+      } finally {
+        this._evoChecking = false;
+      }
+
+      if (!candidates.length) {
+        if (onAllDone) onAllDone();
+        return;
+      }
+
+      const next = () => {
+        const entry = candidates.shift();
+        if (!entry) {
+          if (onAllDone) onAllDone();
+          return;
+        }
+        this._playEvolutionSequence(entry.mon, entry.nextSp, next, {
+          isItem: false,
+          trigger: entry.info.trigger || "level-up",
+          minLevel: entry.info.minLevel,
+          chainDepth: entry.mon._evoChainDepth || 0
+        });
+      };
+      next();
+    }
+
+    _playEvolutionSequence(mon, nextSp, onDone, meta = {}) {
+      if (this._evoState) {
+        clearTimeout(this._evoState.timer);
+        clearInterval(this._evoState.swapTimer);
+      }
+      let el = document.getElementById("evolution-overlay");
+      if (!el) {
+        el = document.createElement("div");
+        el.id = "evolution-overlay";
+        el.className = "evolution-overlay";
+        (document.getElementById("main-stage") || document.getElementById("app") || document.body).appendChild(el);
+      }
+
+      const oldName = mon.name;
+      const isShiny = (mon.shinyTier || 0) > 0;
+      const oldSprite = getSpriteUrl(mon.id, isShiny);
+      const oldFallback = getSpriteUrl(mon.id, false);
+      const newSprite = getSpriteUrl(nextSp.id, isShiny);
+      const newFallback = getSpriteUrl(nextSp.id, false);
+      const durationMs = 4200;
+      const startAt = Date.now();
+
+      // Precargar el sprite evolucionado para evitar parpadeos en blanco
+      const preload = new Image();
+      preload.src = newSprite;
+      let resolvedNewSprite = newSprite;
+      preload.onerror = () => { resolvedNewSprite = newFallback; };
+
+      const methodLabel = meta.isItem
+        ? (meta.trigger === "trade" ? "Intercambio / Cordón Unión" : "Objeto evolutivo")
+        : (meta.trigger === "happiness" ? `Amistad (Nv.${meta.minLevel || 25})` : `Nivel ${meta.minLevel || mon.level}`);
+
+      this._evoState = {
+        phase: "running",
+        evolved: false,
+        mon,
+        nextSp,
+        onDone,
+        isItem: !!meta.isItem,
+        chainDepth: meta.chainDepth || 0,
+        timer: null,
+        swapTimer: null,
+        oldFallback,
+        newFallback
+      };
+
+      el.style.display = "flex";
+      el.innerHTML = `
+        <div class="evo-card">
+          <div class="evo-title">✦ ¡${oldName.toUpperCase()} ESTÁ EVOLUCIONANDO!</div>
+          <div class="evo-subtitle">${methodLabel}</div>
+          <div class="evo-stage">
+            <img id="evo-sprite-img" class="evo-sprite is-evolving" src="${oldSprite}" alt="${oldName}" />
+          </div>
+          <div class="evo-progress-track"><div id="evo-progress-fill" class="evo-progress-fill"></div></div>
+          <div class="evo-msg" id="evo-msg-text">¿Qué? ¡${oldName} está cambiando!</div>
+          <div class="evo-hint" id="evo-hint-text">${meta.isItem ? "Evolución activada por objeto" : "Pulsa [ESC] para cancelar la evolución"}</div>
+          <div class="evo-btn-row">
+            <button class="px-btn sm crimson" id="evo-cancel-btn" onclick="game.cancelEvolution()">${meta.isItem ? "ACEPTAR..." : "CANCELAR [ESC]"}</button>
+          </div>
+        </div>
+      `;
+
+      const imgEl = document.getElementById("evo-sprite-img");
+      if (imgEl) {
+        imgEl.onerror = () => {
+          imgEl.onerror = null;
+          imgEl.src = imgEl.src.includes(`/${nextSp.id}.png`) ? newFallback : oldFallback;
+        };
+      }
+
+      let showNew = false;
+      this._evoState.swapTimer = setInterval(() => {
+        if (!this._evoState || this._evoState.phase !== "running") return;
+        const img = document.getElementById("evo-sprite-img");
+        const fill = document.getElementById("evo-progress-fill");
+        const pct = Math.min(100, ((Date.now() - startAt) / durationMs) * 100);
+        if (fill) fill.style.width = pct + "%";
+        showNew = !showNew;
+        if (img && pct > 35) img.src = showNew ? resolvedNewSprite : oldSprite;
+      }, 220);
+
+      this._evoState.timer = setTimeout(() => {
+        this._completeEvolution();
+      }, durationMs);
+    }
+
+    cancelEvolution() {
+      const st = this._evoState;
+      if (!st || st.phase !== "running") return;
+      clearTimeout(st.timer);
+      clearInterval(st.swapTimer);
+      st.phase = "done";
+      st.evolved = false;
+      st.mon._evoCheckPending = false;
+      if (!st.isItem) st.mon._evoCancelledAtLevel = st.mon.level;
+
+      const img = document.getElementById("evo-sprite-img");
+      const msg = document.getElementById("evo-msg-text");
+      const hint = document.getElementById("evo-hint-text");
+      const btn = document.getElementById("evo-cancel-btn");
+      if (img) {
+        img.classList.remove("is-evolving");
+        img.src = getSpriteUrl(st.mon.id, (st.mon.shinyTier || 0) > 0);
+      }
+      if (msg) msg.textContent = `¿Eh? ¡${st.mon.name} dejó de evolucionar!`;
+      if (hint) hint.textContent = "Pulsa [ENTER] o [ESC] para continuar";
+      if (btn) {
+        btn.textContent = "CONTINUAR [ENTER]";
+        btn.className = "px-btn sm primary";
+        btn.onclick = () => this.finishEvolutionOverlay();
+      }
+      this._beep(260, 0.12);
+    }
+
+    _completeEvolution() {
+      const st = this._evoState;
+      if (!st || st.phase !== "running") return;
+      clearTimeout(st.timer);
+      clearInterval(st.swapTimer);
+      st.phase = "done";
+      st.evolved = true;
+
+      const { mon, nextSp } = st;
+      const oldName = mon.name;
+      const prevMax = mon.maxHp;
+
+      mon.id = nextSp.id;
+      mon.name = nextSp.name;
+      mon.types = [...nextSp.types];
+      mon.bst = nextSp.bst;
+      mon.stage = nextSp.stage || mon.stage;
+      mon.ability = nextSp.ability || mon.ability;
+      mon.passive = nextSp.passive || mon.passive;
+      mon.eggMove = nextSp.eggMove || mon.eggMove;
+      mon.evolvesTo = nextSp.evolvesTo || null;
+      mon.evolveLevel = typeof nextSp.evolveLevel === "number" ? nextSp.evolveLevel : null;
+      mon.evolveTrigger = nextSp.evolveTrigger || null;
+      mon._canItemEvolve = nextSp.evolveTrigger === "use-item" || nextSp.evolveTrigger === "trade";
+
+      const newStats = computeStats(mon, mon.level, mon.ivs, mon.nature, mon.shinyTier, this.run.relics);
+      mon.stats = newStats;
+      mon.maxHp = newStats.maxHp;
+      mon.hp = Math.min(mon.maxHp, mon.hp + Math.max(0, mon.maxHp - prevMax));
+
+      if (!this.meta.unlocked[nextSp.id]) {
+        this.meta.unlocked[nextSp.id] = {
+          catches: 1, candies: 0, shinyTier: mon.shinyTier || 0,
+          nature: mon.nature, passiveUnlocked: false, eggUnlocked: false,
+          costReduced: 0, ivs: { ...mon.ivs }
+        };
+        this._saveMeta();
+      } else if ((mon.shinyTier || 0) > (this.meta.unlocked[nextSp.id].shinyTier || 0)) {
+        this.meta.unlocked[nextSp.id].shinyTier = mon.shinyTier;
+        this._saveMeta();
+      }
+
+      // Permitir evoluciones encadenadas (ej. Bulbasaur -> Ivysaur -> Venusaur al saltar a Nv.100)
+      if (!st.isItem && (st.chainDepth || 0) < 3) {
+        mon._evoChainDepth = (st.chainDepth || 0) + 1;
+        mon._evoCheckPending = true;
+      }
+
+      const active = this._getActivePlayer();
+      const enemy = this.run.enemyParty ? this.run.enemyParty[this.run.enemyIdx] : null;
+      if (active === mon) this.renderer.setBattleSprites(active, enemy);
+      updateBattleHUD(this.run, enemy, active, id => !!this.meta.unlocked[id]);
+
+      const img = document.getElementById("evo-sprite-img");
+      const msg = document.getElementById("evo-msg-text");
+      const hint = document.getElementById("evo-hint-text");
+      const fill = document.getElementById("evo-progress-fill");
+      const btn = document.getElementById("evo-cancel-btn");
+      if (fill) fill.style.width = "100%";
+      if (img) {
+        img.classList.remove("is-evolving");
+        img.classList.add("is-done");
+        img.src = getSpriteUrl(nextSp.id, (mon.shinyTier || 0) > 0);
+      }
+      if (msg) msg.textContent = `¡Enhorabuena! ¡${oldName} evolucionó a ${nextSp.name}!`;
+      if (hint) hint.textContent = "Pulsa [ENTER] o [ESC] para continuar";
+      if (btn) {
+        btn.textContent = "CONTINUAR [ENTER]";
+        btn.className = "px-btn sm primary";
+        btn.onclick = () => this.finishEvolutionOverlay();
+      }
+      [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => this._beep(f, 0.09), i * 95));
+    }
+
+    finishEvolutionOverlay() {
+      const st = this._evoState;
+      const el = document.getElementById("evolution-overlay");
+      if (el) el.style.display = "none";
+      this._evoState = null;
+
+      if (st && st.evolved && st.mon && st.mon._evoCheckPending) {
+        this._runPendingEvolutions(st.onDone);
+        return;
+      }
+      if (st && st.onDone) st.onDone();
+      this._refreshKbFocus();
+    }
+
+    _getKbContext() {
+      const evoEl = document.getElementById("evolution-overlay");
+      if (evoEl && evoEl.style.display === "flex") return "evolution";
+
+      const sumEl = document.getElementById("pokemon-summary-overlay");
+      if (sumEl && sumEl.style.display === "flex") return "summary";
+
+      const pactEl = document.getElementById("party-action-menu");
+      if (pactEl && pactEl.style.display === "flex") return "party_action";
+
+      const partyEl = document.getElementById("party-screen-overlay");
+      if (partyEl && partyEl.style.display === "flex") return "party";
+
+      if (document.getElementById("screen-run")?.classList.contains("active")) {
+        const overlay = document.getElementById("arena-overlay");
+        if (overlay && overlay.style.display === "flex") return "overlay";
+        return "console";
+      }
+      if (document.getElementById("screen-title")?.classList.contains("active")) return "title";
+      if (document.getElementById("screen-hub")?.classList.contains("active")) return "hub";
+      if (document.getElementById("screen-tcg")?.classList.contains("active")) return "tcg";
+      return null;
+    }
+
+    _refreshKbFocus() {
+      document.querySelectorAll(".kb-focus").forEach(el => el.classList.remove("kb-focus"));
+      const ctx = this._getKbContext();
+      if (ctx === "party_action") {
+        const btns = Array.from(document.querySelectorAll("#party-action-menu .party-action-btn:not(:disabled)"));
+        if (!btns.length) return;
+        this._partyActionIdx = Math.max(0, Math.min(btns.length - 1, this._partyActionIdx || 0));
+        btns[this._partyActionIdx].classList.add("kb-focus");
+      } else if (ctx === "party") {
+        const slots = Array.from(document.querySelectorAll("#party-screen-overlay .hgss-slot:not(.empty)"));
+        if (!slots.length) return;
+        this._partyKbIdx = Math.max(0, Math.min(slots.length - 1, this._partyKbIdx || 0));
+        slots[this._partyKbIdx].classList.add("kb-focus");
+      } else if (ctx === "overlay") {
+        const items = Array.from(document.querySelectorAll("#arena-overlay .reward-card:not(.sold), #arena-overlay button:not(:disabled)"));
+        if (!items.length) return;
+        this._overlayKbIdx = Math.max(0, Math.min(items.length - 1, this._overlayKbIdx || 0));
+        items[this._overlayKbIdx].classList.add("kb-focus");
+      } else if (ctx === "console") {
+        const btns = Array.from(document.querySelectorAll("#console-actions button:not(:disabled)"));
+        if (!btns.length) return;
+        this._consoleKbIdx = Math.max(0, Math.min(btns.length - 1, this._consoleKbIdx || 0));
+        btns[this._consoleKbIdx].classList.add("kb-focus");
+      } else if (ctx === "title") {
+        const btns = Array.from(document.querySelectorAll("#screen-title .title-menu-item:not(:disabled)"));
+        if (!btns.length) return;
+        this._titleKbIdx = Math.max(0, Math.min(btns.length - 1, this._titleKbIdx || 0));
+        btns[this._titleKbIdx].classList.add("kb-focus");
+      }
+    }
+
+    handleKeyDown(e) {
+      const tag = (e.target && e.target.tagName) || "";
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      const key = e.key;
+      const ctx = this._getKbContext();
+      if (!ctx) return;
+
+      const isNav = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " ", "Enter", "Escape", "i", "I"].includes(key);
+      if (isNav) e.preventDefault();
+
+      if (ctx === "evolution") {
+        if (key === "Escape" && this._evoState?.phase === "running") { this.cancelEvolution(); return; }
+        if ((key === " " || key === "Enter" || key === "Escape") && this._evoState?.phase === "done") { this.finishEvolutionOverlay(); return; }
+        return;
+      }
+
+      if (ctx === "summary") {
+        const order = ["stats", "ivs", "moves"];
+        const cur = order.indexOf(this._summaryState?.tab || "stats");
+        if (key === "Escape") { this.closePokemonSummary(); return; }
+        if (key === "i" || key === "I") { this.switchPokemonSummaryTab("ivs"); return; }
+        if (key === "ArrowRight") { this.switchPokemonSummaryTab(order[(cur + 1) % order.length]); return; }
+        if (key === "ArrowLeft") { this.switchPokemonSummaryTab(order[(cur - 1 + order.length) % order.length]); return; }
+        if (key === " " || key === "Enter") {
+          this.switchPokemonSummaryTab(order[(cur + 1) % order.length]);
+        }
+        return;
+      }
+
+      if (ctx === "party_action") {
+        const btns = Array.from(document.querySelectorAll("#party-action-menu .party-action-btn:not(:disabled)"));
+        if (key === "Escape") { this.closePartyActionMenu(); return; }
+        if (!btns.length) return;
+        if (key === "ArrowDown" || key === "ArrowRight") this._partyActionIdx = ((this._partyActionIdx || 0) + 1) % btns.length;
+        if (key === "ArrowUp" || key === "ArrowLeft") this._partyActionIdx = ((this._partyActionIdx || 0) - 1 + btns.length) % btns.length;
+        if (key === " " || key === "Enter") { btns[this._partyActionIdx || 0].click(); return; }
+        this._refreshKbFocus();
+        return;
+      }
+
+      if (ctx === "party") {
+        const slots = Array.from(document.querySelectorAll("#party-screen-overlay .hgss-slot:not(.empty)"));
+        if (key === "Escape") {
+          if (!this._partyForced || this._activeItemPick) this.closePartyMenu();
+          return;
+        }
+        if (!slots.length) return;
+        const n = slots.length;
+        let idx = this._partyKbIdx || 0;
+        if (key === "ArrowRight") idx = (idx + 1) % n;
+        if (key === "ArrowLeft") idx = (idx - 1 + n) % n;
+        if (key === "ArrowDown") idx = Math.min(n - 1, idx + 2);
+        if (key === "ArrowUp") idx = Math.max(0, idx - 2);
+        if (key === " " || key === "Enter") { slots[idx].click(); return; }
+        this._partyKbIdx = idx;
+        this._refreshKbFocus();
+        return;
+      }
+
+      if (ctx === "overlay") {
+        const items = Array.from(document.querySelectorAll("#arena-overlay .reward-card:not(.sold), #arena-overlay button:not(:disabled)"));
+        if (key === "Escape") {
+          if (this.sceneMode === "shop") this._finishSpecialRoom();
+          return;
+        }
+        if (!items.length) return;
+        let idx = this._overlayKbIdx || 0;
+        if (key === "ArrowRight" || key === "ArrowDown") idx = (idx + 1) % items.length;
+        if (key === "ArrowLeft" || key === "ArrowUp") idx = (idx - 1 + items.length) % items.length;
+        if (key === " " || key === "Enter") { items[idx].click(); return; }
+        this._overlayKbIdx = idx;
+        this._refreshKbFocus();
+        return;
+      }
+
+      if (ctx === "console") {
+        if (key === "Escape") { this._showMainCommands(); return; }
+        const btns = Array.from(document.querySelectorAll("#console-actions button:not(:disabled)"));
+        if (!btns.length) return;
+        let idx = this._consoleKbIdx || 0;
+        if (key === "ArrowRight") idx = (idx + 1) % btns.length;
+        if (key === "ArrowLeft") idx = (idx - 1 + btns.length) % btns.length;
+        if (key === "ArrowDown") idx = (idx + 2) % btns.length;
+        if (key === "ArrowUp") idx = (idx - 2 + btns.length) % btns.length;
+        if (key === " " || key === "Enter") { btns[idx].click(); return; }
+        this._consoleKbIdx = idx;
+        this._refreshKbFocus();
+        return;
+      }
+
+      if (ctx === "title") {
+        const btns = Array.from(document.querySelectorAll("#screen-title .title-menu-item:not(:disabled)"));
+        if (!btns.length) return;
+        let idx = this._titleKbIdx || 0;
+        if (key === "ArrowDown" || key === "ArrowRight") idx = (idx + 1) % btns.length;
+        if (key === "ArrowUp" || key === "ArrowLeft") idx = (idx - 1 + btns.length) % btns.length;
+        if (key === " " || key === "Enter") { btns[idx].click(); return; }
+        this._titleKbIdx = idx;
+        this._refreshKbFocus();
+        return;
+      }
+
+      if (ctx === "tcg" && (key === " " || key === "Enter")) {
+        if (this.tcgPhase === "cut") { this.completePackCut(); return; }
+        if (this.tcgPhase === "reveal" && this.currentTcgCard) {
+          if (!this.currentTcgCard.flipped) this.flipCurrentTcgCard();
+          else this.finishTcgPack();
+          return;
+        }
+      }
+
+      if ((ctx === "hub" || ctx === "tcg") && key === "Escape") {
+        this.goTitle();
+      }
+    }
+  }
+
+  window.addEventListener("DOMContentLoaded", () => {
+    window.game = new PokeAbyssGame();
+    window.addEventListener("keydown", e => window.game.handleKeyDown(e));
+  });
+
+  // Escala proporcional exacta centrada en el viewport (sin position:fixed ni recortes)
+  function applyFixedStageScale() {
+    const app = document.getElementById("app");
+    if (!app) return;
+    app.style.transform = "none";
+    const baseW = Math.max(968, app.offsetWidth || 968);
+    const baseH = Math.max(720, app.offsetHeight || 720);
+    const availW = Math.max(100, window.innerWidth - 12);
+    const availH = Math.max(100, window.innerHeight - 12);
+    const scale = Math.min(availW / baseW, availH / baseH);
+    app.style.transformOrigin = "center center";
+    app.style.transform = `scale(${scale.toFixed(4)})`;
+  }
+  window.addEventListener("resize", applyFixedStageScale);
+  window.addEventListener("DOMContentLoaded", () => {
+    applyFixedStageScale();
+    setTimeout(applyFixedStageScale, 150);
+  });
+  window.addEventListener("load", applyFixedStageScale);
+
+})(window.PokeAbyss);
+
+
+/* ----------------------------------------------------------------------------
+   [MÚSICA DE MENÚ CON CROSSFADE]  (origen: menu_music.js)
+   ---------------------------------------------------------------------------- */
+/* ============================================================================
+   MÚSICA DE MENÚ CON CROSSFADE DE POTENCIA CONSTANTE (WEB AUDIO API)
+   Compatible con class RetroSound (SFX) o con el audio nativo de PokeAbyssGame
+   ============================================================================ */
+
+// Compatibilidad: si no existe un objeto global SFX, creamos un adaptador ligero
+// que reutiliza AudioContext y se sincroniza con window.game.soundEnabled.
+const _menuSfxAdapter = (typeof SFX !== 'undefined' && SFX) ? SFX : {
+  ctx: null,
+  get enabled() {
+    if (window.game && typeof window.game.soundEnabled === 'boolean') {
+      return window.game.soundEnabled;
+    }
+    return true;
+  },
+  ensure() {
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) this.ctx = new AC();
+    }
+    if (this.ctx && this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+    return this.ctx;
+  }
+};
+
+class MenuMusicController {
+  constructor(sfx, tracks, { volume = 0.22, fadeSec = 5.5 } = {}) {
+    this.sfx = sfx;
+    this.tracks = tracks;
+    this.volume = volume;
+    this.fadeSec = fadeSec;
+    this.buffers = new Map();
+    this.active = null; // { source, gainNode }
+    this.lastIdx = -1;
+    this.nextTimer = null;
+    this.token = 0;
+    this.playing = false;
+    this.wantMenuMusic = false;
+  }
+
+  async loadBuffer(url) {
+    if (this.buffers.has(url)) return this.buffers.get(url);
+    const ctx = this.sfx.ensure();
+    if (!ctx) return null;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`No se pudo cargar ${url} (${res.status})`);
+    const ab = await res.arrayBuffer();
+    const buf = await ctx.decodeAudioData(ab);
+    this.buffers.set(url, buf);
+    return buf;
+  }
+
+  pickNextIndex() {
+    if (this.tracks.length <= 1) return 0;
+    let idx = this.lastIdx;
+    while (idx === this.lastIdx) {
+      idx = Math.floor(Math.random() * this.tracks.length);
+    }
+    return idx;
+  }
+
+  // Curva equal-power: mantiene la energía sonora estable durante el cruce
+  applyEqualPower(param, fromVal, toVal, durationSec, ctx) {
+    const now = ctx.currentTime;
+    const dur = Math.max(0.05, durationSec);
+    const steps = 64;
+    const curve = new Float32Array(steps);
+    for (let i = 0; i < steps; i++) {
+      const t = i / (steps - 1);
+      curve[i] = toVal > fromVal
+        ? fromVal + (toVal - fromVal) * Math.sin(t * Math.PI * 0.5)
+        : toVal + (fromVal - toVal) * Math.cos(t * Math.PI * 0.5);
+    }
+    if (typeof param.cancelAndHoldAtTime === 'function') {
+      param.cancelAndHoldAtTime(now);
+    } else {
+      param.cancelScheduledValues(now);
+    }
+    param.setValueCurveAtTime(curve, now + 0.005, dur);
+  }
+
+  async playNext(useCrossfade = true) {
+    if (!this.wantMenuMusic || !this.sfx.enabled || !this.tracks.length) return;
+    const ctx = this.sfx.ensure();
+    if (!ctx) return;
+
+    const myToken = ++this.token;
+    clearTimeout(this.nextTimer);
+
+    const idx = this.pickNextIndex();
+    const url = this.tracks[idx];
+    let buf;
+    try {
+      buf = await this.loadBuffer(url);
+    } catch (err) {
+      console.warn('[MENU_MUSIC]', err.message);
+      return;
+    }
+
+    if (!buf || myToken !== this.token || !this.wantMenuMusic || !this.sfx.enabled) return;
+
+    this.lastIdx = idx;
+    const source = ctx.createBufferSource();
+    source.buffer = buf;
+
+    const gainNode = ctx.createGain();
+    gainNode.gain.value = 0;
+    source.connect(gainNode);
+    gainNode.connect(ctx.destination);
+
+    // Si una pista es corta, reduce el fundido para no solapar demasiado
+    const effFade = Math.min(this.fadeSec, Math.max(0.25, buf.duration * 0.35));
+    const now = ctx.currentTime;
+
+    source.start(now);
+    this.applyEqualPower(gainNode.gain, 0, this.volume, useCrossfade ? effFade : 1.4, ctx);
+
+    if (this.active) {
+      const old = this.active;
+      const oldLevel = Math.max(0.0001, old.gainNode.gain.value);
+      this.applyEqualPower(old.gainNode.gain, oldLevel, 0, effFade, ctx);
+      try { old.source.stop(now + effFade + 0.08); } catch (_) {}
+    }
+
+    this.active = { source, gainNode };
+    this.playing = true;
+
+    const nextMs = Math.max(200, (buf.duration - effFade) * 1000);
+    this.nextTimer = setTimeout(() => {
+      if (myToken === this.token) this.playNext(true);
+    }, nextMs);
+  }
+
+  // Mantiene la música sonando sin reiniciar al navegar entre menús
+  syncScreen(screenId) {
+    const MENU_SCREENS = new Set(['screen-title', 'screen-hub', 'screen-tcg']);
+    this.wantMenuMusic = MENU_SCREENS.has(screenId);
+
+    if (this.wantMenuMusic && this.sfx.enabled) {
+      if (!this.playing) this.playNext(false);
+    } else {
+      this.stop(1.6);
+    }
+  }
+
+  syncMute() {
+    if (!this.sfx.enabled) {
+      this.stop(0.35);
+    } else if (this.wantMenuMusic && !this.playing) {
+      this.playNext(false);
+    }
+  }
+
+  stop(fadeOutSec = 1.6) {
+    this.token++;
+    clearTimeout(this.nextTimer);
+    this.nextTimer = null;
+
+    if (!this.active || !this.sfx.ctx) {
+      this.active = null;
+      this.playing = false;
+      return;
+    }
+
+    const ctx = this.sfx.ctx;
+    const old = this.active;
+    this.active = null;
+    this.playing = false;
+
+    const startVal = Math.max(0.0001, old.gainNode.gain.value);
+    const dur = Math.max(0.05, fadeOutSec);
+    this.applyEqualPower(old.gainNode.gain, startVal, 0, dur, ctx);
+    try { old.source.stop(ctx.currentTime + dur + 0.08); } catch (_) {}
+  }
+}
+
+window.MENU_MUSIC = new MenuMusicController(
+  _menuSfxAdapter,
+  [
+    'assets/audio/PTT-20261217-WA0017.mp3',
+    'assets/audio/menu_piano_sintetico.mp3'
+    // Añade aquí más pistas .mp3/.wav del menú para alargar la rotación
+  ],
+  { volume: 0.22, fadeSec: 5.5 }
+);
+
+// Desbloqueo automático de AudioContext en la primera interacción del usuario
+const unlockMenuAudio = () => {
+  _menuSfxAdapter.ensure();
+  if (document.getElementById('screen-title')?.classList.contains('active') ||
+      document.getElementById('screen-hub')?.classList.contains('active') ||
+      document.getElementById('screen-tcg')?.classList.contains('active')) {
+    window.MENU_MUSIC.syncScreen(
+      document.querySelector('.screen.active')?.id || 'screen-title'
+    );
+  }
+  window.removeEventListener('pointerdown', unlockMenuAudio);
+  window.removeEventListener('keydown', unlockMenuAudio);
+};
+window.addEventListener('pointerdown', unlockMenuAudio);
+window.addEventListener('keydown', unlockMenuAudio);
+
+
+/* ----------------------------------------------------------------------------
+   [EXTENSIÓN SANDBOX: SUBIR DE NIVEL Y EVOLUCIONES]  (origen: sandbox-levelup.js)
+   ---------------------------------------------------------------------------- */
+// Extensión Sandbox para PokéAbyss: subir de nivel rápidamente y disparar evoluciones
+(function () {
+  function attachSandboxLevelUp() {
+    if (!window.game) {
+      window.addEventListener("DOMContentLoaded", () => setTimeout(attachSandboxLevelUp, 0), { once: true });
+      return;
+    }
+    window.game.sbLevelUp = function (amount = 10, wholeTeam = false, setExact = false) {
+      if (this._evoState || this._evoChecking) return;
+      if (!this.run) this.startNewRun();
+      if (!this.run || !this.run.team || !this.run.team.length) return;
+
+      const ns = window.PokeAbyss || {};
+      const computeStats = ns.BattleMath && ns.BattleMath.computeStats;
+      const updateBattleHUD = ns.BattleHUD && ns.BattleHUD.updateBattleHUD;
+
+      const targets = wholeTeam
+        ? this.run.team
+        : [this._getActivePlayer()].filter(Boolean);
+
+      targets.forEach(m => {
+        const prevLevel = m.level || 1;
+        const prevMaxHp = m.maxHp || 1;
+        m.level = setExact
+          ? Math.max(1, Math.min(100, amount))
+          : Math.min(100, prevLevel + amount);
+        m.nextXp = m.level * 28;
+        if (m.level !== prevLevel) {
+          m._evoCancelledAtLevel = null;
+        }
+        m._evoChainDepth = 0;
+        m._evoCheckPending = true;
+        if (computeStats) {
+          const st = computeStats(m, m.level, m.ivs, m.nature, m.shinyTier, this.run.relics);
+          m.stats = st;
+          m.maxHp = st.maxHp;
+          if (m.hp > 0) {
+            m.hp = Math.min(m.maxHp, m.hp + Math.max(0, m.maxHp - prevMaxHp));
+          }
+        }
+      });
+
+      const refreshHud = () => {
+        const player = this._getActivePlayer();
+        const enemy = this.run.enemyParty && this.run.enemyParty[this.run.enemyIdx];
+        if (this.renderer && player && enemy) {
+          this.renderer.setBattleSprites(player, enemy);
+        }
+        if (updateBattleHUD && player) {
+          updateBattleHUD(this.run, enemy, player, id => !!this.meta.unlocked[id]);
+        }
+        if (typeof this._beep === "function") this._beep(740, 0.08);
+        const label = setExact
+          ? `Nivel fijado en ${amount}`
+          : `+${amount} nivel${amount === 1 ? "" : "es"}`;
+        if (typeof this._setDialog === "function") {
+          this._setDialog(`[SANDBOX] ${label} ${wholeTeam ? "para todo el equipo" : "para el Pokémon activo"}.`);
+        }
+      };
+
+      if (window.PokeAbyssEvolution && typeof window.PokeAbyssEvolution.processPendingEvolutions === "function") {
+        window.PokeAbyssEvolution.processPendingEvolutions(this, refreshHud);
+      } else if (typeof this._runPendingEvolutions === "function") {
+        this._runPendingEvolutions(refreshHud);
+      } else {
+        refreshHud();
+      }
+    };
+  }
+
+  if (document.readyState === "loading") {
+    window.addEventListener("DOMContentLoaded", () => setTimeout(attachSandboxLevelUp, 0), { once: true });
+  } else {
+    attachSandboxLevelUp();
+  }
+})();
