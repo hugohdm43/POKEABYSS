@@ -4,24 +4,241 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>POKÉABYSS — El Ascenso del Inframundo</title>
+  <link rel="icon" type="image/x-icon" href="favicon.ico" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+<!-- ENTORNO ABISAL AMBIENTAL (se muestra en pantallas grandes / ultrawide / 16:10) -->
+<div id="abyss-ambient-bg" aria-hidden="true">
+  <div class="abyss-bg-echo"></div>
+  <div class="abyss-bg-vignette"></div>
+
+  <!-- Flanco izquierdo: arco de ruinas + cristales amatista y cian -->
+  <svg class="abyss-flank abyss-flank-left" viewBox="0 0 360 900" preserveAspectRatio="xMinYMid slice" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="ab-rock-l" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#090612" />
+        <stop offset="70%" stop-color="#150f28" />
+        <stop offset="100%" stop-color="#221740" />
+      </linearGradient>
+      <linearGradient id="ab-amethyst-l" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#f0abfc" />
+        <stop offset="38%" stop-color="#a855f7" />
+        <stop offset="100%" stop-color="#4c1d95" />
+      </linearGradient>
+      <linearGradient id="ab-amethyst-dark-l" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#7c3aed" />
+        <stop offset="100%" stop-color="#2e1065" />
+      </linearGradient>
+      <linearGradient id="ab-cyan-l" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#cffafe" />
+        <stop offset="40%" stop-color="#38bdf8" />
+        <stop offset="100%" stop-color="#1e3a8a" />
+      </linearGradient>
+      <radialGradient id="ab-glow-purple-l" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="rgba(168,85,247,0.45)" />
+        <stop offset="100%" stop-color="rgba(168,85,247,0)" />
+      </radialGradient>
+      <radialGradient id="ab-glow-cyan-l" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="rgba(56,189,248,0.4)" />
+        <stop offset="100%" stop-color="rgba(56,189,248,0)" />
+      </radialGradient>
+    </defs>
+
+    <!-- Halos luminosos -->
+    <circle cx="95" cy="705" r="150" fill="url(#ab-glow-purple-l)" />
+    <circle cx="140" cy="215" r="115" fill="url(#ab-glow-cyan-l)" />
+
+    <!-- Pared rocosa izquierda y arcos de ruina -->
+    <path d="M0,0 L125,0 L98,95 L138,200 L84,315 L120,440 L72,565 L145,700 L185,900 L0,900 Z" fill="url(#ab-rock-l)" opacity="0.96" />
+    <path d="M125,0 L132,0 L106,96 L146,202 L92,316 L128,442 L80,566 L152,702 L192,900 L182,900 L142,702 L68,566 L116,440 L80,314 L134,200 L94,94 Z" fill="#312456" opacity="0.55" />
+
+    <!-- Pilar de piedra abisal con muescas -->
+    <g opacity="0.88">
+      <rect x="34" y="340" width="54" height="310" fill="#18122b" stroke="#3b2d63" stroke-width="2" />
+      <rect x="26" y="328" width="70" height="16" fill="#231a3f" stroke="#4c3f78" stroke-width="2" />
+      <rect x="44" y="365" width="8" height="260" fill="#2a1f4a" opacity="0.65" />
+      <rect x="64" y="380" width="6" height="240" fill="#0d0919" opacity="0.65" />
+      <!-- Runas luminosas en el pilar -->
+      <path d="M56,410 L62,422 L56,434 L50,422 Z M56,458 L62,470 L56,482 L50,470 Z M56,506 L62,518 L56,530 L50,518 Z" fill="#38bdf8" opacity="0.55" />
+    </g>
+
+    <!-- Racimo superior de cristales cian y amatista -->
+    <g>
+      <polygon points="108,0 138,0 156,120 112,162" fill="url(#ab-amethyst-dark-l)" opacity="0.9" />
+      <polygon points="122,0 138,0 152,115 128,142" fill="url(#ab-amethyst-l)" opacity="0.55" />
+      <polygon points="62,140 128,96 158,195 96,248" fill="url(#ab-cyan-l)" opacity="0.92" />
+      <polygon points="96,248 128,96 158,195" fill="#0284c7" opacity="0.38" />
+      <polygon points="118,125 145,180 128,188" fill="#e0f2fe" opacity="0.65" />
+      <polygon points="168,235 196,178 214,242 184,268" fill="url(#ab-amethyst-l)" opacity="0.88" />
+      <polygon points="184,268 196,178 214,242" fill="#3b0764" opacity="0.38" />
+    </g>
+
+    <!-- Racimo inferior principal de cristales facetados -->
+    <g>
+      <polygon points="18,900 44,615 92,650 118,900" fill="url(#ab-amethyst-dark-l)" />
+      <polygon points="44,615 92,650 82,900 56,900" fill="url(#ab-amethyst-l)" />
+      <polygon points="44,615 62,730 48,790" fill="#fae8ff" opacity="0.5" />
+
+      <polygon points="88,900 136,568 186,625 170,900" fill="url(#ab-amethyst-l)" />
+      <polygon points="136,568 186,625 170,900 132,900" fill="#4c1d95" opacity="0.62" />
+      <polygon points="136,568 118,690 134,760 150,655" fill="#f5d0fe" opacity="0.68" />
+
+      <polygon points="154,900 218,672 254,735 224,900" fill="url(#ab-cyan-l)" />
+      <polygon points="218,672 254,735 224,900 198,900" fill="#0c4a6e" opacity="0.5" />
+      <polygon points="218,672 204,765 220,785" fill="#ecfeff" opacity="0.7" />
+
+      <polygon points="222,900 264,775 292,812 270,900" fill="url(#ab-amethyst-l)" opacity="0.88" />
+    </g>
+
+    <!-- Fragmentos flotantes y destellos -->
+    <g>
+      <polygon points="212,418 228,392 240,420 225,442" fill="url(#ab-cyan-l)" opacity="0.85" />
+      <polygon points="244,538 256,518 266,540 254,556" fill="url(#ab-amethyst-l)" opacity="0.8" />
+      <polygon points="164,344 172,332 180,344 172,356" fill="#fde68a" opacity="0.75" />
+      <polygon points="268,290 275,279 282,290 275,301" fill="#67e8f9" opacity="0.7" />
+    </g>
+  </svg>
+
+  <!-- Flanco derecho: arco de ruinas + cristales amatista y cian (en espejo armónico) -->
+  <svg class="abyss-flank abyss-flank-right" viewBox="0 0 360 900" preserveAspectRatio="xMaxYMid slice" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="ab-rock-r" x1="1" y1="0" x2="0" y2="0">
+        <stop offset="0%" stop-color="#090612" />
+        <stop offset="70%" stop-color="#150f28" />
+        <stop offset="100%" stop-color="#221740" />
+      </linearGradient>
+      <linearGradient id="ab-amethyst-r" x1="1" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#f0abfc" />
+        <stop offset="38%" stop-color="#a855f7" />
+        <stop offset="100%" stop-color="#4c1d95" />
+      </linearGradient>
+      <linearGradient id="ab-amethyst-dark-r" x1="1" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#7c3aed" />
+        <stop offset="100%" stop-color="#2e1065" />
+      </linearGradient>
+      <linearGradient id="ab-cyan-r" x1="1" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#cffafe" />
+        <stop offset="40%" stop-color="#38bdf8" />
+        <stop offset="100%" stop-color="#1e3a8a" />
+      </linearGradient>
+      <radialGradient id="ab-glow-purple-r" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="rgba(168,85,247,0.45)" />
+        <stop offset="100%" stop-color="rgba(168,85,247,0)" />
+      </radialGradient>
+      <radialGradient id="ab-glow-cyan-r" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="rgba(56,189,248,0.4)" />
+        <stop offset="100%" stop-color="rgba(56,189,248,0)" />
+      </radialGradient>
+    </defs>
+
+    <circle cx="255" cy="690" r="150" fill="url(#ab-glow-purple-r)" />
+    <circle cx="215" cy="245" r="115" fill="url(#ab-glow-cyan-r)" />
+
+    <path d="M360,0 L232,0 L264,112 L222,232 L274,348 L242,468 L286,582 L210,715 L172,900 L360,900 Z" fill="url(#ab-rock-r)" opacity="0.96" />
+    <path d="M232,0 L225,0 L256,112 L214,234 L266,348 L234,470 L278,582 L202,716 L165,900 L175,900 L212,716 L290,582 L246,468 L278,348 L226,232 L268,110 Z" fill="#312456" opacity="0.55" />
+
+    <!-- Pilar de piedra abisal derecho -->
+    <g opacity="0.88">
+      <rect x="272" y="290" width="54" height="330" fill="#18122b" stroke="#3b2d63" stroke-width="2" />
+      <rect x="264" y="278" width="70" height="16" fill="#231a3f" stroke="#4c3f78" stroke-width="2" />
+      <rect x="308" y="315" width="8" height="275" fill="#2a1f4a" opacity="0.65" />
+      <path d="M298,358 L304,370 L298,382 L292,370 Z M298,412 L304,424 L298,436 L292,424 Z M298,466 L304,478 L298,490 L292,478 Z" fill="#c084fc" opacity="0.58" />
+    </g>
+
+    <!-- Racimo superior derecho -->
+    <g>
+      <polygon points="248,0 218,0 198,130 242,172" fill="url(#ab-amethyst-dark-r)" opacity="0.9" />
+      <polygon points="295,165 228,125 198,220 264,274" fill="url(#ab-cyan-r)" opacity="0.92" />
+      <polygon points="264,274 228,125 198,220" fill="#0284c7" opacity="0.38" />
+      <polygon points="238,150 214,208 232,216" fill="#e0f2fe" opacity="0.65" />
+      <polygon points="184,272 158,216 140,280 170,305" fill="url(#ab-amethyst-r)" opacity="0.86" />
+    </g>
+
+    <!-- Racimo inferior principal derecho -->
+    <g>
+      <polygon points="342,900 314,600 268,642 242,900" fill="url(#ab-amethyst-dark-r)" />
+      <polygon points="314,600 268,642 278,900 306,900" fill="url(#ab-amethyst-r)" />
+      <polygon points="314,600 296,725 310,785" fill="#fae8ff" opacity="0.5" />
+
+      <polygon points="270,900 218,554 168,616 186,900" fill="url(#ab-amethyst-r)" />
+      <polygon points="218,554 168,616 186,900 222,900" fill="#4c1d95" opacity="0.62" />
+      <polygon points="218,554 236,678 220,748 204,640" fill="#f5d0fe" opacity="0.68" />
+
+      <polygon points="200,900 136,660 100,726 132,900" fill="url(#ab-cyan-r)" />
+      <polygon points="136,660 100,726 132,900 156,900" fill="#0c4a6e" opacity="0.5" />
+      <polygon points="136,660 150,756 134,778" fill="#ecfeff" opacity="0.7" />
+
+      <polygon points="134,900 94,768 64,808 86,900" fill="url(#ab-amethyst-r)" opacity="0.88" />
+    </g>
+
+    <!-- Fragmentos flotantes -->
+    <g>
+      <polygon points="146,446 130,420 118,448 134,470" fill="url(#ab-cyan-r)" opacity="0.85" />
+      <polygon points="116,564 104,544 94,566 106,582" fill="url(#ab-amethyst-r)" opacity="0.8" />
+      <polygon points="188,368 180,356 172,368 180,380" fill="#fde68a" opacity="0.75" />
+      <polygon points="88,312 81,301 74,312 81,323" fill="#c084fc" opacity="0.72" />
+    </g>
+  </svg>
+
+  <!-- Borde superior: estalactitas sutiles para exceso vertical (16:10 / monitores altos) -->
+  <svg class="abyss-trim abyss-trim-top" viewBox="0 0 1920 140" preserveAspectRatio="xMidYMin slice" xmlns="http://www.w3.org/2000/svg">
+    <path d="M0,0 L1920,0 L1920,46 L1810,88 L1750,36 L1630,74 L1540,28 L1420,62 L1320,24 L1185,54 L1065,18 L960,44 L845,20 L720,56 L585,26 L465,68 L350,30 L245,78 L120,38 L0,62 Z" fill="#0d081a" opacity="0.92" />
+    <polygon points="245,78 228,36 262,36" fill="#7c3aed" opacity="0.45" />
+    <polygon points="720,56 706,24 734,24" fill="#38bdf8" opacity="0.42" />
+    <polygon points="1185,54 1170,22 1200,22" fill="#a855f7" opacity="0.45" />
+    <polygon points="1630,74 1612,34 1648,34" fill="#38bdf8" opacity="0.45" />
+  </svg>
+
+  <!-- Borde inferior: crestas cristalinas sutiles -->
+  <svg class="abyss-trim abyss-trim-bottom" viewBox="0 0 1920 140" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">
+    <path d="M0,140 L0,76 L140,104 L265,62 L410,98 L560,72 L715,108 L865,86 L960,112 L1090,84 L1235,106 L1380,68 L1535,96 L1685,60 L1825,94 L1920,74 L1920,140 Z" fill="#0b0716" opacity="0.92" />
+    <polygon points="265,62 246,112 284,112" fill="#a855f7" opacity="0.45" />
+    <polygon points="560,72 544,118 576,118" fill="#38bdf8" opacity="0.42" />
+    <polygon points="1380,68 1362,116 1398,116" fill="#38bdf8" opacity="0.42" />
+    <polygon points="1685,60 1666,114 1704,114" fill="#a855f7" opacity="0.48" />
+  </svg>
+
+  <!-- Partículas flotantes pixeladas -->
+  <div class="abyss-motes">
+    <span class="abyss-mote m-purple" style="left:4%;bottom:8%;animation-delay:0s;animation-duration:9s;"></span>
+    <span class="abyss-mote m-cyan" style="left:8%;bottom:24%;animation-delay:-2s;animation-duration:11s;"></span>
+    <span class="abyss-mote m-gold" style="left:12%;bottom:14%;animation-delay:-4s;animation-duration:10s;"></span>
+    <span class="abyss-mote m-purple" style="left:16%;bottom:32%;animation-delay:-6s;animation-duration:13s;"></span>
+    <span class="abyss-mote m-cyan" style="left:6%;bottom:52%;animation-delay:-1s;animation-duration:12s;"></span>
+    <span class="abyss-mote m-purple" style="left:14%;bottom:66%;animation-delay:-5s;animation-duration:9.5s;"></span>
+    <span class="abyss-mote m-gold" style="left:22%;bottom:6%;animation-delay:-3s;animation-duration:11.5s;"></span>
+    <span class="abyss-mote m-cyan" style="left:36%;bottom:3%;animation-delay:-7s;animation-duration:10.5s;"></span>
+    <span class="abyss-mote m-purple" style="left:52%;bottom:2%;animation-delay:-2.5s;animation-duration:12.5s;"></span>
+    <span class="abyss-mote m-gold" style="left:66%;bottom:4%;animation-delay:-4.5s;animation-duration:11s;"></span>
+    <span class="abyss-mote m-cyan" style="left:78%;bottom:9%;animation-delay:-1.5s;animation-duration:10s;"></span>
+    <span class="abyss-mote m-purple" style="left:85%;bottom:28%;animation-delay:-3.5s;animation-duration:12s;"></span>
+    <span class="abyss-mote m-gold" style="left:90%;bottom:16%;animation-delay:-6.5s;animation-duration:9.5s;"></span>
+    <span class="abyss-mote m-cyan" style="left:94%;bottom:40%;animation-delay:-0.8s;animation-duration:11s;"></span>
+    <span class="abyss-mote m-purple" style="left:88%;bottom:60%;animation-delay:-5.2s;animation-duration:13s;"></span>
+    <span class="abyss-mote m-cyan" style="left:96%;bottom:10%;animation-delay:-7.4s;animation-duration:10.2s;"></span>
+    <span class="abyss-mote m-purple" style="left:28%;top:12%;animation-delay:-3.2s;animation-duration:14s;"></span>
+    <span class="abyss-mote m-cyan" style="left:72%;top:10%;animation-delay:-6.1s;animation-duration:13.5s;"></span>
+  </div>
+</div>
+
 <div id="app">
   <!-- BARRA SUPERIOR DE UTILIDADES -->
   <header id="topbar">
     <div class="brand">
       <span class="brand-gem">◆ POKÉABYSS</span>
       <span id="top-luck-badge" class="luck-pill">SUERTE: D (0)</span>
+      <span id="top-user-badge" class="user-pill" style="display:none;" title="Cuenta conectada"></span>
     </div>
     <nav class="controls">
       <button class="px-btn sm" onclick="game.goTitle()">MENÚ</button>
       <button class="px-btn sm" onclick="game.openHub()">ALMAS / EQUIPO</button>
       <button class="px-btn sm gold" onclick="game.openTcg()">SOBRES TCG (<span id="top-pack-count">0</span>)</button>
       <button class="px-btn sm" id="btn-sound" onclick="game.toggleSound()">SONIDO: ON</button>
+      <button class="px-btn sm" id="btn-options" onclick="game.toggleOptionsMenu()" title="Opciones (ESC)">⚙ OPCIONES</button>
       <button class="px-btn sm crimson" onclick="game.toggleSandbox()">⚙ SANDBOX</button>
     </nav>
   </header>
@@ -47,8 +264,8 @@
   <!-- ESCENARIO PRINCIPAL -->
   <main id="main-stage">
     <!-- 1. PANTALLA DE TÍTULO -->
-    <section id="screen-title" class="screen active">
-      <canvas id="title-canvas" width="960" height="540"></canvas>
+    <section id="screen-title" class="screen">
+      <canvas id="title-canvas" width="1272" height="670"></canvas>
       <div class="title-vignette"></div>
 
       <div class="title-hud-top">
@@ -76,6 +293,10 @@
         <button class="title-menu-item" onclick="game.openTcg()">
           <span>▶ ALTAR SOBRES TCG</span>
           <span class="pack-badge" id="menu-pack-badge">3</span>
+        </button>
+        <button class="title-menu-item" onclick="game.openOptionsMenu()">
+          <span>▶ OPCIONES</span>
+          <span class="menu-key-hint">ESC</span>
         </button>
         <button class="title-menu-item" onclick="game.toggleSound()">
           <span id="menu-sound-label">▶ SONIDO: ON</span>
@@ -258,7 +479,7 @@
     <!-- 4. PANTALLA DE COMBATE Y EXPLORACIÓN DE SALAS -->
     <section id="screen-run" class="screen">
       <div class="arena-wrap">
-        <canvas id="battle-canvas" width="960" height="540"></canvas>
+        <canvas id="battle-canvas" width="1272" height="530"></canvas>
 
         <!-- HUD Superior Izquierdo: Poké Balls del Equipo + Reliquias Activas -->
         <div class="run-hud-tl">
@@ -335,6 +556,134 @@
   </main>
   <!-- NOTIFICACIÓN DE SOBRE RECIBIDO -->
   <div id="pack-toast" class="pack-toast" style="display:none;"></div>
+
+  <!-- PANTALLA DE CARGA E INICIO DE SESIÓN -->
+  <div id="boot-auth-overlay" class="boot-auth-overlay active">
+    <div class="boot-bg"></div>
+    <div class="boot-vignette"></div>
+
+    <div class="boot-top-bar">
+      <span id="boot-audio-hint" class="boot-audio-hint" style="display:none;">Pulsa o haz clic para activar la música</span>
+      <button class="px-btn sm" id="boot-sound-btn" onclick="game.toggleSound()">SONIDO: ON</button>
+    </div>
+
+    <div class="boot-card">
+      <div class="boot-subtitle">◆ ROGUELIKE TÁCTICO · EL ASCENSO DEL INFRAMUNDO</div>
+      <h1 class="boot-title">POKÉABYSS</h1>
+
+      <!-- Vista 1: Carga completa de recursos -->
+      <div id="boot-loading-view" class="boot-view">
+        <div class="boot-progress-meta">
+          <span id="boot-status-text">Preparando el Inframundo...</span>
+          <span id="boot-pct-text" class="gold-text">0%</span>
+        </div>
+        <div class="boot-progress-track">
+          <div class="boot-progress-fill" id="boot-progress-fill"></div>
+        </div>
+        <div class="boot-chips">
+          <span class="boot-chip" id="boot-chip-images">○ IMÁGENES</span>
+          <span class="boot-chip" id="boot-chip-music">○ MÚSICA</span>
+          <span class="boot-chip" id="boot-chip-fonts">○ FUENTES</span>
+          <span class="boot-chip" id="boot-chip-dex">○ POKÉDEX</span>
+        </div>
+      </div>
+
+      <!-- Vista 2: Bienvenida breve al restaurar sesión -->
+      <div id="boot-welcome-view" class="boot-view" style="display:none;">
+        <div class="boot-welcome-badge">◆ SESIÓN RESTAURADA</div>
+        <div class="boot-welcome-name" id="boot-welcome-name">Entrenador</div>
+        <div class="boot-welcome-sub">Entrando al Umbral del Abismo...</div>
+      </div>
+
+      <!-- Vista 3: Inicio de sesión / Registro -->
+      <div id="boot-auth-view" class="boot-view" style="display:none;">
+        <div class="auth-tabs">
+          <button type="button" class="auth-tab active" id="auth-tab-login" onclick="game.setAuthTab('login')">INICIAR SESIÓN</button>
+          <button type="button" class="auth-tab" id="auth-tab-register" onclick="game.setAuthTab('register')">CREAR CUENTA</button>
+        </div>
+
+        <form id="auth-form" class="auth-form" onsubmit="game.submitAuthForm(event)" autocomplete="off">
+          <label class="auth-field">
+            <span>ENTRENADOR</span>
+            <input type="text" id="auth-username" class="auth-input" placeholder="Ej. AshKetchum" minlength="3" maxlength="20" required />
+          </label>
+          <label class="auth-field">
+            <span>CONTRASEÑA</span>
+            <input type="password" id="auth-password" class="auth-input" placeholder="Mínimo 4 caracteres" minlength="4" required />
+          </label>
+          <label class="auth-field" id="auth-confirm-wrap" style="display:none;">
+            <span>CONFIRMAR CONTRASEÑA</span>
+            <input type="password" id="auth-confirm" class="auth-input" placeholder="Repite la contraseña" minlength="4" />
+          </label>
+
+          <div id="auth-error" class="auth-error" style="display:none;"></div>
+
+          <button type="submit" class="px-btn gold auth-submit" id="auth-submit-btn">ENTRAR AL ABISMO ▶</button>
+        </form>
+
+        <div class="auth-note">
+          Tu sesión se guarda automáticamente en este navegador hasta que cierres sesión en el menú de opciones (ESC).
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MENÚ DESPLEGABLE DE OPCIONES -->
+  <div id="options-overlay" class="options-overlay" style="display:none;" onclick="if(event.target===this) game.closeOptionsMenu()">
+    <div class="options-modal" role="dialog" aria-modal="true" aria-labelledby="options-title">
+      <div class="options-header">
+        <span id="options-title">⚙ OPCIONES</span>
+        <button class="px-btn sm" onclick="game.closeOptionsMenu()" aria-label="Cerrar opciones">✕</button>
+      </div>
+
+      <div class="options-section">
+        <div class="options-sec-label">CUENTA DE ENTRENADOR</div>
+        <div class="options-account-card">
+          <div class="options-account-name">👤 <span id="opt-username">—</span></div>
+          <div class="options-account-stats">
+            <span>PISO MÁX.: <strong id="opt-max-floor">1</strong>/300</span>
+            <span>ALMAS: <strong id="opt-souls">0</strong></span>
+            <span>SOBRES: <strong id="opt-packs">0</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="options-section">
+        <div class="options-sec-label">AUDIO</div>
+        <div class="options-row">
+          <span>Sonido y música</span>
+          <button class="px-btn sm opt-kb-item" id="opt-sound-btn" onclick="game.toggleSound()">SONIDO: ON</button>
+        </div>
+        <div class="options-vol-row">
+          <div class="options-vol-head">
+            <span>Volumen de música</span>
+            <span id="opt-music-vol-val" class="gold-text">44%</span>
+          </div>
+          <input type="range" id="opt-music-vol" class="options-slider" min="0" max="100" value="44" oninput="game.setMusicVolume(this.value)" />
+        </div>
+      </div>
+
+      <div class="options-section options-actions">
+        <button class="px-btn opt-kb-item" id="opt-go-title-btn" onclick="game.closeOptionsMenu(); game.goTitle();">IR AL MENÚ PRINCIPAL</button>
+        <button class="px-btn crimson opt-kb-item" id="opt-logout-btn" onclick="game.requestLogout()">CERRAR SESIÓN</button>
+
+        <div id="opt-logout-confirm" class="options-confirm-box" style="display:none;">
+          <div class="options-confirm-text">
+            ¿Cerrar la sesión de <strong id="opt-logout-user">tu cuenta</strong>? Tu progreso permanente seguirá guardado.
+          </div>
+          <div id="opt-logout-warn" class="options-confirm-warn" style="display:none;">
+            ⚠ Tienes una partida en curso que no se guardará al salir.
+          </div>
+          <div class="options-confirm-btns">
+            <button class="px-btn sm crimson opt-kb-item" onclick="game.confirmLogout()">SÍ, CERRAR SESIÓN</button>
+            <button class="px-btn sm opt-kb-item" onclick="game.cancelLogout()">CANCELAR</button>
+          </div>
+        </div>
+
+        <button class="px-btn primary opt-kb-item" id="opt-resume-btn" onclick="game.closeOptionsMenu()">VOLVER AL JUEGO</button>
+      </div>
+    </div>
+  </div>
 </div>
 
 <!-- Script único consolidado (compatible con file:// y GitHub Pages) -->

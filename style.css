@@ -1710,3 +1710,635 @@ html, body {
     filter: brightness(1) drop-shadow(0 0 20px rgba(253, 224, 71, 0.9));
   }
 }
+
+/* === PARCHES v15: PANTALLA DE CARGA, LOGIN Y MENÚ DE OPCIONES === */
+
+/* Ajuste compacto del topbar para que quepan badge de usuario y botón OPCIONES en 968px */
+#topbar {
+  padding: 7px 10px;
+  gap: 6px;
+}
+#topbar .brand {
+  gap: 7px;
+  font-size: 9.5px;
+  min-width: 0;
+  flex-shrink: 1;
+}
+#topbar .luck-pill {
+  font-size: 7.5px;
+  padding: 4px 6px;
+  white-space: nowrap;
+}
+#topbar .controls {
+  gap: 4px;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+}
+#topbar .px-btn.sm {
+  font-size: 6.5px;
+  padding: 5px 6px;
+  white-space: nowrap;
+}
+.user-pill {
+  font-family: var(--font-pixel);
+  font-size: 7px;
+  color: #a7f3d0;
+  background: rgba(6, 78, 59, 0.55);
+  border: 1px solid #10b981;
+  padding: 4px 7px;
+  max-width: 112px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.menu-key-hint {
+  font-size: 7.5px;
+  color: #cbd5e1;
+  background: rgba(76, 63, 120, 0.65);
+  border: 1px solid #6d5ba6;
+  padding: 2px 5px;
+}
+
+/* Pantalla de carga + inicio de sesión */
+.boot-auth-overlay {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 300;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: #07050f;
+}
+.boot-auth-overlay.active {
+  display: flex;
+}
+.boot-bg {
+  position: absolute;
+  inset: 0;
+  background: url("assets/portada.jpg") center / cover no-repeat, radial-gradient(circle at top, #25154a 0%, #07050f 75%);
+  filter: blur(2px) brightness(0.42) saturate(1.1);
+  transform: scale(1.04);
+}
+.boot-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at center, rgba(19, 12, 42, 0.45) 0%, rgba(5, 4, 12, 0.92) 85%);
+  pointer-events: none;
+}
+.boot-top-bar {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.boot-audio-hint {
+  font-family: var(--font-vt);
+  font-size: 18px;
+  color: #fde68a;
+  background: rgba(14, 11, 29, 0.88);
+  border: 1px solid #f59e0b;
+  padding: 3px 10px;
+  animation: bootPulse 1.8s ease-in-out infinite;
+}
+@keyframes bootPulse {
+  0%, 100% { opacity: 0.72; }
+  50% { opacity: 1; }
+}
+
+.boot-card {
+  position: relative;
+  z-index: 2;
+  width: 460px;
+  max-width: calc(100% - 36px);
+  background: rgba(16, 12, 32, 0.94);
+  border: 3px solid var(--border-pixel);
+  box-shadow: 0 0 0 2px #1a1236, 0 18px 48px rgba(0, 0, 0, 0.75), 0 0 32px rgba(124, 58, 237, 0.35);
+  padding: 26px 26px 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.boot-subtitle {
+  font-family: var(--font-pixel);
+  font-size: 7.5px;
+  letter-spacing: 0.5px;
+  color: var(--accent-cyan);
+  text-align: center;
+}
+.boot-title {
+  font-family: var(--font-pixel);
+  font-size: 32px;
+  color: #f8fafc;
+  text-shadow: 0 4px 0 #4c1d95, 0 0 22px rgba(168, 85, 247, 0.8);
+  margin-bottom: 6px;
+  text-align: center;
+}
+.boot-view {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Vista de carga */
+.boot-progress-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-vt);
+  font-size: 20px;
+  color: #e2e8f0;
+}
+#boot-status-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.boot-progress-track {
+  width: 100%;
+  height: 18px;
+  background: #090712;
+  border: 2px solid #5b4b8a;
+  padding: 2px;
+  overflow: hidden;
+}
+.boot-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #7c3aed 0%, #38bdf8 60%, #fbbf24 100%);
+  transition: width 0.2s ease-out;
+  box-shadow: 0 0 12px rgba(168, 85, 247, 0.6);
+}
+.boot-chips {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.boot-chip {
+  font-family: var(--font-pixel);
+  font-size: 6.5px;
+  text-align: center;
+  padding: 6px 4px;
+  background: #141026;
+  border: 1px solid #3f3466;
+  color: #94a3b8;
+  transition: color 0.2s, border-color 0.2s, background 0.2s;
+}
+.boot-chip.done {
+  color: #a7f3d0;
+  background: rgba(6, 78, 59, 0.55);
+  border-color: #10b981;
+}
+
+/* Vista de bienvenida automática */
+.boot-welcome-badge {
+  font-family: var(--font-pixel);
+  font-size: 8px;
+  color: #a7f3d0;
+  text-align: center;
+}
+.boot-welcome-name {
+  font-family: var(--font-pixel);
+  font-size: 18px;
+  color: #fde68a;
+  text-align: center;
+  text-shadow: 0 2px 0 #78350f;
+}
+.boot-welcome-sub {
+  font-family: var(--font-vt);
+  font-size: 20px;
+  color: #cbd5e1;
+  text-align: center;
+}
+
+/* Formulario de inicio de sesión / registro */
+.auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.auth-tab {
+  font-family: var(--font-pixel);
+  font-size: 8px;
+  padding: 9px 6px;
+  background: #151129;
+  color: #94a3b8;
+  border: 2px solid #3f3466;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.auth-tab:hover {
+  color: #f8fafc;
+  border-color: #6d5ba6;
+}
+.auth-tab.active {
+  background: #2b2152;
+  color: #fde68a;
+  border-color: var(--border-gold);
+}
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.auth-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-family: var(--font-pixel);
+  font-size: 7.5px;
+  color: #c4b5fd;
+}
+.auth-input {
+  width: 100%;
+  padding: 9px 11px;
+  background: #0b0816;
+  color: #f8fafc;
+  border: 2px solid #4c3f78;
+  font-family: var(--font-vt);
+  font-size: 22px;
+  outline: none;
+  user-select: text;
+}
+.auth-input:focus {
+  border-color: var(--accent-cyan);
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.22);
+}
+.auth-error {
+  font-family: var(--font-vt);
+  font-size: 19px;
+  color: #fecdd3;
+  background: rgba(136, 19, 55, 0.55);
+  border: 2px solid #f43f5e;
+  padding: 7px 10px;
+}
+.auth-submit {
+  width: 100%;
+  padding: 11px 12px;
+  font-size: 9.5px;
+  margin-top: 2px;
+}
+.auth-note {
+  font-family: var(--font-vt);
+  font-size: 17px;
+  line-height: 1.25;
+  color: #9ca3af;
+  text-align: center;
+  border-top: 1px solid #2e2550;
+  padding-top: 8px;
+}
+
+/* Menú desplegable de opciones */
+.options-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 260;
+  background: rgba(6, 4, 14, 0.72);
+  backdrop-filter: blur(3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.options-modal {
+  width: 420px;
+  max-width: calc(100% - 32px);
+  background: rgba(17, 13, 34, 0.98);
+  border: 3px solid #7c3aed;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.8), 0 0 28px rgba(124, 58, 237, 0.35);
+  padding: 16px 18px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.options-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--font-pixel);
+  font-size: 11px;
+  color: #fde68a;
+  padding-bottom: 10px;
+  border-bottom: 2px solid #3c3163;
+}
+.options-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.options-sec-label {
+  font-family: var(--font-pixel);
+  font-size: 7px;
+  color: #a78bfa;
+  letter-spacing: 0.6px;
+}
+.options-account-card {
+  background: #0d0a1a;
+  border: 2px solid #3f3466;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.options-account-name {
+  font-family: var(--font-pixel);
+  font-size: 10px;
+  color: #a7f3d0;
+}
+.options-account-stats {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: var(--font-vt);
+  font-size: 18px;
+  color: #cbd5e1;
+}
+.options-account-stats strong {
+  color: #f8fafc;
+}
+.options-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--font-vt);
+  font-size: 20px;
+  color: #e5e7eb;
+}
+.options-vol-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.options-vol-head {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-vt);
+  font-size: 19px;
+  color: #e5e7eb;
+}
+.options-slider {
+  width: 100%;
+  accent-color: #f59e0b;
+  cursor: pointer;
+}
+.options-actions {
+  border-top: 2px solid #3c3163;
+  padding-top: 12px;
+  gap: 8px;
+}
+.options-actions .px-btn {
+  width: 100%;
+  text-align: center;
+}
+.options-confirm-box {
+  background: rgba(76, 5, 25, 0.55);
+  border: 2px solid #f43f5e;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.options-confirm-text {
+  font-family: var(--font-vt);
+  font-size: 18px;
+  color: #ffe4e6;
+  text-align: center;
+}
+.options-confirm-warn {
+  font-family: var(--font-vt);
+  font-size: 17px;
+  color: #fde047;
+  text-align: center;
+}
+.options-confirm-btns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.opt-kb-item.kb-focus {
+  outline: 2px solid #fbbf24;
+  outline-offset: 2px;
+}
+
+/* === PARCHES v16: FORMATO PANORÁMICO PC 16:9 (1280x720) Y ENTORNO ABISAL DE CRISTALES === */
+
+/* Fondo ambiental a pantalla completa */
+#abyss-ambient-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background: radial-gradient(circle at center, #1b1038 0%, #0a0616 55%, #05030b 100%);
+}
+.abyss-bg-echo {
+  position: absolute;
+  inset: -24px;
+  background: url("assets/portada.jpg") center / cover no-repeat;
+  opacity: 0.24;
+  filter: blur(10px) saturate(1.25) brightness(0.55);
+  transform: scale(1.06);
+}
+.abyss-bg-vignette {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at center, rgba(124, 58, 237, 0.14) 0%, rgba(10, 6, 22, 0.56) 58%, rgba(4, 2, 10, 0.92) 100%),
+    linear-gradient(180deg, rgba(6, 3, 14, 0.72) 0%, rgba(6, 3, 14, 0.12) 48%, rgba(6, 3, 14, 0.8) 100%);
+}
+
+/* Flancos cristalinos SVG (pantallas panorámicas / ultrawide / grandes) */
+.abyss-flank {
+  position: absolute;
+  top: 0;
+  height: 100vh;
+  width: clamp(190px, 24vw, 440px);
+  z-index: 1;
+  filter: drop-shadow(0 0 18px rgba(168, 85, 247, 0.35));
+  animation: abyssCrystalPulse 7s ease-in-out infinite;
+}
+.abyss-flank-left {
+  left: 0;
+}
+.abyss-flank-right {
+  right: 0;
+  animation-delay: -3.5s;
+}
+@keyframes abyssCrystalPulse {
+  0%, 100% {
+    filter: drop-shadow(0 0 16px rgba(168, 85, 247, 0.34)) drop-shadow(0 0 4px rgba(56, 189, 248, 0.18));
+  }
+  50% {
+    filter: drop-shadow(0 0 28px rgba(192, 132, 252, 0.52)) drop-shadow(0 0 10px rgba(56, 189, 248, 0.38));
+  }
+}
+
+/* Siluetas superior/inferior para exceso vertical (16:10 / monitores altos) */
+.abyss-trim {
+  position: absolute;
+  left: 0;
+  width: 100vw;
+  height: clamp(64px, 12vh, 150px);
+  z-index: 1;
+  opacity: 0.82;
+}
+.abyss-trim-top {
+  top: 0;
+}
+.abyss-trim-bottom {
+  bottom: 0;
+}
+
+/* Partículas flotantes */
+.abyss-motes {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+.abyss-mote {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  transform: rotate(45deg);
+  opacity: 0;
+  animation: abyssMoteFloat 11s ease-in-out infinite;
+}
+.abyss-mote.m-purple {
+  background: #c084fc;
+  box-shadow: 0 0 8px rgba(192, 132, 252, 0.9);
+}
+.abyss-mote.m-cyan {
+  background: #67e8f9;
+  box-shadow: 0 0 8px rgba(103, 232, 249, 0.9);
+}
+.abyss-mote.m-gold {
+  background: #fde68a;
+  box-shadow: 0 0 8px rgba(253, 230, 138, 0.9);
+}
+@keyframes abyssMoteFloat {
+  0% {
+    transform: translateY(16px) rotate(45deg) scale(0.6);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.85;
+  }
+  75% {
+    opacity: 0.65;
+  }
+  100% {
+    transform: translateY(-170px) rotate(45deg) scale(1.1);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .abyss-flank,
+  .abyss-mote {
+    animation: none;
+  }
+  .abyss-mote {
+    opacity: 0.4;
+  }
+}
+
+/* Escenario principal panorámico 16:9 (1280 x 720) */
+body {
+  background: #06040e;
+}
+#app {
+  position: relative;
+  z-index: 1;
+  width: 1280px;
+  max-width: none;
+  border: 4px solid var(--border-pixel);
+  box-shadow: 0 0 0 2px #1a1033, 0 0 44px rgba(139, 92, 246, 0.44), 0 22px 64px rgba(0, 0, 0, 0.88);
+}
+#main-stage {
+  width: 100%;
+  height: 670px;
+  max-width: none;
+  overflow: hidden;
+}
+
+/* Barra superior más espaciosa en 1280px */
+#topbar {
+  padding: 8px 14px;
+  gap: 10px;
+  min-height: 42px;
+}
+#topbar .brand {
+  gap: 10px;
+  font-size: 10.5px;
+}
+#topbar .luck-pill {
+  font-size: 8.5px;
+  padding: 4px 8px;
+}
+#topbar .controls {
+  gap: 6px;
+}
+#topbar .px-btn.sm {
+  font-size: 7.5px;
+  padding: 6px 9px;
+}
+.user-pill {
+  max-width: 170px;
+  font-size: 7.5px;
+  padding: 4px 9px;
+}
+
+/* Ajustes panorámicos: Pantalla de título */
+.title-logo-banner {
+  margin-top: 14px;
+}
+.title-logo-banner p {
+  max-width: 760px;
+}
+.title-menu-box {
+  width: 390px;
+  margin: 0 auto 24px;
+}
+
+/* Ajustes panorámicos: Hub */
+.hub-layout {
+  grid-template-columns: 396px 1fr;
+}
+.soul-grid-scroll {
+  grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+}
+
+/* Ajustes panorámicos: Combate */
+.arena-wrap {
+  height: 530px;
+}
+.battle-console {
+  height: 140px;
+}
+.battle-plate {
+  width: 312px;
+}
+.enemy-plate {
+  top: 76px;
+  left: 32px;
+}
+.player-plate {
+  bottom: 20px;
+  right: 32px;
+}
+.arena-overlay {
+  inset: 46px 26px 14px 26px;
+}
+
+/* Ajustes panorámicos: Boot / Login */
+.boot-card {
+  width: 490px;
+}
+
+
