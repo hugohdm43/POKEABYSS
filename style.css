@@ -3476,3 +3476,590 @@ img.shiny-t3 { filter: hue-rotate(305deg) saturate(1.4); }
 #screen-title.title-video-error #title-video {
   display: none;
 }
+
+/* =====================================================================
+   OPTIMIZACIÓN MÓVIL (VERTICAL + HORIZONTAL) Y RENDIMIENTO TÁCTIL
+   - En PC no altera nada (.mobile-only-nav y .mobile-hub-tabs ocultos).
+   ===================================================================== */
+.mobile-only-nav,
+.mobile-hub-tabs {
+  display: none;
+}
+
+/* 1. Reorganización táctil en móvil vertical (portrait) */
+@media (max-width: 900px) and (orientation: portrait) {
+  html, body {
+    width: 100%;
+    height: 100dvh;
+    min-height: 100dvh;
+    overflow: hidden;
+    align-items: stretch;
+    justify-content: stretch;
+  }
+
+  #app {
+    width: 100vw;
+    height: 100dvh;
+    max-width: 100vw;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    display: flex;
+    flex-direction: column;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  #main-stage {
+    flex: 1;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  /* Topbar compacto: marca + ALMAS + SOBRES + ⚙ MENÚ (sin botones secundarios) */
+  #topbar {
+    padding: 6px 8px;
+    gap: 6px;
+    min-height: 40px;
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+  }
+  #topbar .brand {
+    gap: 4px;
+    font-size: 9px;
+    min-width: 0;
+    overflow: hidden;
+  }
+  #topbar .brand-gem {
+    white-space: nowrap;
+  }
+  #topbar .luck-pill,
+  #topbar .user-pill,
+  #topbar #btn-sound,
+  #topbar .esc-key-label {
+    display: none !important;
+  }
+  #topbar .controls {
+    gap: 5px;
+    flex-shrink: 0;
+  }
+  #topbar .mobile-only-nav {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #topbar .px-btn.sm {
+    font-size: 6.8px;
+    padding: 6px 7px;
+    min-height: 30px;
+  }
+
+  /* Barra Sandbox (si Hugo la abre en móvil vertical) */
+  #sandbox-bar.open {
+    padding: 5px 6px;
+    gap: 4px;
+    max-height: 92px;
+    overflow-y: auto;
+  }
+  #sandbox-bar .px-btn.sm {
+    font-size: 6.5px;
+    padding: 5px 6px;
+  }
+
+  /* Pantalla de Título: menú centrado al 90% abajo y sin lore footer */
+  #screen-title .title-hud-top {
+    padding: 10px 10px;
+    gap: 8px;
+  }
+  #screen-title .title-pill {
+    font-size: 6.8px;
+    padding: 6px 8px;
+    line-height: 1.55;
+  }
+  #screen-title .title-lore-footer {
+    display: none;
+  }
+  #screen-title .title-menu-box {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    bottom: 18px;
+    width: 90%;
+    max-width: 420px;
+    margin: 0;
+    padding: 10px;
+    gap: 7px;
+  }
+  #screen-title .title-menu-item {
+    min-height: 46px;
+    padding: 11px 14px;
+    font-size: 9px;
+  }
+
+  /* Pantalla de Hub: pestañas ALMAS / DEX | GRIMORIO y celdas táctiles >= 64x64px */
+  #screen-hub .mobile-hub-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    padding: 6px 8px;
+    background: #100c20;
+    border-bottom: 2px solid #3b2d66;
+    flex-shrink: 0;
+  }
+  .mobile-hub-tab {
+    font-family: var(--font-pixel);
+    font-size: 7.5px;
+    min-height: 38px;
+    padding: 6px 8px;
+    background: #18132e;
+    color: #cbd5e1;
+    border: 1px solid #4c3f78;
+    border-radius: 6px;
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .mobile-hub-tab.active {
+    background: linear-gradient(180deg, #6d28d9, #4c1d95);
+    border-color: #fbbf24;
+    color: #fef9c3;
+  }
+  #screen-hub .hub-layout {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+  #screen-hub:not(.mob-tab-grimorio) .grimorio-panel {
+    display: none;
+  }
+  #screen-hub:not(.mob-tab-grimorio) .soul-grid-panel {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    padding: 8px;
+    gap: 6px;
+  }
+  #screen-hub.mob-tab-grimorio .grimorio-panel {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    border-right: none;
+    overflow-y: auto;
+    padding: 10px 12px;
+  }
+  #screen-hub.mob-tab-grimorio .soul-grid-panel {
+    display: none;
+  }
+  #screen-hub .soul-filter-bar {
+    gap: 5px;
+  }
+  #screen-hub .filter-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    max-width: 100%;
+    padding-bottom: 2px;
+  }
+  #screen-hub .filter-tab {
+    flex-shrink: 0;
+    min-height: 30px;
+    padding: 5px 8px;
+  }
+  #screen-hub .hub-search-row {
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  #screen-hub .hub-input {
+    flex: 1 1 100%;
+    min-height: 36px;
+  }
+  #screen-hub .hub-select {
+    flex: 1 1 46%;
+    min-height: 34px;
+    font-size: 16px;
+  }
+  #screen-hub .dex-loader-strip {
+    font-size: 13px;
+    padding: 4px 6px;
+  }
+  #screen-hub .dex-loader-bar {
+    width: 90px;
+    flex-shrink: 0;
+  }
+  #screen-hub .soul-grid-scroll {
+    grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+    gap: 7px;
+  }
+  #screen-hub .soul-cell {
+    min-width: 64px;
+    min-height: 76px;
+    padding: 5px 4px;
+    justify-content: space-between;
+  }
+  #screen-hub .start-moves-chips {
+    max-height: 112px;
+  }
+  #screen-hub .move-chip {
+    min-height: 30px;
+    padding: 4px 9px;
+    font-size: 16px;
+  }
+  #screen-hub .mastery-actions .px-btn {
+    min-height: 38px;
+  }
+  #screen-hub .hub-footer {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    padding: 7px 10px;
+    flex-shrink: 0;
+  }
+  #screen-hub .hub-team-summary {
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+  }
+  #screen-hub .team-pts-label {
+    font-size: 7.5px;
+    text-align: center;
+  }
+  #screen-hub .team-slot-box {
+    width: 38px;
+    height: 38px;
+  }
+  #screen-hub .team-slot-box img {
+    width: 34px;
+    height: 34px;
+  }
+  #screen-hub .hub-footer .btn-row {
+    display: flex;
+    gap: 6px;
+  }
+  #screen-hub .hub-footer .btn-row .px-btn {
+    flex: 1;
+    min-height: 42px;
+    font-size: 8px;
+    padding: 8px 6px;
+  }
+
+  /* Pantalla de Combate: Arena ~45dvh arriba + Consola táctil apilada abajo */
+  #screen-run .arena-wrap {
+    height: 45dvh;
+    max-height: 340px;
+    min-height: 225px;
+    flex-shrink: 0;
+  }
+  #screen-run #battle-canvas {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+  }
+  #screen-run .run-hud-tl {
+    top: 6px;
+    left: 6px;
+    gap: 4px;
+  }
+  #screen-run .mini-party-strip {
+    padding: 3px 6px;
+    gap: 3px;
+  }
+  #screen-run .party-ball-dot,
+  #screen-run .party-ball-dot img {
+    width: 13px;
+    height: 13px;
+  }
+  #screen-run .relic-badge {
+    width: 22px;
+    height: 22px;
+    font-size: 11px;
+  }
+  #screen-run .run-hud-tr {
+    top: 6px;
+    right: 6px;
+    padding: 4px 7px;
+    font-size: 6.5px;
+    line-height: 1.45;
+    max-width: 58%;
+  }
+  #screen-run .battle-plate {
+    width: 46%;
+    min-width: 0;
+    padding: 5px 7px;
+    border-width: 2px;
+  }
+  #screen-run .enemy-plate {
+    top: 42px;
+    left: 6px;
+    border-left-width: 4px;
+  }
+  #screen-run .player-plate {
+    bottom: 6px;
+    right: 6px;
+    border-right-width: 4px;
+  }
+  #screen-run .plate-top {
+    margin-bottom: 3px;
+    gap: 4px;
+  }
+  #screen-run .plate-name-group {
+    font-size: 7px;
+    gap: 3px;
+    min-width: 0;
+    overflow: hidden;
+  }
+  #screen-run #enemy-name,
+  #screen-run #player-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #screen-run .lvl-text {
+    font-size: 7px;
+    flex-shrink: 0;
+  }
+  #screen-run .hp-bar-outer {
+    height: 8px;
+    margin-bottom: 3px;
+  }
+  #screen-run .plate-sub {
+    font-size: 13px;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  #screen-run .battle-plate .type-chip {
+    font-size: 5.5px;
+    padding: 1px 4px;
+  }
+  #screen-run .new-wild-badge {
+    font-size: 5.5px;
+    padding: 1px 3px;
+  }
+
+  #screen-run .battle-console {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    grid-template-columns: none;
+  }
+  #screen-run .console-dialog {
+    border-right: none;
+    border-bottom: 2px solid rgba(139, 92, 246, 0.32);
+    padding: 7px 10px;
+    flex: 0 1 auto;
+    max-height: 36%;
+    min-height: 74px;
+  }
+  #screen-run #dialog-text {
+    font-size: 11px;
+    line-height: 1.32;
+  }
+  #screen-run #dialog-text.is-long {
+    font-size: 10px;
+  }
+  #screen-run #dialog-text.is-xlong {
+    font-size: 9px;
+  }
+  #screen-run #dialog-sub {
+    font-size: 15px;
+    min-height: 14px;
+  }
+  #screen-run .combat-log-mini {
+    font-size: 13px;
+    max-height: 30px;
+  }
+  #screen-run .console-actions {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 8px;
+    align-content: stretch;
+    overflow-y: auto;
+  }
+  #screen-run .console-actions .action-btn {
+    min-height: 56px;
+    font-size: 9.5px;
+    padding: 8px 6px;
+    border-radius: 8px;
+  }
+  #screen-run .console-actions .move-meta {
+    font-size: 14px;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px;
+  }
+  #screen-run .console-actions.grid-balls,
+  #screen-run .console-actions.grid-bag {
+    grid-template-columns: 1fr 1fr;
+  }
+  #screen-run .console-actions.grid-balls .action-btn,
+  #screen-run .console-actions.grid-bag .action-btn {
+    min-height: 56px;
+  }
+
+  /* Overlays de sala y registro en móvil vertical */
+  #screen-run .arena-overlay {
+    inset: 6px;
+    padding: 8px;
+    gap: 8px;
+    overflow-y: auto;
+    justify-content: flex-start;
+  }
+  #screen-run .arena-overlay.mode-rewards {
+    top: 42px;
+  }
+  #screen-run .overlay-header {
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 6px 8px;
+    font-size: 7.5px;
+  }
+  #screen-run .cards-grid {
+    grid-template-columns: repeat(auto-fit, minmax(138px, 1fr));
+    gap: 8px;
+    margin-top: 0;
+    margin-bottom: 0;
+  }
+  #screen-run .reward-card {
+    padding: 8px;
+    min-height: 82px;
+  }
+  #screen-run .combat-log-drawer {
+    left: 6px;
+    right: 6px;
+    bottom: 6px;
+    width: auto;
+    height: calc(100% - 12px);
+  }
+
+  /* Pantalla TCG: gráfica de IVs debajo de la carta */
+  #screen-tcg .tcg-header {
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px 10px;
+    font-size: 8px;
+  }
+  #screen-tcg .tcg-stage {
+    overflow-y: auto;
+    justify-content: flex-start;
+    padding: 12px 10px;
+  }
+  #screen-tcg .tcg-layout-left-graph {
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+  }
+  #screen-tcg .tcg-layout-left-graph .tcg-card-column {
+    order: 1;
+  }
+  #screen-tcg .tcg-layout-left-graph .tcg-stats-left {
+    order: 2;
+    width: min(100%, 320px);
+  }
+  #screen-tcg .tcg-card-stage {
+    width: 220px;
+    height: 306px;
+  }
+  #screen-tcg .tcg-footer-note {
+    font-size: 14px;
+    padding: 6px 10px;
+  }
+
+  /* Modales y pantallas secundarias adaptadas a ancho móvil vertical */
+  .boot-card {
+    width: calc(100% - 24px);
+    max-width: 420px;
+    padding: 16px 14px;
+  }
+  .options-modal {
+    width: calc(100% - 20px);
+    max-height: 88dvh;
+    padding: 14px;
+  }
+  .hgss-grid,
+  .ml-grid {
+    grid-template-columns: 1fr !important;
+  }
+  .summary-window {
+    width: calc(100% - 16px);
+    max-height: 90dvh;
+    overflow-y: auto;
+  }
+}
+
+/* 2. Rendimiento, limpieza y comodidad en dispositivos táctiles */
+@media (hover: none) and (pointer: coarse) {
+  button,
+  .px-btn,
+  .action-btn,
+  .title-menu-item,
+  .soul-cell,
+  .reward-card,
+  .filter-tab,
+  .hub-mode-btn,
+  .move-chip,
+  .mobile-hub-tab,
+  .team-slot-box,
+  .hgss-slot,
+  .tcg-pack-card,
+  .tcg-card-stage,
+  .console-mini-btn,
+  .log-chip,
+  .detail-val.clickable {
+    touch-action: manipulation;
+  }
+
+  /* Ocultar fondo ambiental y desactivar blur costoso en GPU móvil */
+  #abyss-ambient-bg {
+    display: none !important;
+  }
+
+  .title-pill,
+  .title-lore-footer,
+  .title-menu-box,
+  .boot-card,
+  .options-overlay,
+  .options-modal,
+  .battle-plate,
+  .mini-party-strip,
+  .run-hud-tr,
+  .overlay-header,
+  .reward-card,
+  .arena-overlay > div:last-child:not(.cards-grid):not(.overlay-header),
+  .move-learn-overlay,
+  .combat-log-drawer,
+  .tcg-pack-card,
+  .tcg-header,
+  .tcg-footer-note {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  .title-menu-box,
+  .battle-plate,
+  .mini-party-strip,
+  .run-hud-tr,
+  .overlay-header,
+  .reward-card {
+    background: rgba(10, 8, 22, 0.90);
+  }
+
+  /* Ocultar pistas exclusivas de teclado en dispositivos táctiles */
+  .menu-key-hint,
+  .esc-key-label,
+  .sum-hint-bar,
+  .ml-hint,
+  .evo-hint {
+    display: none !important;
+  }
+}

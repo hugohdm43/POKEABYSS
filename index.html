@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>POKÉABYSS — El Ascenso del Inframundo</title>
   <link rel="icon" type="image/x-icon" href="favicon.ico" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -49,7 +49,9 @@
       <span id="top-user-badge" class="user-pill" style="display:none;" title="Cuenta conectada"></span>
     </div>
     <nav class="controls">
-      <button class="px-btn sm" id="btn-options" onclick="game.toggleOptionsMenu()" title="Menú y opciones (ESC)">⚙ MENÚ [ESC]</button>
+      <button class="px-btn sm mobile-only-nav" onclick="game.openHub()">ALMAS</button>
+      <button class="px-btn sm gold mobile-only-nav" onclick="game.openTcg()">SOBRES</button>
+      <button class="px-btn sm" id="btn-options" onclick="game.toggleOptionsMenu()" title="Menú y opciones (ESC)">⚙ MENÚ <span class="esc-key-label">[ESC]</span></button>
     </nav>
   </header>
 
@@ -129,6 +131,10 @@
 
     <!-- 2. HUB / EL UMBRAL DEL ABISMO -->
     <section id="screen-hub" class="screen">
+      <div class="mobile-hub-tabs" id="mobile-hub-tabs" role="tablist" aria-label="Vista del Hub">
+        <button type="button" class="mobile-hub-tab active" data-mob-tab="almas" onclick="game.setMobileHubTab('almas')">ALMAS / DEX</button>
+        <button type="button" class="mobile-hub-tab" data-mob-tab="grimorio" onclick="game.setMobileHubTab('grimorio')">GRIMORIO · <span id="mobile-hub-sel-name">Bulbasaur</span></button>
+      </div>
       <div class="hub-layout">
         <!-- Panel Izquierdo: Grimorio y Aguja de Ascenso -->
         <aside class="grimorio-panel">

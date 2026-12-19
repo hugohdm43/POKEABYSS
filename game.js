@@ -3021,6 +3021,8 @@ window.PokeAbyss = window.PokeAbyss || {};
     document.getElementById("grim-catches").textContent = `Capturas: ${u?.catches || 0}`;
     document.getElementById("grim-cost-badge").textContent = `Coste: ${cost} pts`;
     document.getElementById("grim-name").textContent = sp.name;
+    const mobSelName = document.getElementById("mobile-hub-sel-name");
+    if (mobSelName) mobSelName.textContent = sp.name;
     document.getElementById("grim-bst").textContent = `BST: ${sp.bst}`;
     document.getElementById("grim-biome").textContent = sp.biome || "Bosque";
     document.getElementById("grim-ability").textContent = sp.ability || "Espesura";
@@ -4750,10 +4752,24 @@ window.PokeAbyss = window.PokeAbyss || {};
       renderHub(this);
     }
 
+    setMobileHubTab(tab) {
+      const next = tab === "grimorio" ? "grimorio" : "almas";
+      const hub = document.getElementById("screen-hub");
+      if (hub) hub.classList.toggle("mob-tab-grimorio", next === "grimorio");
+      document.querySelectorAll(".mobile-hub-tab").forEach(b => {
+        b.classList.toggle("active", b.dataset.mobTab === next);
+      });
+      this._playSfx("ding", { volume: 0.35 });
+    }
+
     selectHubSpecies(id) {
       this._playSfx("ding", { volume: 0.42 });
+      const wasSelected = this.selectedHubId === id;
       this.selectedHubId = id;
       renderHub(this);
+      if (wasSelected && window.innerWidth <= 900 && window.innerHeight > window.innerWidth) {
+        this.setMobileHubTab("grimorio");
+      }
     }
 
     toggleHubShinyPreview() {
@@ -8594,15 +8610,28 @@ window.PokeAbyss = window.PokeAbyss || {};
     window.addEventListener("keydown", e => window.game.handleKeyDown(e));
   });
 
-  // Escala proporcional exacta centrada en el viewport (sin position:fixed ni recortes)
+  // Escala proporcional exacta centrada en el viewport (PC y móvil horizontal) + modo fluido en móvil vertical
   function applyFixedStageScale() {
     const app = document.getElementById("app");
     if (!app) return;
+    const isMobilePortrait = window.innerWidth <= 900 && window.innerHeight > window.innerWidth;
+    if (isMobilePortrait) {
+      app.classList.add("mobile-portrait");
+      app.style.transform = "none";
+      app.style.transformOrigin = "";
+      app.style.width = "100vw";
+      app.style.height = "100dvh";
+      return;
+    }
+    app.classList.remove("mobile-portrait");
+    app.style.width = "";
+    app.style.height = "";
     app.style.transform = "none";
     const baseW = Math.max(1280, app.offsetWidth || 1280);
     const baseH = Math.max(720, app.offsetHeight || 720);
+    const isMobileLandscape = window.innerHeight <= 540 && window.innerWidth > window.innerHeight;
     const isStandardLaptop = window.innerWidth <= 1400 || window.innerHeight <= 800;
-    const pad = isStandardLaptop ? 12 : 28;
+    const pad = isMobileLandscape ? 4 : (isStandardLaptop ? 12 : 28);
     const availW = Math.max(100, window.innerWidth - pad);
     const availH = Math.max(100, window.innerHeight - pad);
     const rawScale = Math.min(availW / baseW, availH / baseH);
@@ -8611,6 +8640,7 @@ window.PokeAbyss = window.PokeAbyss || {};
     app.style.transform = `scale(${scale.toFixed(4)})`;
   }
   window.addEventListener("resize", applyFixedStageScale);
+  window.addEventListener("orientationchange", () => setTimeout(applyFixedStageScale, 120));
   window.addEventListener("DOMContentLoaded", () => {
     applyFixedStageScale();
     setTimeout(applyFixedStageScale, 150);
