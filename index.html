@@ -350,6 +350,22 @@
           <div class="xp-bar-outer"><div class="xp-bar-fill" id="player-xp-bar"></div></div>
         </div>
 
+        <!-- Cajón flotante del Registro de Combate -->
+        <div id="combat-log-drawer" class="combat-log-drawer" style="display:none;">
+          <div class="log-drawer-head">
+            <span>📜 REGISTRO DE COMBATE</span>
+            <button class="px-btn sm" onclick="game.toggleCombatLogDrawer()" aria-label="Cerrar registro">✕</button>
+          </div>
+          <div class="log-filter-row" id="combat-log-filters">
+            <button class="log-chip active" data-logf="all" onclick="game.setCombatLogFilter('all')">TODOS</button>
+            <button class="log-chip" data-logf="attack" onclick="game.setCombatLogFilter('attack')">ATAQUES</button>
+            <button class="log-chip" data-logf="status" onclick="game.setCombatLogFilter('status')">ESTADOS</button>
+            <button class="log-chip" data-logf="item" onclick="game.setCombatLogFilter('item')">OBJETOS</button>
+            <button class="log-chip" data-logf="exp" onclick="game.setCombatLogFilter('exp')">EXP/NIV</button>
+          </div>
+          <div id="combat-log-drawer-list" class="combat-log-drawer-list"></div>
+        </div>
+
         <!-- Superposición Integrada para Recompensas, Tienda Visual, Campamento, Santuario o 3 Puertas -->
         <div class="arena-overlay" id="arena-overlay" style="display:none;"></div>
       </div>
@@ -360,8 +376,16 @@
       <!-- Consola Inferior de 2 Paneles estilo PokéRogue -->
       <div class="battle-console">
         <div class="console-dialog" id="console-dialog">
+          <div class="console-dialog-bar">
+            <span class="console-turn-tag">CONSOLA DE COMBATE</span>
+            <div class="console-bar-btns">
+              <button class="console-mini-btn" id="btn-battle-speed" onclick="game.cycleBattleSpeed()" title="Velocidad del combate">VEL: 1x</button>
+              <button class="console-mini-btn" id="btn-toggle-log" onclick="game.toggleCombatLogDrawer()" title="Abrir historial de combate">📜 REGISTRO</button>
+            </div>
+          </div>
           <div id="dialog-text">¡Bienvenido a PokéAbyss!</div>
           <div id="dialog-sub"></div>
+          <div id="combat-log-mini" class="combat-log-mini"></div>
         </div>
         <div class="console-actions" id="console-actions"></div>
       </div>
@@ -482,6 +506,26 @@
             <span id="opt-sfx-vol-val" class="gold-text">70%</span>
           </div>
           <input type="range" id="opt-sfx-vol" class="options-slider" min="0" max="100" value="70" oninput="game.setSfxVolume(this.value)" />
+        </div>
+      </div>
+
+      <div class="options-section">
+        <div class="options-sec-label">COMBATE Y MENSAJES</div>
+        <div class="options-row">
+          <span>Velocidad de combate</span>
+          <button class="px-btn sm opt-kb-item" id="opt-speed-btn" onclick="game.cycleBattleSpeed()">1x NORMAL</button>
+        </div>
+        <div class="options-row">
+          <span>Registro de combate</span>
+          <button class="px-btn sm opt-kb-item" id="opt-log-btn" onclick="game.toggleCombatLogOption()">ON</button>
+        </div>
+        <div class="options-row">
+          <span>Mensajes subida de nivel</span>
+          <button class="px-btn sm opt-kb-item" id="opt-lvlmsg-btn" onclick="game.toggleLevelUpMsgsOption()">ON</button>
+        </div>
+        <div class="options-row">
+          <span>Avisos secundarios</span>
+          <button class="px-btn sm opt-kb-item" id="opt-secmsg-btn" onclick="game.toggleSecondaryMsgsOption()">ON</button>
         </div>
       </div>
 

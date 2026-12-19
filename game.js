@@ -3125,20 +3125,35 @@ window.PokeAbyss = window.PokeAbyss || {};
   }
 
   function loadPrefs() {
-    const defaults = { soundEnabled: true, musicVolumePct: 44, sfxVolumePct: 70 };
+    const defaults = {
+      soundEnabled: true,
+      musicVolumePct: 44,
+      sfxVolumePct: 70,
+      battleSpeed: 1,
+      showCombatLog: true,
+      showLevelUpMsgs: true,
+      showSecondaryMsgs: true
+    };
     const saved = _readJson(PREFS_KEY, null);
     if (!saved || typeof saved !== "object") return defaults;
     const vol = Number(saved.musicVolumePct);
     const sfxVol = Number(saved.sfxVolumePct);
+    const spd = Number(saved.battleSpeed);
+    const validSpeed = [1, 1.5, 2].includes(spd) ? spd : 1;
     return {
       soundEnabled: typeof saved.soundEnabled === "boolean" ? saved.soundEnabled : true,
       musicVolumePct: Number.isFinite(vol) ? Math.max(0, Math.min(100, Math.round(vol))) : 44,
-      sfxVolumePct: Number.isFinite(sfxVol) ? Math.max(0, Math.min(100, Math.round(sfxVol))) : 70
+      sfxVolumePct: Number.isFinite(sfxVol) ? Math.max(0, Math.min(100, Math.round(sfxVol))) : 70,
+      battleSpeed: validSpeed,
+      showCombatLog: typeof saved.showCombatLog === "boolean" ? saved.showCombatLog : true,
+      showLevelUpMsgs: typeof saved.showLevelUpMsgs === "boolean" ? saved.showLevelUpMsgs : true,
+      showSecondaryMsgs: typeof saved.showSecondaryMsgs === "boolean" ? saved.showSecondaryMsgs : true
     };
   }
 
   function savePrefs(prefs) {
     const curr = loadPrefs();
+    const spd = Number(prefs?.battleSpeed);
     const next = {
       soundEnabled: typeof prefs?.soundEnabled === "boolean" ? prefs.soundEnabled : curr.soundEnabled,
       musicVolumePct: Number.isFinite(Number(prefs?.musicVolumePct))
@@ -3146,7 +3161,11 @@ window.PokeAbyss = window.PokeAbyss || {};
         : curr.musicVolumePct,
       sfxVolumePct: Number.isFinite(Number(prefs?.sfxVolumePct))
         ? Math.max(0, Math.min(100, Math.round(Number(prefs.sfxVolumePct))))
-        : curr.sfxVolumePct
+        : curr.sfxVolumePct,
+      battleSpeed: [1, 1.5, 2].includes(spd) ? spd : curr.battleSpeed,
+      showCombatLog: typeof prefs?.showCombatLog === "boolean" ? prefs.showCombatLog : curr.showCombatLog,
+      showLevelUpMsgs: typeof prefs?.showLevelUpMsgs === "boolean" ? prefs.showLevelUpMsgs : curr.showLevelUpMsgs,
+      showSecondaryMsgs: typeof prefs?.showSecondaryMsgs === "boolean" ? prefs.showSecondaryMsgs : curr.showSecondaryMsgs
     };
     _writeJson(PREFS_KEY, next);
     return next;
@@ -3197,6 +3216,12 @@ window.PokeAbyss = window.PokeAbyss || {};
       this.soundEnabled = prefs.soundEnabled;
       this.musicVolumePct = prefs.musicVolumePct;
       this.sfxVolumePct = Number.isFinite(prefs.sfxVolumePct) ? prefs.sfxVolumePct : 70;
+      this.battleSpeed = [1, 1.5, 2].includes(Number(prefs.battleSpeed)) ? Number(prefs.battleSpeed) : 1;
+      this.showCombatLog = typeof prefs.showCombatLog === "boolean" ? prefs.showCombatLog : true;
+      this.showLevelUpMsgs = typeof prefs.showLevelUpMsgs === "boolean" ? prefs.showLevelUpMsgs : true;
+      this.showSecondaryMsgs = typeof prefs.showSecondaryMsgs === "boolean" ? prefs.showSecondaryMsgs : true;
+      this._combatLogFilter = "all";
+      this._combatLogDrawerOpen = false;
       this.tcgTab = "open";
       this.tcgPhase = "select";
       this.activeTcgTier = null;
@@ -3217,6 +3242,7 @@ window.PokeAbyss = window.PokeAbyss || {};
       this._moveLearnKbIdx = 0;
 
       this._syncSoundUI();
+      this._syncCombatPrefsUI();
       this._init();
     }
 
@@ -3296,6 +3322,127 @@ window.PokeAbyss = window.PokeAbyss || {};
       const sfxValEl = document.getElementById("opt-sfx-vol-val");
       if (sfxSlider) sfxSlider.value = String(this.sfxVolumePct);
       if (sfxValEl) sfxValEl.textContent = `${this.sfxVolumePct}%`;
+    }
+
+    _delay(baseMs) {
+      const spd = Number(this.battleSpeed) || 1;
+      return Math.max(110, Math.round(baseMs / spd));
+    }
+
+    _syncCombatPrefsUI() {
+      const spd = [1, 1.5, 2].includes(Number(this.battleSpeed)) ? Number(this.battleSpeed) : 1;
+      const spdLabels = { 1: "1x NORMAL", 1.5: "1.5x RÁPIDO", 2: "2x TURBO" };
+      const optSpd = document.getElementById("opt-speed-btn");
+      const optLog = document.getElementById("opt-log-btn");
+      const optLvl = document.getElementById("opt-lvlmsg-btn");
+      const optSec = document.getElementById("opt-secmsg-btn");
+      const miniSpd = document.getElementById("btn-battle-speed");
+      const miniLog = document.getElementById("combat-log-mini");
+      const toggleLogBtn = document.getElementById("btn-toggle-log");
+      if (optSpd) optSpd.textContent = spdLabels[spd] || "1x NORMAL";
+      if (optLog) optLog.textContent = this.showCombatLog ? "ON" : "OFF";
+      if (optLvl) optLvl.textContent = this.showLevelUpMsgs ? "ON" : "OFF";
+      if (optSec) optSec.textContent = this.showSecondaryMsgs ? "ON" : "OFF";
+      if (miniSpd) miniSpd.textContent = `VEL: ${spd}x`;
+      if (miniLog) miniLog.style.display = this.showCombatLog ? "flex" : "none";
+      if (toggleLogBtn) toggleLogBtn.style.opacity = this.showCombatLog ? "1" : "0.5";
+      if (!this.showCombatLog && this._combatLogDrawerOpen) {
+        this._combatLogDrawerOpen = false;
+        const dr = document.getElementById("combat-log-drawer");
+        if (dr) dr.style.display = "none";
+      }
+      this._renderCombatLog();
+    }
+
+    cycleBattleSpeed() {
+      const order = [1, 1.5, 2];
+      const idx = order.indexOf(Number(this.battleSpeed));
+      this.battleSpeed = order[(idx + 1) % order.length];
+      if (ns.Auth) ns.Auth.savePrefs({ battleSpeed: this.battleSpeed });
+      this._syncCombatPrefsUI();
+    }
+
+    toggleCombatLogOption() {
+      this.showCombatLog = !this.showCombatLog;
+      if (ns.Auth) ns.Auth.savePrefs({ showCombatLog: this.showCombatLog });
+      this._syncCombatPrefsUI();
+    }
+
+    toggleLevelUpMsgsOption() {
+      this.showLevelUpMsgs = !this.showLevelUpMsgs;
+      if (ns.Auth) ns.Auth.savePrefs({ showLevelUpMsgs: this.showLevelUpMsgs });
+      this._syncCombatPrefsUI();
+    }
+
+    toggleSecondaryMsgsOption() {
+      this.showSecondaryMsgs = !this.showSecondaryMsgs;
+      if (ns.Auth) ns.Auth.savePrefs({ showSecondaryMsgs: this.showSecondaryMsgs });
+      this._syncCombatPrefsUI();
+    }
+
+    toggleCombatLogDrawer() {
+      if (!this.showCombatLog) {
+        this.showCombatLog = true;
+        if (ns.Auth) ns.Auth.savePrefs({ showCombatLog: true });
+      }
+      this._combatLogDrawerOpen = !this._combatLogDrawerOpen;
+      const dr = document.getElementById("combat-log-drawer");
+      if (dr) dr.style.display = this._combatLogDrawerOpen ? "flex" : "none";
+      this._syncCombatPrefsUI();
+    }
+
+    setCombatLogFilter(filter) {
+      this._combatLogFilter = filter || "all";
+      document.querySelectorAll("#combat-log-filters .log-chip").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.logf === this._combatLogFilter);
+      });
+      this._renderCombatLog();
+    }
+
+    _logBattle(text, category = "action") {
+      if (!text) return;
+      if (!this.run) return;
+      if (!Array.isArray(this.run.combatLog)) this.run.combatLog = [];
+      this.run.combatLog.push({
+        floor: this.run.floor || 1,
+        text: String(text),
+        category: category || "action"
+      });
+      if (this.run.combatLog.length > 100) {
+        this.run.combatLog.splice(0, this.run.combatLog.length - 100);
+      }
+      this._renderCombatLog();
+    }
+
+    _renderCombatLog() {
+      const miniEl = document.getElementById("combat-log-mini");
+      const drawerEl = document.getElementById("combat-log-drawer-list");
+      const entries = (this.run && Array.isArray(this.run.combatLog)) ? this.run.combatLog : [];
+      const visible = entries.filter(e => {
+        if (e.category === "levelup" && !this.showLevelUpMsgs) return false;
+        if (e.category === "minor" && !this.showSecondaryMsgs) return false;
+        return true;
+      });
+      if (miniEl && this.showCombatLog) {
+        const last = visible.slice(-2);
+        miniEl.innerHTML = last.map(e =>
+          `<div class="combat-log-mini-line log-entry log-${e.category}">P${e.floor} · ${e.text}</div>`
+        ).join("");
+      }
+      if (drawerEl && this._combatLogDrawerOpen) {
+        const f = this._combatLogFilter || "all";
+        const catMap = {
+          attack: new Set(["action", "damage", "crit", "super", "resist", "immune", "miss", "faint", "boss"]),
+          status: new Set(["status", "minor"]),
+          item: new Set(["item", "capture"]),
+          exp: new Set(["exp", "levelup"])
+        };
+        const filtered = f === "all" ? visible : visible.filter(e => catMap[f] && catMap[f].has(e.category));
+        drawerEl.innerHTML = filtered.length
+          ? filtered.map(e => `<div class="log-entry log-${e.category}"><strong>[P${e.floor}]</strong> ${e.text}</div>`).join("")
+          : `<div class="log-entry log-minor">Sin mensajes para este filtro todavía.</div>`;
+        drawerEl.scrollTop = drawerEl.scrollHeight;
+      }
     }
 
     _updateBootAudioHint() {
@@ -3585,6 +3732,7 @@ window.PokeAbyss = window.PokeAbyss || {};
 
       this.cancelLogout();
       this._syncSoundUI();
+      this._syncCombatPrefsUI();
       overlay.style.display = "flex";
       this._refreshKbFocus();
     }
@@ -3652,7 +3800,7 @@ window.PokeAbyss = window.PokeAbyss || {};
       this.cancelLogout();
 
       // Cerrar cualquier overlay abierto de la partida
-      ["party-screen-overlay", "party-action-menu", "pokemon-summary-overlay", "arena-overlay"].forEach(id => {
+      ["party-screen-overlay", "party-action-menu", "pokemon-summary-overlay", "arena-overlay", "move-learn-overlay", "combat-log-drawer"].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.style.display = "none";
       });
@@ -3661,6 +3809,9 @@ window.PokeAbyss = window.PokeAbyss || {};
       this._partyForced = false;
       this._activeItemPick = null;
       this._consoleSubmenu = "main";
+      this._pendingMoveLearns = [];
+      this._moveLearnState = null;
+      this._combatLogDrawerOpen = false;
 
       this._clearEvolutionState();
       this.phases.clear();
@@ -4362,8 +4513,12 @@ window.PokeAbyss = window.PokeAbyss || {};
         enemyIdx: 0,
         invertTypes: false,
         lastShopFloor: -10,
-        inPostBiomeSpecial: false
+        inPostBiomeSpecial: false,
+        combatLog: []
       };
+      this._combatLogDrawerOpen = false;
+      const logDr = document.getElementById("combat-log-drawer");
+      if (logDr) logDr.style.display = "none";
       this.run.team = this.selectedTeamIds.map(id => {
         const sp = this.pokedex.find(p => p.id === id) || this.pokedex[0];
         return this._createBattler(sp, 5, false);
@@ -4482,6 +4637,7 @@ window.PokeAbyss = window.PokeAbyss || {};
           ? `¡Un guardia te desafía con ${enemy.name} (${this.run.enemyParty.length} Pokémon)!`
           : `¡Un ${enemy.name} salvaje apareció en ${this.run.biome.name}!`;
       this._setDialog(introMsg, mode === "anomaly" ? "⚠ Anomalía activa: Reglas de tipos estándar" : "¿Qué debería hacer " + player.name + "?");
+      this._logBattle(introMsg, enemy.isBoss ? "boss" : "action");
       this._showMainCommands();
     }
 
@@ -4732,19 +4888,29 @@ window.PokeAbyss = window.PokeAbyss || {};
         }
         const pInfo = this._getScaledPotionInfo();
         const keepChance = this.run.relics.includes("frasco_alquimista") ? 0.30 : 0;
-        if (Math.random() >= keepChance) this.run.bagPotionCharges--;
+        const savedCharge = Math.random() < keepChance;
+        if (!savedCharge) this.run.bagPotionCharges--;
 
         let healMult = this.run.relics.includes("frasco_alquimista") ? 1.5 : 1.0;
         if (this.run.floor === 100) healMult *= 0.75;
         const amount = Math.max(1, Math.floor(target.maxHp * pInfo.pct * healMult));
-        target.hp = Math.min(target.maxHp, target.hp + amount);
 
         this._activeItemPick = null;
         const overlay = document.getElementById("party-screen-overlay");
         if (overlay) overlay.style.display = "none";
-        this._playSfx("heal", { volume: 0.80 });
-        updateBattleHUD(this.run, this.run.enemyParty[this.run.enemyIdx], this._getActivePlayer(), id => !!this.meta.unlocked[id]);
-        this._setDialog(`¡Usaste ${pInfo.name} en ${target.name}! Recuperó ${amount} PS (${this.run.bagPotionCharges}/${this.run.bagPotionMax}).`);
+
+        this.phases.push({
+          name: "PlayerItemPhase",
+          start: done => {
+            target.hp = Math.min(target.maxHp, target.hp + amount);
+            this._playSfx("heal", { volume: 0.80 });
+            const msg = `¡Usaste ${pInfo.name} en ${target.name}! Recuperó ${amount} PS (${this.run.bagPotionCharges}/${this.run.bagPotionMax}).`;
+            this._setDialog(msg, savedCharge ? "¡Frasco de Alquimista conservó la carga!" : "");
+            this._logBattle(msg, "item");
+            updateBattleHUD(this.run, this.run.enemyParty[this.run.enemyIdx], this._getActivePlayer(), id => !!this.meta.unlocked[id]);
+            setTimeout(done, this._delay(950));
+          }
+        });
         this._queueEnemyResponseOnly();
         return;
       }
@@ -4765,13 +4931,23 @@ window.PokeAbyss = window.PokeAbyss || {};
           return;
         }
         this.run.bag.ether--;
-        target.moves.forEach(m => { m.pp = Math.min(m.maxPp, m.pp + 10); });
 
         this._activeItemPick = null;
         const overlay = document.getElementById("party-screen-overlay");
         if (overlay) overlay.style.display = "none";
-        this._playSfx("heal", { volume: 0.80 });
-        this._setDialog(`¡Usaste Éter en ${target.name}! Sus PP fueron restaurados.`);
+
+        this.phases.push({
+          name: "PlayerItemPhase",
+          start: done => {
+            target.moves.forEach(m => { m.pp = Math.min(m.maxPp, m.pp + 10); });
+            this._playSfx("heal", { volume: 0.80 });
+            const msg = `¡Usaste Éter en ${target.name}! Sus PP fueron restaurados.`;
+            this._setDialog(msg);
+            this._logBattle(msg, "item");
+            updateBattleHUD(this.run, this.run.enemyParty[this.run.enemyIdx], this._getActivePlayer(), id => !!this.meta.unlocked[id]);
+            setTimeout(done, this._delay(950));
+          }
+        });
         this._queueEnemyResponseOnly();
         return;
       }
@@ -5015,27 +5191,40 @@ window.PokeAbyss = window.PokeAbyss || {};
       const overlay = document.getElementById("party-screen-overlay");
       if (overlay) overlay.style.display = "none";
 
-      const oldPlayer = this.run.team[this.run.activeIdx];
-      if (oldPlayer) {
-        oldPlayer.toxCounter = 0;
-        oldPlayer.focusEnergy = false;
-      }
-      this.run.activeIdx = newIdx;
-      const player = this.run.team[this.run.activeIdx];
-      player.firstTurnActive = true;
-      if (this.run.relics.includes("pacto_abismo")) {
-        player.hp = Math.max(1, player.hp - Math.floor(player.maxHp * 0.15));
-      }
-      const enemy = this.run.enemyParty[this.run.enemyIdx];
-      if (enemy && hasTrait(player, "Intimidación")) {
-        this._applyStageChange(enemy, "atk", -1);
-      }
-      this.renderer.setBattleSprites(player, enemy);
-      updateBattleHUD(this.run, enemy, player, id => !!this.meta.unlocked[id]);
-      this._setDialog(`¡Adelante, ${player.name}!`);
+      const performSwitch = () => {
+        const oldPlayer = this.run.team[this.run.activeIdx];
+        if (oldPlayer) {
+          oldPlayer.toxCounter = 0;
+          oldPlayer.focusEnergy = false;
+        }
+        this.run.activeIdx = newIdx;
+        const player = this.run.team[this.run.activeIdx];
+        player.firstTurnActive = true;
+        if (this.run.relics.includes("pacto_abismo")) {
+          player.hp = Math.max(1, player.hp - Math.floor(player.maxHp * 0.15));
+        }
+        const enemy = this.run.enemyParty[this.run.enemyIdx];
+        if (enemy && hasTrait(player, "Intimidación")) {
+          this._applyStageChange(enemy, "atk", -1);
+          this._logBattle(`¡Intimidación de ${player.name} bajó el Ataque de ${enemy.name}!`, "status");
+        }
+        this.renderer.setBattleSprites(player, enemy);
+        updateBattleHUD(this.run, enemy, player, id => !!this.meta.unlocked[id]);
+        this._setDialog(`¡Adelante, ${player.name}!`);
+        this._logBattle(`¡Adelante, ${player.name}!`, "action");
+      };
+
       if (freeSwitch) {
+        performSwitch();
         this._showMainCommands();
       } else {
+        this.phases.push({
+          name: "PlayerSwitchPhase",
+          start: done => {
+            performSwitch();
+            setTimeout(done, this._delay(850));
+          }
+        });
         this._queueEnemyResponseOnly();
       }
     }
@@ -5220,215 +5409,278 @@ window.PokeAbyss = window.PokeAbyss || {};
           // Retroceso (Flinch)
           if (atk._flinched) {
             atk._flinched = false;
-            this._setDialog(`¡${atk.name} retrocedió y no pudo atacar!`);
-            setTimeout(done, 650);
+            const msg = `¡${atk.name} retrocedió y no pudo atacar!`;
+            this._setDialog(msg);
+            this._logBattle(msg, "status");
+            setTimeout(done, this._delay(650));
             return;
           }
 
-          // Comprobar Sueño (contador 1-3 turnos) / Congelación / Parálisis
+          // Función que ejecuta el ataque (permite pausa intermedia al despertar/descongelar)
+          const executeMove = () => {
+            if (atk.status === "par" && Math.random() < 0.25) {
+              const msg = `¡${atk.name} está paralizado y no se puede mover!`;
+              this._setDialog(msg);
+              this._logBattle(msg, "status");
+              setTimeout(done, this._delay(650));
+              return;
+            }
+
+            if (move.pp > 0) move.pp--;
+
+            // Mutatipo / Líbero: cambia al tipo del movimiento usado
+            if (hasTrait(atk, ["Mutatipo", "Líbero"]) && move.type && !(atk.types.length === 1 && atk.types[0] === move.type)) {
+              atk.types = [move.type];
+              this._logBattle(`${atk.name} cambió al tipo ${move.type}.`, "minor");
+            }
+
+            // Comprobación oficial de precisión/evasión (excepto auto-buffs/curas)
+            const isSelfMove = move.cat === "status" && !move.effect && !move.targetDrop;
+            if (!isSelfMove && !checkMoveAccuracy(atk, def, move)) {
+              this._beep(180, 0.08);
+              const msg = `¡${atk.name} usó ${move.name}, pero falló!`;
+              this._setDialog(msg);
+              this._logBattle(msg, "miss");
+              updateBattleHUD(this.run, this.run.enemyParty[this.run.enemyIdx], this._getActivePlayer(), id => !!this.meta.unlocked[id]);
+              setTimeout(done, this._delay(650));
+              return;
+            }
+
+            if (move.cat === "status") {
+              if (move.healPct) {
+                const amt = Math.max(1, Math.floor(atk.maxHp * move.healPct));
+                atk.hp = Math.min(atk.maxHp, atk.hp + amt);
+                this._playSfx("heal", { volume: 0.72 });
+                const msg = `¡${atk.name} usó ${move.name} y recuperó ${amt} PS!`;
+                this._setDialog(msg);
+                this._logBattle(msg, "item");
+              } else if (move.focusEnergy) {
+                atk.focusEnergy = true;
+                this._playSfx("stat_up", { volume: 0.75 });
+                const msg = `¡${atk.name} usó ${move.name} y se concentra para dar críticos!`;
+                this._setDialog(msg);
+                this._logBattle(msg, "status");
+              } else if (move.selfBoost) {
+                Object.entries(move.selfBoost).forEach(([k, v]) => this._applyStageChange(atk, k, v));
+                this._playSfx("stat_up", { volume: 0.75 });
+                const msg = `¡${atk.name} usó ${move.name} y ajustó sus características!`;
+                this._setDialog(msg);
+                this._logBattle(msg, "status");
+              } else if (move.targetDrop) {
+                Object.entries(move.targetDrop).forEach(([k, v]) => this._applyStageChange(def, k, v));
+                this._playSfx("stat_down", { volume: 0.68 });
+                const msg = `¡${atk.name} usó ${move.name} y debilitó las defensas de ${def.name}!`;
+                this._setDialog(msg);
+                this._logBattle(msg, "status");
+              } else if (move.effect) {
+                const chk = canInflictStatus(def, move.effect, move.type);
+                if (chk.ok) {
+                  def.status = move.effect;
+                  if (move.effect === "slp") def.sleepTurns = 1 + Math.floor(Math.random() * 3);
+                  if (move.effect === "tox") def.toxCounter = 0;
+                  this._playSfx("stat_down", { volume: 0.70 });
+                  const msg = `¡${atk.name} usó ${move.name}! ${def.name} sufrió ${move.effect.toUpperCase()}.`;
+                  this._setDialog(msg);
+                  this._logBattle(msg, "status");
+                } else {
+                  this._setDialog(`${atk.name} usó ${move.name}.`, chk.reason);
+                  this._logBattle(`${atk.name} usó ${move.name}: ${chk.reason}`, "immune");
+                }
+              } else {
+                this._setDialog(`¡${atk.name} usó ${move.name}!`);
+                this._logBattle(`${atk.name} usó ${move.name}.`, "action");
+              }
+              updateBattleHUD(this.run, this.run.enemyParty[this.run.enemyIdx], this._getActivePlayer(), id => !!this.meta.unlocked[id]);
+              setTimeout(done, this._delay(700));
+              return;
+            }
+
+            const partyTypes = this.run.team.flatMap(m => m.types);
+            const res = calculateDamage(atk, def, move, {
+              attackerIsPlayer,
+              invertTypes: this.run.invertTypes,
+              relics: this.run.relics,
+              partyTypes
+            });
+
+            this.renderer.triggerAttackFx(move.type, attackerIsPlayer);
+            if (res.abilityImmune) {
+              if (res.abilityImmune.boost) {
+                Object.entries(res.abilityImmune.boost).forEach(([k, v]) => this._applyStageChange(def, k, v));
+              }
+              if (res.abilityImmune.healPct) {
+                def.hp = Math.min(def.maxHp, def.hp + Math.max(1, Math.floor(def.maxHp * res.abilityImmune.healPct)));
+              }
+              this._beep(160, 0.10);
+              this._setDialog(`¡${atk.name} usó ${move.name}!`, res.abilityImmune.msg);
+              this._logBattle(`${atk.name} usó ${move.name}: ${res.abilityImmune.msg}`, "immune");
+              updateBattleHUD(this.run, this.run.enemyParty[this.run.enemyIdx], this._getActivePlayer(), id => !!this.meta.unlocked[id]);
+              setTimeout(done, this._delay(750));
+              return;
+            }
+
+            if (res.effectiveness === 0) {
+              this._beep(160, 0.10);
+            } else if (res.effectiveness > 1 || res.crit) {
+              this._playSfx("hit", { volume: 0.95, rate: 1.0 });
+            } else if (res.effectiveness < 1) {
+              this._playSfx("hit", { volume: 0.36, rate: 0.66, lowpassHz: 1400 });
+            } else {
+              this._playSfx("hit", { volume: 0.60, rate: 0.86, lowpassHz: 2500 });
+            }
+            def.hp = Math.max(0, def.hp - res.damage);
+
+            // Descongelar al objetivo si recibe movimiento de tipo Fuego
+            if (res.damage > 0 && def.status === "frz" && move.type === "Fuego") {
+              def.status = null;
+              this._logBattle(`¡${def.name} se descongeló por el fuego!`, "status");
+            }
+
+            const extraNotes = [];
+            if (res.focusBandSaved) {
+              extraNotes.push("¡Resistió con Banda Focus!");
+              this._logBattle(`¡${def.name} resistió a 1 PS con Banda Focus!`, "item");
+            }
+
+            // Drenaje / Cascabel Concha / Robo Vital (Yveltal)
+            if (move.drain && res.damage > 0 && atk.hp > 0) {
+              const heal = Math.max(1, Math.floor(res.damage * move.drain));
+              atk.hp = Math.min(atk.maxHp, atk.hp + heal);
+              extraNotes.push(`+${heal} PS drenados`);
+              this._logBattle(`${atk.name} drenó ${heal} PS.`, "minor");
+            }
+            if (countHeld(atk, "shell_bell") > 0 && res.damage > 0 && atk.hp > 0) {
+              const heal = Math.max(1, Math.floor((res.damage / 8) * countHeld(atk, "shell_bell")));
+              atk.hp = Math.min(atk.maxHp, atk.hp + heal);
+              this._logBattle(`Cascabel Concha curó ${heal} PS a ${atk.name}.`, "minor");
+            }
+            if (atk.bossAura === "dark_aura" && res.damage > 0 && atk.hp > 0) {
+              const drainAmt = Math.max(1, Math.floor(res.damage * 0.10));
+              atk.hp = Math.min(atk.maxHp, atk.hp + drainAmt);
+              this._logBattle(`Robo Vital curó ${drainAmt} PS a ${atk.name}.`, "minor");
+            }
+
+            // Retroceso de movimiento / Vidasfera / Casco Dentado
+            if (move.recoil && res.damage > 0 && atk.hp > 0) {
+              const rDmg = Math.max(1, Math.floor(res.damage * move.recoil));
+              atk.hp = Math.max(0, atk.hp - rDmg);
+              extraNotes.push(`Retroceso -${rDmg} PS`);
+              this._logBattle(`${atk.name} sufrió ${rDmg} PS de retroceso.`, "damage");
+            }
+            if (countHeld(atk, "life_orb") > 0 && res.damage > 0 && atk.hp > 0 && !res.sheerForceApplied) {
+              const lo = Math.floor(atk.maxHp * 0.1);
+              atk.hp = Math.max(1, atk.hp - lo);
+              this._logBattle(`Vidasfera restó ${lo} PS a ${atk.name}.`, "minor");
+            }
+            if (move.cat === "physical" && res.damage > 0 && countHeld(def, "rocky_helmet") > 0 && atk.hp > 0) {
+              const rh = Math.max(1, Math.floor(atk.maxHp / 6));
+              atk.hp = Math.max(0, atk.hp - rh);
+              extraNotes.push(`Casco Dentado -${rh} PS`);
+              this._logBattle(`Casco Dentado dañó ${rh} PS a ${atk.name}.`, "item");
+            }
+
+            // Efectos secundarios (anulados si Potencia Bruta los absorbió)
+            if (!res.sheerForceApplied && res.damage > 0 && def.hp > 0) {
+              if (move.effect && Math.random() * 100 < (move.chance || 15)) {
+                const chk = canInflictStatus(def, move.effect, move.type);
+                if (chk.ok) {
+                  def.status = move.effect;
+                  if (move.effect === "slp") def.sleepTurns = 1 + Math.floor(Math.random() * 3);
+                  if (move.effect === "tox") def.toxCounter = 0;
+                  extraNotes.push(`¡${def.name} sufrió ${move.effect.toUpperCase()}!`);
+                  this._logBattle(`¡${def.name} sufrió ${move.effect.toUpperCase()}!`, "status");
+                }
+              }
+              if (move.targetDrop && Math.random() * 100 < (move.dropChance || 100)) {
+                Object.entries(move.targetDrop).forEach(([k, v]) => this._applyStageChange(def, k, v));
+                this._logBattle(`Bajaron las características de ${def.name}.`, "minor");
+              }
+              if (move.selfBoost && Math.random() * 100 < (move.boostChance || 100)) {
+                Object.entries(move.selfBoost).forEach(([k, v]) => this._applyStageChange(atk, k, v));
+                this._logBattle(`Subieron las características de ${atk.name}.`, "minor");
+              }
+              const flinchBase = move.flinchChance || 0;
+              const kingsCount = countHeld(atk, "kings_rock");
+              const totalFlinch = Math.min(80, flinchBase + kingsCount * 12);
+              if (totalFlinch > 0 && !def._actedThisTurn && !hasTrait(def, "Foco Interno") && Math.random() * 100 < totalFlinch) {
+                def._flinched = true;
+              }
+            }
+            if (move.selfDrop && res.damage > 0) {
+              Object.entries(move.selfDrop).forEach(([k, v]) => this._applyStageChange(atk, k, v));
+              this._logBattle(`Bajaron las características de ${atk.name}.`, "minor");
+            }
+
+            // Mecánica exclusiva Anti-Arceus (Piso 300): Reflejo Inverso (18 tipos)
+            if (attackerIsPlayer && def.bossAura === "inverse_reflex" && res.damage > 0 && def.hp > 0) {
+              const counterMap = {
+                Normal: ["Roca", "Fantasma"], Fuego: ["Agua", "Dragón"], Agua: ["Planta", "Dragón"],
+                Planta: ["Fuego", "Volador"], Eléctrico: ["Tierra", "Dragón"], Hielo: ["Acero", "Fuego"],
+                Lucha: ["Fantasma", "Hada"], Veneno: ["Acero", "Tierra"], Tierra: ["Volador", "Planta"],
+                Volador: ["Roca", "Acero"], Psíquico: ["Siniestro", "Acero"], Bicho: ["Fuego", "Volador"],
+                Roca: ["Acero", "Tierra"], Fantasma: ["Siniestro", "Normal"], Dragón: ["Hada", "Acero"],
+                Siniestro: ["Hada", "Lucha"], Acero: ["Fuego", "Agua"], Hada: ["Veneno", "Acero"]
+              };
+              def.types = counterMap[move.type] || ["Hada", "Acero"];
+              extraNotes.push(`¡Reflejo Inverso cambió a ${def.types.join("/")}!`);
+              this._logBattle(`¡Anti-Arceus cambió a ${def.types.join("/")} (Reflejo Inverso)!`, "boss");
+            }
+
+            const effMsg = res.effectiveness === 0 ? "No afecta..."
+              : res.effectiveness > 1 ? "¡Es muy eficaz!"
+              : res.effectiveness < 1 ? "No es muy eficaz..." : "";
+            const subParts = [effMsg, res.crit ? "¡Golpe crítico!" : "", ...extraNotes].filter(Boolean);
+            this._setDialog(`¡${atk.name} usó ${move.name}! (-${res.damage} PS)`, subParts.join(" · "));
+
+            const logCat = res.effectiveness === 0 ? "immune"
+              : res.crit ? "crit"
+              : res.effectiveness > 1 ? "super"
+              : res.effectiveness < 1 ? "resist"
+              : "damage";
+            this._logBattle(
+              `${atk.name} usó ${move.name} → ${res.damage} daño${effMsg ? " (" + effMsg + ")" : ""}${res.crit ? " [CRÍTICO]" : ""}`,
+              logCat
+            );
+
+            updateBattleHUD(this.run, this.run.enemyParty[this.run.enemyIdx], this._getActivePlayer(), id => !!this.meta.unlocked[id]);
+            setTimeout(done, this._delay(760));
+          };
+
+          // Sueño (contador 1-3 turnos) / Congelación con pausa legible antes de atacar
           if (atk.status === "slp") {
             atk.sleepTurns = (typeof atk.sleepTurns === "number" && atk.sleepTurns > 0) ? atk.sleepTurns - 1 : 0;
             if (atk.sleepTurns <= 0) {
               atk.status = null;
               atk.sleepTurns = 0;
-              this._setDialog(`¡${atk.name} se despertó!`);
-            } else {
-              this._setDialog(`${atk.name} está profundamente dormido.`);
-              setTimeout(done, 650);
+              const wakeMsg = `¡${atk.name} se despertó!`;
+              this._setDialog(wakeMsg);
+              this._logBattle(wakeMsg, "status");
+              setTimeout(executeMove, this._delay(520));
               return;
             }
+            const sleepMsg = `${atk.name} está profundamente dormido.`;
+            this._setDialog(sleepMsg);
+            this._logBattle(sleepMsg, "status");
+            setTimeout(done, this._delay(650));
+            return;
           }
           if (atk.status === "frz") {
             if (move.type === "Fuego" || Math.random() < 0.20) {
               atk.status = null;
-              this._setDialog(`¡${atk.name} se descongeló!`);
-            } else {
-              this._setDialog(`${atk.name} está congelado.`);
-              setTimeout(done, 650);
+              const thawMsg = `¡${atk.name} se descongeló!`;
+              this._setDialog(thawMsg);
+              this._logBattle(thawMsg, "status");
+              setTimeout(executeMove, this._delay(520));
               return;
             }
-          }
-          if (atk.status === "par" && Math.random() < 0.25) {
-            this._setDialog(`¡${atk.name} está paralizado y no se puede mover!`);
-            setTimeout(done, 650);
+            const frzMsg = `${atk.name} está congelado.`;
+            this._setDialog(frzMsg);
+            this._logBattle(frzMsg, "status");
+            setTimeout(done, this._delay(650));
             return;
           }
 
-          if (move.pp > 0) move.pp--;
-
-          // Mutatipo / Líbero: cambia al tipo del movimiento usado
-          if (hasTrait(atk, ["Mutatipo", "Líbero"]) && move.type && !(atk.types.length === 1 && atk.types[0] === move.type)) {
-            atk.types = [move.type];
-          }
-
-          // Comprobación oficial de precisión/evasión (excepto auto-buffs/curas)
-          const isSelfMove = move.cat === "status" && !move.effect && !move.targetDrop;
-          if (!isSelfMove && !checkMoveAccuracy(atk, def, move)) {
-            this._beep(180, 0.08);
-            this._setDialog(`¡${atk.name} usó ${move.name}, pero falló!`);
-            updateBattleHUD(this.run, this.run.enemyParty[this.run.enemyIdx], this._getActivePlayer(), id => !!this.meta.unlocked[id]);
-            setTimeout(done, 650);
-            return;
-          }
-
-          if (move.cat === "status") {
-            if (move.healPct) {
-              const amt = Math.max(1, Math.floor(atk.maxHp * move.healPct));
-              atk.hp = Math.min(atk.maxHp, atk.hp + amt);
-              this._playSfx("heal", { volume: 0.72 });
-              this._setDialog(`¡${atk.name} usó ${move.name} y recuperó ${amt} PS!`);
-            } else if (move.focusEnergy) {
-              atk.focusEnergy = true;
-              this._playSfx("stat_up", { volume: 0.75 });
-              this._setDialog(`¡${atk.name} usó ${move.name} y se concentra para dar críticos!`);
-            } else if (move.selfBoost) {
-              Object.entries(move.selfBoost).forEach(([k, v]) => this._applyStageChange(atk, k, v));
-              this._playSfx("stat_up", { volume: 0.75 });
-              this._setDialog(`¡${atk.name} usó ${move.name} y ajustó sus características!`);
-            } else if (move.targetDrop) {
-              Object.entries(move.targetDrop).forEach(([k, v]) => this._applyStageChange(def, k, v));
-              this._playSfx("stat_down", { volume: 0.68 });
-              this._setDialog(`¡${atk.name} usó ${move.name} y debilitó las defensas de ${def.name}!`);
-            } else if (move.effect) {
-              const chk = canInflictStatus(def, move.effect, move.type);
-              if (chk.ok) {
-                def.status = move.effect;
-                if (move.effect === "slp") def.sleepTurns = 1 + Math.floor(Math.random() * 3);
-                if (move.effect === "tox") def.toxCounter = 0;
-                this._playSfx("stat_down", { volume: 0.70 });
-                this._setDialog(`¡${atk.name} usó ${move.name}! ${def.name} sufrió ${move.effect.toUpperCase()}.`);
-              } else {
-                this._setDialog(`${atk.name} usó ${move.name}.`, chk.reason);
-              }
-            } else {
-              this._setDialog(`¡${atk.name} usó ${move.name}!`);
-            }
-            updateBattleHUD(this.run, this.run.enemyParty[this.run.enemyIdx], this._getActivePlayer(), id => !!this.meta.unlocked[id]);
-            setTimeout(done, 700);
-            return;
-          }
-
-          const partyTypes = this.run.team.flatMap(m => m.types);
-          const res = calculateDamage(atk, def, move, {
-            attackerIsPlayer,
-            invertTypes: this.run.invertTypes,
-            relics: this.run.relics,
-            partyTypes
-          });
-
-          this.renderer.triggerAttackFx(move.type, attackerIsPlayer);
-          if (res.abilityImmune) {
-            if (res.abilityImmune.boost) {
-              Object.entries(res.abilityImmune.boost).forEach(([k, v]) => this._applyStageChange(def, k, v));
-            }
-            if (res.abilityImmune.healPct) {
-              def.hp = Math.min(def.maxHp, def.hp + Math.max(1, Math.floor(def.maxHp * res.abilityImmune.healPct)));
-            }
-            this._beep(160, 0.10);
-            this._setDialog(`¡${atk.name} usó ${move.name}!`, res.abilityImmune.msg);
-            updateBattleHUD(this.run, this.run.enemyParty[this.run.enemyIdx], this._getActivePlayer(), id => !!this.meta.unlocked[id]);
-            setTimeout(done, 750);
-            return;
-          }
-
-          if (res.effectiveness === 0) {
-            this._beep(160, 0.10);
-          } else if (res.effectiveness > 1 || res.crit) {
-            this._playSfx("hit", { volume: 0.95, rate: 1.0 });
-          } else if (res.effectiveness < 1) {
-            this._playSfx("hit", { volume: 0.36, rate: 0.66, lowpassHz: 1400 });
-          } else {
-            this._playSfx("hit", { volume: 0.60, rate: 0.86, lowpassHz: 2500 });
-          }
-          def.hp = Math.max(0, def.hp - res.damage);
-
-          // Descongelar al objetivo si recibe movimiento de tipo Fuego
-          if (res.damage > 0 && def.status === "frz" && move.type === "Fuego") {
-            def.status = null;
-          }
-
-          const extraNotes = [];
-          if (res.focusBandSaved) extraNotes.push("¡Resistió con Banda Focus!");
-
-          // Drenaje / Cascabel Concha / Robo Vital (Yveltal)
-          if (move.drain && res.damage > 0 && atk.hp > 0) {
-            const heal = Math.max(1, Math.floor(res.damage * move.drain));
-            atk.hp = Math.min(atk.maxHp, atk.hp + heal);
-            extraNotes.push(`+${heal} PS drenados`);
-          }
-          if (countHeld(atk, "shell_bell") > 0 && res.damage > 0 && atk.hp > 0) {
-            const heal = Math.max(1, Math.floor((res.damage / 8) * countHeld(atk, "shell_bell")));
-            atk.hp = Math.min(atk.maxHp, atk.hp + heal);
-          }
-          if (atk.bossAura === "dark_aura" && res.damage > 0 && atk.hp > 0) {
-            atk.hp = Math.min(atk.maxHp, atk.hp + Math.max(1, Math.floor(res.damage * 0.10)));
-          }
-
-          // Retroceso de movimiento / Vidasfera / Casco Dentado
-          if (move.recoil && res.damage > 0 && atk.hp > 0) {
-            const rDmg = Math.max(1, Math.floor(res.damage * move.recoil));
-            atk.hp = Math.max(0, atk.hp - rDmg);
-            extraNotes.push(`Retroceso -${rDmg} PS`);
-          }
-          if (countHeld(atk, "life_orb") > 0 && res.damage > 0 && atk.hp > 0 && !res.sheerForceApplied) {
-            atk.hp = Math.max(1, atk.hp - Math.floor(atk.maxHp * 0.1));
-          }
-          if (move.cat === "physical" && res.damage > 0 && countHeld(def, "rocky_helmet") > 0 && atk.hp > 0) {
-            const rh = Math.max(1, Math.floor(atk.maxHp / 6));
-            atk.hp = Math.max(0, atk.hp - rh);
-            extraNotes.push(`Casco Dentado -${rh} PS`);
-          }
-
-          // Efectos secundarios (anulados si Potencia Bruta los absorbió)
-          if (!res.sheerForceApplied && res.damage > 0 && def.hp > 0) {
-            if (move.effect && Math.random() * 100 < (move.chance || 15)) {
-              const chk = canInflictStatus(def, move.effect, move.type);
-              if (chk.ok) {
-                def.status = move.effect;
-                if (move.effect === "slp") def.sleepTurns = 1 + Math.floor(Math.random() * 3);
-                if (move.effect === "tox") def.toxCounter = 0;
-                extraNotes.push(`¡${def.name} sufrió ${move.effect.toUpperCase()}!`);
-              }
-            }
-            if (move.targetDrop && Math.random() * 100 < (move.dropChance || 100)) {
-              Object.entries(move.targetDrop).forEach(([k, v]) => this._applyStageChange(def, k, v));
-            }
-            if (move.selfBoost && Math.random() * 100 < (move.boostChance || 100)) {
-              Object.entries(move.selfBoost).forEach(([k, v]) => this._applyStageChange(atk, k, v));
-            }
-            const flinchBase = move.flinchChance || 0;
-            const kingsCount = countHeld(atk, "kings_rock");
-            const totalFlinch = Math.min(80, flinchBase + kingsCount * 12);
-            if (totalFlinch > 0 && !def._actedThisTurn && !hasTrait(def, "Foco Interno") && Math.random() * 100 < totalFlinch) {
-              def._flinched = true;
-            }
-          }
-          if (move.selfDrop && res.damage > 0) {
-            Object.entries(move.selfDrop).forEach(([k, v]) => this._applyStageChange(atk, k, v));
-          }
-
-          // Mecánica exclusiva Anti-Arceus (Piso 300): Reflejo Inverso (18 tipos)
-          if (attackerIsPlayer && def.bossAura === "inverse_reflex" && res.damage > 0 && def.hp > 0) {
-            const counterMap = {
-              Normal: ["Roca", "Fantasma"], Fuego: ["Agua", "Dragón"], Agua: ["Planta", "Dragón"],
-              Planta: ["Fuego", "Volador"], Eléctrico: ["Tierra", "Dragón"], Hielo: ["Acero", "Fuego"],
-              Lucha: ["Fantasma", "Hada"], Veneno: ["Acero", "Tierra"], Tierra: ["Volador", "Planta"],
-              Volador: ["Roca", "Acero"], Psíquico: ["Siniestro", "Acero"], Bicho: ["Fuego", "Volador"],
-              Roca: ["Acero", "Tierra"], Fantasma: ["Siniestro", "Normal"], Dragón: ["Hada", "Acero"],
-              Siniestro: ["Hada", "Lucha"], Acero: ["Fuego", "Agua"], Hada: ["Veneno", "Acero"]
-            };
-            def.types = counterMap[move.type] || ["Hada", "Acero"];
-            extraNotes.push(`¡Reflejo Inverso cambió a ${def.types.join("/")}!`);
-          }
-
-          const effMsg = res.effectiveness === 0 ? "No afecta..."
-            : res.effectiveness > 1 ? "¡Es muy eficaz!"
-            : res.effectiveness < 1 ? "No es muy eficaz..." : "";
-          const subParts = [effMsg, res.crit ? "¡Golpe crítico!" : "", ...extraNotes].filter(Boolean);
-          this._setDialog(`¡${atk.name} usó ${move.name}! (-${res.damage} PS)`, subParts.join(" · "));
-          updateBattleHUD(this.run, this.run.enemyParty[this.run.enemyIdx], this._getActivePlayer(), id => !!this.meta.unlocked[id]);
-
-          setTimeout(done, 750);
+          executeMove();
         }
       });
     }
@@ -5439,108 +5691,149 @@ window.PokeAbyss = window.PokeAbyss || {};
         start: done => {
           const player = this.run.team[this.run.activeIdx];
           const enemy = this.run.enemyParty[this.run.enemyIdx];
+          const events = [];
 
           // Bayas automáticas, Restos, Cura Lluvia, Impulso y daño residual
           [player, enemy].forEach(mon => {
             if (!mon || mon.hp <= 0) return;
             const leftovers = countHeld(mon, "leftovers");
             if (leftovers > 0 && mon.hp < mon.maxHp) {
-              mon.hp = Math.min(mon.maxHp, mon.hp + Math.max(1, Math.floor((mon.maxHp / 16) * leftovers)));
+              const amt = Math.max(1, Math.floor((mon.maxHp / 16) * leftovers));
+              events.push({ text: `${mon.name} recuperó ${amt} PS con Restos.`, cat: "minor", apply: () => { mon.hp = Math.min(mon.maxHp, mon.hp + amt); } });
             }
             if (hasTrait(mon, "Cura Lluvia") && mon.hp < mon.maxHp) {
-              mon.hp = Math.min(mon.maxHp, mon.hp + Math.max(1, Math.floor(mon.maxHp / 16)));
+              const amt = Math.max(1, Math.floor(mon.maxHp / 16));
+              events.push({ text: `Cura Lluvia restauró ${amt} PS a ${mon.name}.`, cat: "minor", apply: () => { mon.hp = Math.min(mon.maxHp, mon.hp + amt); } });
             }
             if (hasTrait(mon, "Impulso")) {
-              this._applyStageChange(mon, "spe", 1);
+              events.push({ text: `¡Impulso subió la Velocidad de ${mon.name}!`, cat: "minor", apply: () => { this._applyStageChange(mon, "spe", 1); } });
             }
             const sitrusIdx = (mon.heldItems || []).indexOf("sitrus_berry");
             if (sitrusIdx !== -1 && mon.hp < mon.maxHp * 0.5) {
-              mon.heldItems.splice(sitrusIdx, 1);
-              mon.hp = Math.min(mon.maxHp, mon.hp + Math.floor(mon.maxHp * 0.25));
+              const amt = Math.floor(mon.maxHp * 0.25);
+              events.push({ text: `¡${mon.name} comió Baya Zidra (+${amt} PS)!`, cat: "item", apply: () => {
+                const ix = mon.heldItems.indexOf("sitrus_berry");
+                if (ix !== -1) mon.heldItems.splice(ix, 1);
+                mon.hp = Math.min(mon.maxHp, mon.hp + amt);
+              }});
             }
             const lumIdx = (mon.heldItems || []).indexOf("lum_berry");
             if (lumIdx !== -1 && mon.status) {
-              mon.heldItems.splice(lumIdx, 1);
-              mon.status = null;
-              mon.sleepTurns = 0;
+              events.push({ text: `¡${mon.name} se curó con Baya Ziuela!`, cat: "item", apply: () => {
+                const ix = mon.heldItems.indexOf("lum_berry");
+                if (ix !== -1) mon.heldItems.splice(ix, 1);
+                mon.status = null;
+                mon.sleepTurns = 0;
+              }});
             }
             // Daño residual oficial por estado (Gen 7+: quemadura 1/16, veneno 1/8, tóxico creciente 1/16)
             if (mon.status === "brn") {
-              mon.hp = Math.max(0, mon.hp - Math.max(1, Math.floor(mon.maxHp / 16)));
+              const dmg = Math.max(1, Math.floor(mon.maxHp / 16));
+              events.push({ text: `${mon.name} sufrió ${dmg} PS por la quemadura.`, cat: "status", apply: () => { mon.hp = Math.max(0, mon.hp - dmg); } });
             } else if (mon.status === "psn") {
-              mon.hp = Math.max(0, mon.hp - Math.max(1, Math.floor(mon.maxHp / 8)));
+              const dmg = Math.max(1, Math.floor(mon.maxHp / 8));
+              events.push({ text: `${mon.name} sufrió ${dmg} PS por el veneno.`, cat: "status", apply: () => { mon.hp = Math.max(0, mon.hp - dmg); } });
             } else if (mon.status === "tox") {
               mon.toxCounter = (mon.toxCounter || 0) + 1;
-              mon.hp = Math.max(0, mon.hp - Math.max(1, Math.floor((mon.maxHp / 16) * mon.toxCounter)));
+              const dmg = Math.max(1, Math.floor((mon.maxHp / 16) * mon.toxCounter));
+              events.push({ text: `${mon.name} sufrió ${dmg} PS por el veneno grave.`, cat: "status", apply: () => { mon.hp = Math.max(0, mon.hp - dmg); } });
             }
           });
 
           // Agujero Negro Mini (roba energía/objeto)
           if (player && enemy && player.hp > 0 && enemy.hp > 0 && countHeld(player, "black_hole") > 0) {
             const steal = Math.max(1, Math.floor(enemy.maxHp * 0.05));
-            enemy.hp = Math.max(0, enemy.hp - steal);
-            player.hp = Math.min(player.maxHp, player.hp + steal);
-            if (enemy.heldItems && enemy.heldItems.length > 0 && Math.random() < 0.25) {
-              player.heldItems.push(enemy.heldItems.shift());
-            }
-          }
-
-          updateBattleHUD(this.run, enemy, player, id => !!this.meta.unlocked[id]);
-
-          // Comprobar debilitamientos
-          if (enemy && enemy.hp <= 0) {
-            if (player && player.hp > 0 && hasTrait(player, "Autoestima")) {
-              this._applyStageChange(player, "atk", 1);
-            }
-            this.renderer.animState.enemyAlpha = 0;
-            this._beep(260, 0.14);
-            this._grantVictoryExpAndGold(enemy);
-
-            const nextAlive = this.run.enemyParty.findIndex(m => m.hp > 0);
-            if (nextAlive !== -1) {
-              this.run.enemyIdx = nextAlive;
-              const nextEn = this.run.enemyParty[nextAlive];
-              if (player && hasTrait(nextEn, "Intimidación")) {
-                this._applyStageChange(player, "atk", -1);
+            events.push({ text: `Agujero Negro absorbió ${steal} PS de ${enemy.name}.`, cat: "item", apply: () => {
+              enemy.hp = Math.max(0, enemy.hp - steal);
+              player.hp = Math.min(player.maxHp, player.hp + steal);
+              if (enemy.heldItems && enemy.heldItems.length > 0 && Math.random() < 0.25) {
+                const stolen = enemy.heldItems.shift();
+                player.heldItems.push(stolen);
+                this._logBattle(`¡Agujero Negro robó ${stolen}!`, "item");
               }
-              this.renderer.setBattleSprites(player, nextEn);
-              updateBattleHUD(this.run, nextEn, player, id => !!this.meta.unlocked[id]);
-              this._setDialog(`¡${enemy.name} cayó! El rival envía a ${nextEn.name}.`);
-              done();
-              this._showMainCommands();
-            } else {
-              this._setDialog(`¡${enemy.name} fue debilitado!`);
-              setTimeout(() => {
-                done();
-                this._onBattleVictory(false);
-              }, 650);
-            }
-            return;
+            }});
           }
 
-          if (player && player.hp <= 0) {
-            this.renderer.animState.playerAlpha = 0;
-            this._beep(210, 0.16);
-            const nextAlly = this.run.team.findIndex(m => m.hp > 0);
-            if (nextAlly === -1) {
-              this._setDialog("¡Todo tu equipo ha caído en el Abismo!", "Regresando al Hub con tus progresos guardados...");
-              setTimeout(() => {
-                done();
-                this._clearEvolutionState();
-                this.run = null;
-                this._refreshTopBar();
-                this.openHub();
-              }, 1500);
-            } else {
-              this._setDialog(`¡${player.name} se ha debilitado! Elige otro Pokémon.`);
-              this.phases.clear();
-              this.openPartyMenu(true);
-            }
-            return;
-          }
+          const checkFaints = () => {
+            updateBattleHUD(this.run, enemy, player, id => !!this.meta.unlocked[id]);
 
-          done();
-          this._showMainCommands();
+            if (enemy && enemy.hp <= 0) {
+              if (player && player.hp > 0 && hasTrait(player, "Autoestima")) {
+                this._applyStageChange(player, "atk", 1);
+                this._logBattle(`¡Autoestima subió el Ataque de ${player.name}!`, "status");
+              }
+              this.renderer.animState.enemyAlpha = 0;
+              this._beep(260, 0.14);
+              this._logBattle(`¡${enemy.name} fue debilitado!`, "faint");
+              this._grantVictoryExpAndGold(enemy);
+
+              const nextAlive = this.run.enemyParty.findIndex(m => m.hp > 0);
+              if (nextAlive !== -1) {
+                this.run.enemyIdx = nextAlive;
+                const nextEn = this.run.enemyParty[nextAlive];
+                if (player && hasTrait(nextEn, "Intimidación")) {
+                  this._applyStageChange(player, "atk", -1);
+                  this._logBattle(`¡Intimidación de ${nextEn.name} bajó el Ataque de ${player.name}!`, "status");
+                }
+                const swMsg = `¡${enemy.name} cayó! El rival envía a ${nextEn.name}.`;
+                this._setDialog(swMsg);
+                this._logBattle(`El rival envía a ${nextEn.name}.`, "action");
+                setTimeout(() => {
+                  this.renderer.setBattleSprites(player, nextEn);
+                  updateBattleHUD(this.run, nextEn, player, id => !!this.meta.unlocked[id]);
+                  done();
+                  this._showMainCommands();
+                }, this._delay(700));
+              } else {
+                this._setDialog(`¡${enemy.name} fue debilitado!`);
+                setTimeout(() => {
+                  done();
+                  this._onBattleVictory(false);
+                }, this._delay(700));
+              }
+              return;
+            }
+
+            if (player && player.hp <= 0) {
+              this.renderer.animState.playerAlpha = 0;
+              this._beep(210, 0.16);
+              this._logBattle(`¡${player.name} se ha debilitado!`, "faint");
+              const nextAlly = this.run.team.findIndex(m => m.hp > 0);
+              if (nextAlly === -1) {
+                this._setDialog("¡Todo tu equipo ha caído en el Abismo!", "Regresando al Hub con tus progresos guardados...");
+                setTimeout(() => {
+                  done();
+                  this._clearEvolutionState();
+                  this.run = null;
+                  this._refreshTopBar();
+                  this.openHub();
+                }, this._delay(1500));
+              } else {
+                this._setDialog(`¡${player.name} se ha debilitado! Elige otro Pokémon.`);
+                this.phases.clear();
+                this.openPartyMenu(true);
+              }
+              return;
+            }
+
+            done();
+            this._showMainCommands();
+          };
+
+          const playNextEvent = () => {
+            if (!events.length) {
+              checkFaints();
+              return;
+            }
+            const ev = events.shift();
+            ev.apply();
+            this._setDialog(ev.text);
+            this._logBattle(ev.text, ev.cat);
+            updateBattleHUD(this.run, enemy, player, id => !!this.meta.unlocked[id]);
+            setTimeout(playNextEvent, this._delay(460));
+          };
+
+          playNextEvent();
         }
       });
     }
@@ -5556,6 +5849,7 @@ window.PokeAbyss = window.PokeAbyss || {};
       if (coinCount > 0) gold = Math.floor(gold * (1 + 0.25 * coinCount));
       if (this.run.relics.includes("cafetera_rota")) gold *= 2;
       this.run.money += gold;
+      this._logBattle(`+${gold} P obtenidos.`, "item");
 
       const prof = getFloorLevelProfile(f);
       const isMajorBoss = f === 100 || f === 200 || f === 300;
@@ -5568,6 +5862,9 @@ window.PokeAbyss = window.PokeAbyss || {};
         if (m.hp <= 0) return;
         const share = calculateBattleExp(m, enemy, idx === this.run.activeIdx, prof.biomeCap, prof.wildLevel);
         m.xp += share;
+        if (idx === this.run.activeIdx) {
+          this._logBattle(`${m.name} ganó ${share} EXP.`, "exp");
+        }
         if (!m.evs) m.evs = { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
         const totalEv = Object.values(m.evs).reduce((a, b) => a + (b || 0), 0);
         if (totalEv < 510 && (m.evs[bestEvStat] || 0) < 252) {
@@ -5588,13 +5885,19 @@ window.PokeAbyss = window.PokeAbyss || {};
           m._evoCheckPending = true;
         }
         if (m.level > prevLevel) {
+          this._logBattle(`¡${m.name} subió al nivel ${m.level}!`, "levelup");
           this._collectLevelUpMoves(m, prevLevel, m.level, false);
         }
         // Caramelos de Maestría garantizados en jefes, ocasionales en combates normales
         if (this.meta.unlocked[m.id]) {
-          if (isMajorBoss) this.meta.unlocked[m.id].candies += 2;
-          else if (enemy.isBoss) this.meta.unlocked[m.id].candies += 1;
-          else if (Math.random() < 0.20) this.meta.unlocked[m.id].candies++;
+          let cGain = 0;
+          if (isMajorBoss) cGain = 2;
+          else if (enemy.isBoss) cGain = 1;
+          else if (Math.random() < 0.20) cGain = 1;
+          if (cGain > 0) {
+            this.meta.unlocked[m.id].candies += cGain;
+            this._logBattle(`+${cGain} Caramelo${cGain > 1 ? "s" : ""} para ${m.name}.`, "minor");
+          }
         }
       });
       if (anyLevelUp) {
