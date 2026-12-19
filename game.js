@@ -1703,7 +1703,7 @@ window.PokeAbyss = window.PokeAbyss || {};
     return { points: pts, rank, upgradeChance, shopDiscount };
   }
 
-  function rollRewardChoices(runState, count = 3) {
+  function rollRewardChoices(runState, count = 3, opts = {}) {
     const team = runState?.team || [];
     const bag = runState?.bag || {};
     const ownedRelics = new Set(runState?.relics || []);
@@ -1758,7 +1758,7 @@ window.PokeAbyss = window.PokeAbyss || {};
     while (chosen.length < count && guard < 80) {
       guard++;
       const { tier, upgradedSteps } = pickTier();
-      const pool = fullCatalog.filter(it => it.tier === tier && !usedIds.has(it.id));
+      const pool = fullCatalog.filter(it => it.tier === tier && !usedIds.has(it.id) && !(opts.forShop && it.kind === "money"));
       if (pool.length === 0) continue;
 
       const weighted = pool.map(it => {
@@ -4845,6 +4845,7 @@ window.PokeAbyss = window.PokeAbyss || {};
           <button class="action-btn" onclick="game.openBallsMenu()"><div>◓ POKÉ BALLS</div><div class="move-meta">${ballTotal} disp.</div></button>
           <button class="action-btn" onclick="game._showMainCommands()"><div>↩ VOLVER</div></button>
         `;
+        this._refreshKbFocus();
         return;
       }
 
@@ -4893,6 +4894,7 @@ window.PokeAbyss = window.PokeAbyss || {};
         const el = document.getElementById(`bag-act-${idx}`);
         if (el) el.onclick = e.fn;
       });
+      this._refreshKbFocus();
     }
 
     useBagConsumable(bagKey) {
@@ -5441,8 +5443,15 @@ window.PokeAbyss = window.PokeAbyss || {};
       const overlay = document.getElementById("party-screen-overlay");
       if (overlay) overlay.style.display = "none";
       if (this._activeItemPick) {
-        const done = this._activeItemPick.onDone;
+        const pick = this._activeItemPick;
+        const done = pick.onDone;
         this._activeItemPick = null;
+        if (pick.item && pick.item._shopRef) {
+          pick.item._shopRef.sold = false;
+          const refund = pick.item.price || pick.item._shopRef.finalPrice || pick.item._shopRef.price || 350;
+          this.run.money += refund;
+          updateBattleHUD(this.run, this.run.enemyParty?.[this.run.enemyIdx], this._getActivePlayer(), id => !!this.meta.unlocked[id]);
+        }
         if (done) done();
         return;
       }
@@ -6761,7 +6770,7 @@ window.PokeAbyss = window.PokeAbyss || {};
       this.sceneMode = "shop";
       this._syncAmbientBackdrop("battle", { sky: "#381c10", ground: "#1c0e24" }, 0);
       if (forceNewStock || !this.run.shopStock || this.run.shopFloor !== this.run.floor) {
-        this.run.shopStock = rollRewardChoices(this.run, 4).map(it => ({
+        this.run.shopStock = rollRewardChoices(this.run, 4, { forShop: true }).map(it => ({
           ...it,
           finalPrice: this._getScaledItemPrice(it),
           sold: false
@@ -7018,7 +7027,7 @@ window.PokeAbyss = window.PokeAbyss || {};
         if (!evoInfo || !evoInfo.evolvesTo) {
           if (item && item._shopRef) {
             item._shopRef.sold = false;
-            this.run.money += (item._shopRef.price || 350);
+            this.run.money += (item.price || item._shopRef.finalPrice || item._shopRef.price || 350);
             updateBattleHUD(this.run, this.run.enemyParty?.[this.run.enemyIdx], this._getActivePlayer(), id => !!this.meta.unlocked[id]);
           }
           this._setDialog(`${target.name} y tu equipo no pueden evolucionar ahora mismo.`);
@@ -7029,7 +7038,7 @@ window.PokeAbyss = window.PokeAbyss || {};
         if (!nextSp) {
           if (item && item._shopRef) {
             item._shopRef.sold = false;
-            this.run.money += (item._shopRef.price || 350);
+            this.run.money += (item.price || item._shopRef.finalPrice || item._shopRef.price || 350);
           }
           this._setDialog(`No se encontraron datos de la evolución (#${evoInfo.evolvesTo}).`);
           if (onDone) onDone();
