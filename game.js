@@ -177,106 +177,164 @@ window.PokeAbyss = window.PokeAbyss || {};
     { id: "fragmento_vacio", name: "Fragmento de Vacío", tier: "maestro", glyph: "❖", desc: "Ataques supereficaces +25% daño; los poco eficaces recibidos golpean neutro." }
   ];
 
-  // Movimientos base por tipo para generación dinámica limpia
+  // Movimientos base escalonados por tipo (temprano / medio / utilidad / tardío)
   const MOVES_BY_TYPE = {
     Planta: [
-      { name: "Látigo Cepa", type: "Planta", cat: "physical", power: 45, acc: 100, maxPp: 25 },
-      { name: "Hoja Afilada", type: "Planta", cat: "physical", power: 60, acc: 95, maxPp: 20 },
-      { name: "Gigadrenado", type: "Planta", cat: "special", power: 75, acc: 100, maxPp: 10, drain: 0.5 },
-      { name: "Energibola", type: "Planta", cat: "special", power: 90, acc: 100, maxPp: 10 }
+      { name: "Látigo Cepa", type: "Planta", cat: "physical", power: 45, acc: 100, maxPp: 25, desc: "Azota con lianas rápidas." },
+      { name: "Hoja Afilada", type: "Planta", cat: "physical", power: 60, acc: 95, maxPp: 20, critStage: 1, desc: "Alto índice de golpe crítico." },
+      { name: "Gigadrenado", type: "Planta", cat: "special", power: 75, acc: 100, maxPp: 10, drain: 0.5, desc: "Drena el 50% del daño como PS." },
+      { name: "Hoja Aguda", type: "Planta", cat: "physical", power: 90, acc: 100, maxPp: 15, critStage: 1, desc: "Corte afilado con alto crítico." },
+      { name: "Energibola", type: "Planta", cat: "special", power: 90, acc: 100, maxPp: 10, targetDrop: { spd: -1 }, dropChance: 10, desc: "Puede bajar Def.Esp rival." },
+      { name: "Síntesis", type: "Planta", cat: "status", power: 0, acc: null, maxPp: 5, healPct: 0.5, desc: "Restaura el 50% de PS." }
     ],
     Fuego: [
-      { name: "Ascuas", type: "Fuego", cat: "special", power: 45, acc: 100, maxPp: 25, effect: "brn", chance: 15 },
-      { name: "Colmillo Ígneo", type: "Fuego", cat: "physical", power: 65, acc: 95, maxPp: 15, effect: "brn", chance: 15 },
-      { name: "Lanzallamas", type: "Fuego", cat: "special", power: 90, acc: 100, maxPp: 15, effect: "brn", chance: 15 },
-      { name: "Envite Ígneo", type: "Fuego", cat: "physical", power: 110, acc: 100, maxPp: 10, recoil: 0.25 }
+      { name: "Ascuas", type: "Fuego", cat: "special", power: 45, acc: 100, maxPp: 25, effect: "brn", chance: 15, desc: "Puede quemar al objetivo." },
+      { name: "Colmillo Ígneo", type: "Fuego", cat: "physical", power: 65, acc: 95, maxPp: 15, effect: "brn", chance: 15, flinchChance: 10, desc: "Puede quemar o hacer retroceder." },
+      { name: "Fuego Fatuo", type: "Fuego", cat: "status", power: 0, acc: 85, maxPp: 15, effect: "brn", chance: 100, desc: "Quema al rival." },
+      { name: "Lanzallamas", type: "Fuego", cat: "special", power: 90, acc: 100, maxPp: 15, effect: "brn", chance: 10, desc: "Potente llama; puede quemar." },
+      { name: "Envite Ígneo", type: "Fuego", cat: "physical", power: 110, acc: 100, maxPp: 10, recoil: 0.25, effect: "brn", chance: 10, desc: "Gran daño con 25% retroceso." }
     ],
     Agua: [
-      { name: "Pistola Agua", type: "Agua", cat: "special", power: 45, acc: 100, maxPp: 25 },
-      { name: "Hidropulso", type: "Agua", cat: "special", power: 65, acc: 100, maxPp: 20 },
-      { name: "Surf", type: "Agua", cat: "special", power: 90, acc: 100, maxPp: 15 },
-      { name: "Acua Cola", type: "Agua", cat: "physical", power: 90, acc: 95, maxPp: 10 }
+      { name: "Pistola Agua", type: "Agua", cat: "special", power: 45, acc: 100, maxPp: 25, desc: "Chorro básico de agua." },
+      { name: "Hidropulso", type: "Agua", cat: "special", power: 65, acc: 100, maxPp: 20, desc: "Onda acuática de presión." },
+      { name: "Cascada", type: "Agua", cat: "physical", power: 80, acc: 100, maxPp: 15, flinchChance: 20, desc: "Puede hacer retroceder." },
+      { name: "Surf", type: "Agua", cat: "special", power: 90, acc: 100, maxPp: 15, desc: "Ola potente de daño fiable." },
+      { name: "Acua Cola", type: "Agua", cat: "physical", power: 90, acc: 95, maxPp: 10, desc: "Fuerte latigazo acuático." }
     ],
     Eléctrico: [
-      { name: "Impactrueno", type: "Eléctrico", cat: "special", power: 45, acc: 100, maxPp: 25, effect: "par", chance: 15 },
-      { name: "Chispa", type: "Eléctrico", cat: "physical", power: 65, acc: 100, maxPp: 20, effect: "par", chance: 20 },
-      { name: "Rayo", type: "Eléctrico", cat: "special", power: 90, acc: 100, maxPp: 15, effect: "par", chance: 15 },
-      { name: "Onda Trueno", type: "Eléctrico", cat: "status", power: 0, acc: 95, maxPp: 20, effect: "par", chance: 100 }
+      { name: "Impactrueno", type: "Eléctrico", cat: "special", power: 45, acc: 100, maxPp: 25, effect: "par", chance: 15, desc: "Descarga que puede paralizar." },
+      { name: "Chispa", type: "Eléctrico", cat: "physical", power: 65, acc: 100, maxPp: 20, effect: "par", chance: 25, desc: "Placaje eléctrico paralizante." },
+      { name: "Onda Trueno", type: "Eléctrico", cat: "status", power: 0, acc: 90, maxPp: 20, effect: "par", chance: 100, desc: "Paraliza al rival." },
+      { name: "Rayo", type: "Eléctrico", cat: "special", power: 90, acc: 100, maxPp: 15, effect: "par", chance: 10, desc: "Potente descarga eléctrica." },
+      { name: "Placaje Eléctrico", type: "Eléctrico", cat: "physical", power: 115, acc: 100, maxPp: 10, recoil: 0.25, effect: "par", chance: 10, desc: "Enorme impacto con retroceso." }
     ],
     Normal: [
-      { name: "Placaje", type: "Normal", cat: "physical", power: 45, acc: 100, maxPp: 30 },
-      { name: "Ataque Rápido", type: "Normal", cat: "physical", power: 45, acc: 100, maxPp: 25, priority: 1 },
-      { name: "Golpe Cuerpo", type: "Normal", cat: "physical", power: 85, acc: 100, maxPp: 15, effect: "par", chance: 20 },
-      { name: "Danza Espada", type: "Normal", cat: "status", power: 0, acc: 100, maxPp: 20, selfBoost: { atk: 2 } }
+      { name: "Placaje", type: "Normal", cat: "physical", power: 40, acc: 100, maxPp: 35, desc: "Embestida física básica." },
+      { name: "Ataque Rápido", type: "Normal", cat: "physical", power: 40, acc: 100, maxPp: 30, priority: 1, desc: "Prioridad +1." },
+      { name: "Foco Energía", type: "Normal", cat: "status", power: 0, acc: null, maxPp: 20, focusEnergy: true, desc: "+2 etapa de golpe crítico." },
+      { name: "Golpe Cuerpo", type: "Normal", cat: "physical", power: 85, acc: 100, maxPp: 15, effect: "par", chance: 30, desc: "Puede paralizar al objetivo." },
+      { name: "Danza Espada", type: "Normal", cat: "status", power: 0, acc: null, maxPp: 20, selfBoost: { atk: 2 }, desc: "Sube Ataque +2." },
+      { name: "Recuperación", type: "Normal", cat: "status", power: 0, acc: null, maxPp: 10, healPct: 0.5, desc: "Restaura el 50% de PS." }
     ],
     Volador: [
-      { name: "Tornado", type: "Volador", cat: "special", power: 45, acc: 100, maxPp: 25 },
-      { name: "Golpe Aéreo", type: "Volador", cat: "physical", power: 65, acc: 100, maxPp: 20 },
-      { name: "Tajo Aéreo", type: "Volador", cat: "special", power: 80, acc: 95, maxPp: 15 },
-      { name: "Pájaro Osado", type: "Volador", cat: "physical", power: 110, acc: 100, maxPp: 10, recoil: 0.25 }
+      { name: "Tornado", type: "Volador", cat: "special", power: 45, acc: 100, maxPp: 25, desc: "Ráfaga de viento cortante." },
+      { name: "Golpe Aéreo", type: "Volador", cat: "physical", power: 60, acc: null, maxPp: 20, sureHit: true, desc: "Nunca falla." },
+      { name: "Tajo Aéreo", type: "Volador", cat: "special", power: 75, acc: 95, maxPp: 15, flinchChance: 30, desc: "30% de hacer retroceder." },
+      { name: "Respiro", type: "Volador", cat: "status", power: 0, acc: null, maxPp: 10, healPct: 0.5, desc: "Restaura el 50% de PS." },
+      { name: "Pájaro Osado", type: "Volador", cat: "physical", power: 115, acc: 100, maxPp: 10, recoil: 0.30, desc: "Ataque devastador con retroceso." }
     ],
     Bicho: [
-      { name: "Picadura", type: "Bicho", cat: "physical", power: 60, acc: 100, maxPp: 20 },
-      { name: "Zumbido", type: "Bicho", cat: "special", power: 90, acc: 100, maxPp: 10 },
-      { name: "Tijera X", type: "Bicho", cat: "physical", power: 80, acc: 100, maxPp: 15 }
+      { name: "Picadura", type: "Bicho", cat: "physical", power: 60, acc: 100, maxPp: 20, desc: "Picotazo rápido." },
+      { name: "Ida y Vuelta", type: "Bicho", cat: "physical", power: 70, acc: 100, maxPp: 20, desc: "Ataque táctico veloz." },
+      { name: "Tijera X", type: "Bicho", cat: "physical", power: 80, acc: 100, maxPp: 15, desc: "Corte doble cruzado." },
+      { name: "Zumbido", type: "Bicho", cat: "special", power: 90, acc: 100, maxPp: 10, targetDrop: { spd: -1 }, dropChance: 15, desc: "Puede bajar Def.Esp." }
     ],
     Veneno: [
-      { name: "Ácido", type: "Veneno", cat: "special", power: 50, acc: 100, maxPp: 25, effect: "psn", chance: 20 },
-      { name: "Bomba Lodo", type: "Veneno", cat: "special", power: 90, acc: 100, maxPp: 10, effect: "psn", chance: 30 },
-      { name: "Tóxico", type: "Veneno", cat: "status", power: 0, acc: 95, maxPp: 10, effect: "tox", chance: 100 }
+      { name: "Ácido", type: "Veneno", cat: "special", power: 45, acc: 100, maxPp: 30, effect: "psn", chance: 20, desc: "Puede envenenar." },
+      { name: "Púa Tóxica", type: "Veneno", cat: "physical", power: 55, acc: 100, maxPp: 20, effect: "psn", chance: 30, desc: "Púa venenosa; 30% psn." },
+      { name: "Tóxico", type: "Veneno", cat: "status", power: 0, acc: 90, maxPp: 10, effect: "tox", chance: 100, desc: "Envenenamiento grave creciente." },
+      { name: "Bomba Lodo", type: "Veneno", cat: "special", power: 90, acc: 100, maxPp: 10, effect: "psn", chance: 30, desc: "Fuerte onda tóxica (30% psn)." }
     ],
     Tierra: [
-      { name: "Disparo Lodo", type: "Tierra", cat: "special", power: 55, acc: 95, maxPp: 15 },
-      { name: "Tierra Viva", type: "Tierra", cat: "special", power: 90, acc: 100, maxPp: 10 },
-      { name: "Terremoto", type: "Tierra", cat: "physical", power: 100, acc: 100, maxPp: 10 }
+      { name: "Disparo Lodo", type: "Tierra", cat: "special", power: 55, acc: 95, maxPp: 15, targetDrop: { spe: -1 }, dropChance: 100, desc: "Baja Velocidad rival." },
+      { name: "Tierra Viva", type: "Tierra", cat: "special", power: 90, acc: 100, maxPp: 10, targetDrop: { spd: -1 }, dropChance: 15, desc: "Puede bajar Def.Esp." },
+      { name: "Terremoto", type: "Tierra", cat: "physical", power: 100, acc: 100, maxPp: 10, desc: "Sacudida sísmica devastadora." }
     ],
     Roca: [
-      { name: "Lanzarrocas", type: "Roca", cat: "physical", power: 50, acc: 95, maxPp: 15 },
-      { name: "Avalancha", type: "Roca", cat: "physical", power: 75, acc: 95, maxPp: 10 },
-      { name: "Roca Afilada", type: "Roca", cat: "physical", power: 100, acc: 85, maxPp: 10 }
+      { name: "Lanzarrocas", type: "Roca", cat: "physical", power: 50, acc: 95, maxPp: 15, desc: "Arroja rocas." },
+      { name: "Avalancha", type: "Roca", cat: "physical", power: 75, acc: 90, maxPp: 10, flinchChance: 30, desc: "30% de hacer retroceder." },
+      { name: "Roca Afilada", type: "Roca", cat: "physical", power: 100, acc: 80, maxPp: 5, critStage: 1, desc: "Alto índice de crítico." }
     ],
     Lucha: [
-      { name: "Ultrapuño", type: "Lucha", cat: "physical", power: 45, acc: 100, maxPp: 25, priority: 1 },
-      { name: "Demolición", type: "Lucha", cat: "physical", power: 75, acc: 100, maxPp: 15 },
-      { name: "A Bocajarro", type: "Lucha", cat: "physical", power: 110, acc: 100, maxPp: 10 }
+      { name: "Ultrapuño", type: "Lucha", cat: "physical", power: 45, acc: 100, maxPp: 25, priority: 1, desc: "Prioridad +1." },
+      { name: "Corpulencia", type: "Lucha", cat: "status", power: 0, acc: null, maxPp: 20, selfBoost: { atk: 1, def: 1 }, desc: "Sube Ataque y Defensa +1." },
+      { name: "Demolición", type: "Lucha", cat: "physical", power: 75, acc: 100, maxPp: 15, desc: "Golpe marcial firme." },
+      { name: "Esfera Aural", type: "Lucha", cat: "special", power: 80, acc: null, maxPp: 20, sureHit: true, desc: "Pulso de aura; nunca falla." },
+      { name: "A Bocajarro", type: "Lucha", cat: "physical", power: 120, acc: 100, maxPp: 5, selfDrop: { def: -1, spd: -1 }, desc: "Enorme poder; baja defensas." }
     ],
     Psíquico: [
-      { name: "Confusión", type: "Psíquico", cat: "special", power: 50, acc: 100, maxPp: 25 },
-      { name: "Psicorrayo", type: "Psíquico", cat: "special", power: 65, acc: 100, maxPp: 20 },
-      { name: "Psíquico", type: "Psíquico", cat: "special", power: 90, acc: 100, maxPp: 10 },
-      { name: "Paz Mental", type: "Psíquico", cat: "status", power: 0, acc: 100, maxPp: 20, selfBoost: { spa: 1, spd: 1 } }
+      { name: "Confusión", type: "Psíquico", cat: "special", power: 50, acc: 100, maxPp: 25, desc: "Onda mental básica." },
+      { name: "Psicorrayo", type: "Psíquico", cat: "special", power: 65, acc: 100, maxPp: 20, desc: "Haz psíquico concentrado." },
+      { name: "Paz Mental", type: "Psíquico", cat: "status", power: 0, acc: null, maxPp: 20, selfBoost: { spa: 1, spd: 1 }, desc: "Sube At.Esp y Def.Esp +1." },
+      { name: "Hipnosis", type: "Psíquico", cat: "status", power: 0, acc: 65, maxPp: 20, effect: "slp", chance: 100, desc: "Puede dormir al rival." },
+      { name: "Psíquico", type: "Psíquico", cat: "special", power: 90, acc: 100, maxPp: 10, targetDrop: { spd: -1 }, dropChance: 10, desc: "Puede bajar Def.Esp." }
     ],
     Hielo: [
-      { name: "Nieve Polvo", type: "Hielo", cat: "special", power: 45, acc: 100, maxPp: 25, effect: "frz", chance: 10 },
-      { name: "Rayo Hielo", type: "Hielo", cat: "special", power: 90, acc: 100, maxPp: 10, effect: "frz", chance: 10 },
-      { name: "Chuzos", type: "Hielo", cat: "physical", power: 85, acc: 95, maxPp: 10 }
+      { name: "Nieve Polvo", type: "Hielo", cat: "special", power: 40, acc: 100, maxPp: 25, effect: "frz", chance: 10, desc: "Puede congelar." },
+      { name: "Chuzos", type: "Hielo", cat: "physical", power: 85, acc: 90, maxPp: 10, flinchChance: 30, desc: "30% de hacer retroceder." },
+      { name: "Rayo Hielo", type: "Hielo", cat: "special", power: 90, acc: 100, maxPp: 10, effect: "frz", chance: 10, desc: "Puede congelar al rival." }
     ],
     Fantasma: [
-      { name: "Sombra Vil", type: "Fantasma", cat: "physical", power: 45, acc: 100, maxPp: 25, priority: 1 },
-      { name: "Garra Umbría", type: "Fantasma", cat: "physical", power: 70, acc: 100, maxPp: 15 },
-      { name: "Bola Sombra", type: "Fantasma", cat: "special", power: 85, acc: 100, maxPp: 15 }
+      { name: "Sombra Vil", type: "Fantasma", cat: "physical", power: 40, acc: 100, maxPp: 30, priority: 1, desc: "Prioridad +1." },
+      { name: "Garra Umbría", type: "Fantasma", cat: "physical", power: 70, acc: 100, maxPp: 15, critStage: 1, desc: "Alto índice de crítico." },
+      { name: "Bola Sombra", type: "Fantasma", cat: "special", power: 80, acc: 100, maxPp: 15, targetDrop: { spd: -1 }, dropChance: 20, desc: "Puede bajar Def.Esp." },
+      { name: "Maldición", type: "Fantasma", cat: "status", power: 0, acc: null, maxPp: 10, selfBoost: { atk: 1, def: 1 }, desc: "Refuerza Ataque y Defensa +1." }
     ],
     Dragón: [
-      { name: "Dragoaliento", type: "Dragón", cat: "special", power: 60, acc: 100, maxPp: 20, effect: "par", chance: 20 },
-      { name: "Garra Dragón", type: "Dragón", cat: "physical", power: 85, acc: 100, maxPp: 15 },
-      { name: "Pulso Dragón", type: "Dragón", cat: "special", power: 90, acc: 100, maxPp: 10 }
+      { name: "Dragoaliento", type: "Dragón", cat: "special", power: 60, acc: 100, maxPp: 20, effect: "par", chance: 30, desc: "30% de paralizar." },
+      { name: "Danza Dragón", type: "Dragón", cat: "status", power: 0, acc: null, maxPp: 20, selfBoost: { atk: 1, spe: 1 }, desc: "Sube Ataque y Velocidad +1." },
+      { name: "Garra Dragón", type: "Dragón", cat: "physical", power: 80, acc: 100, maxPp: 15, desc: "Zarpazo dracónico." },
+      { name: "Pulso Dragón", type: "Dragón", cat: "special", power: 85, acc: 100, maxPp: 10, desc: "Onda dracónica pura." },
+      { name: "Meteoro Draco", type: "Dragón", cat: "special", power: 130, acc: 90, maxPp: 5, selfDrop: { spa: -2 }, desc: "Devastador; baja At.Esp -2." }
     ],
     Siniestro: [
-      { name: "Mordisco", type: "Siniestro", cat: "physical", power: 60, acc: 100, maxPp: 25 },
-      { name: "Triturar", type: "Siniestro", cat: "physical", power: 80, acc: 100, maxPp: 15 },
-      { name: "Pulso Umbrío", type: "Siniestro", cat: "special", power: 85, acc: 100, maxPp: 15 }
+      { name: "Mordisco", type: "Siniestro", cat: "physical", power: 60, acc: 100, maxPp: 25, flinchChance: 30, desc: "30% de hacer retroceder." },
+      { name: "Tajo Umbrío", type: "Siniestro", cat: "physical", power: 70, acc: 100, maxPp: 15, critStage: 1, desc: "Alto índice de crítico." },
+      { name: "Triturar", type: "Siniestro", cat: "physical", power: 80, acc: 100, maxPp: 15, targetDrop: { def: -1 }, dropChance: 20, desc: "Puede bajar Defensa." },
+      { name: "Pulso Umbrío", type: "Siniestro", cat: "special", power: 80, acc: 100, maxPp: 15, flinchChance: 20, desc: "Puede hacer retroceder." },
+      { name: "Maquinación", type: "Siniestro", cat: "status", power: 0, acc: null, maxPp: 20, selfBoost: { spa: 2 }, desc: "Sube At.Esp +2." }
     ],
     Acero: [
-      { name: "Puño Bala", type: "Acero", cat: "physical", power: 45, acc: 100, maxPp: 25, priority: 1 },
-      { name: "Cabeza de Hierro", type: "Acero", cat: "physical", power: 80, acc: 100, maxPp: 15 },
-      { name: "Foco Resplandor", type: "Acero", cat: "special", power: 85, acc: 100, maxPp: 10 }
+      { name: "Puño Bala", type: "Acero", cat: "physical", power: 40, acc: 100, maxPp: 30, priority: 1, desc: "Prioridad +1." },
+      { name: "Cabeza de Hierro", type: "Acero", cat: "physical", power: 80, acc: 100, maxPp: 15, flinchChance: 30, desc: "30% de hacer retroceder." },
+      { name: "Foco Resplandor", type: "Acero", cat: "special", power: 80, acc: 100, maxPp: 10, targetDrop: { spd: -1 }, dropChance: 10, desc: "Puede bajar Def.Esp." },
+      { name: "Puño Meteoro", type: "Acero", cat: "physical", power: 90, acc: 90, maxPp: 10, selfBoost: { atk: 1 }, boostChance: 20, desc: "Puede subir Ataque +1." }
     ],
     Hada: [
-      { name: "Viento Feérico", type: "Hada", cat: "special", power: 45, acc: 100, maxPp: 25 },
-      { name: "Carantoña", type: "Hada", cat: "physical", power: 90, acc: 95, maxPp: 10 },
-      { name: "Fuerza Lunar", type: "Hada", cat: "special", power: 95, acc: 100, maxPp: 10 }
+      { name: "Viento Feérico", type: "Hada", cat: "special", power: 45, acc: 100, maxPp: 25, desc: "Brisa encantada." },
+      { name: "Beso Drenaje", type: "Hada", cat: "special", power: 50, acc: 100, maxPp: 10, drain: 0.75, desc: "Drena el 75% del daño." },
+      { name: "Carantoña", type: "Hada", cat: "physical", power: 90, acc: 90, maxPp: 10, targetDrop: { atk: -1 }, dropChance: 10, desc: "Puede bajar Ataque rival." },
+      { name: "Fuerza Lunar", type: "Hada", cat: "special", power: 95, acc: 100, maxPp: 15, targetDrop: { spa: -1 }, dropChance: 30, desc: "Puede bajar At.Esp rival." }
     ]
   };
+
+  // Movimientos especiales e icónicos adicionales (referenciados por CURATED_SPECIAL_MOVES)
+  const EXTRA_MOVES = [
+    { name: "Drenadoras", type: "Planta", cat: "status", power: 0, acc: 90, maxPp: 10, targetDrop: { def: -1 }, desc: "Debilita defensas con esporas." },
+    { name: "Furia Dragón", type: "Dragón", cat: "special", power: 65, acc: 100, maxPp: 15, desc: "Llama dracónica precisa." },
+    { name: "Velo Sagrado", type: "Normal", cat: "status", power: 0, acc: null, maxPp: 20, selfBoost: { def: 1, spd: 1 }, desc: "Protege subiendo Def y Def.Esp +1." },
+    { name: "Coraza Trampa", type: "Fuego", cat: "status", power: 0, acc: null, maxPp: 10, selfBoost: { def: 2 }, desc: "Sube Defensa +2." },
+    { name: "Vuelo", type: "Volador", cat: "physical", power: 90, acc: 95, maxPp: 15, desc: "Ataque aéreo de gran impacto." },
+    { name: "Deseo", type: "Normal", cat: "status", power: 0, acc: null, maxPp: 10, healPct: 0.5, desc: "Recupera el 50% de PS." },
+    { name: "Vozarrón", type: "Normal", cat: "special", power: 90, acc: 100, maxPp: 10, desc: "Potente onda sonora." },
+    { name: "Psicoonda", type: "Psíquico", cat: "special", power: 95, acc: 100, maxPp: 10, targetDrop: { def: -1 }, dropChance: 15, desc: "Onda psíquica demoledora." },
+    { name: "Fuerza Bruta", type: "Lucha", cat: "physical", power: 120, acc: 100, maxPp: 5, selfDrop: { atk: -1, def: -1 }, desc: "Golpe brutal; baja Atq y Def." },
+    { name: "Patada Salto Alta", type: "Lucha", cat: "physical", power: 125, acc: 90, maxPp: 10, recoil: 0.15, desc: "Patada potentísima con riesgo." },
+    { name: "Velocidad Extrema", type: "Normal", cat: "physical", power: 80, acc: 100, maxPp: 5, priority: 2, desc: "Prioridad +2." },
+    { name: "Sentencia", type: "Normal", cat: "special", power: 100, acc: 100, maxPp: 10, desc: "Ataque supremo de Arceus." },
+    { name: "Ala Mortífera", type: "Volador", cat: "special", power: 80, acc: 100, maxPp: 10, drain: 0.75, desc: "Drena el 75% del daño como PS." },
+    { name: "Onda Certera", type: "Lucha", cat: "special", power: 120, acc: 70, maxPp: 5, targetDrop: { spd: -1 }, dropChance: 10, desc: "Potencia masiva, menor precisión." },
+    { name: "Láser Prisma", type: "Psíquico", cat: "special", power: 120, acc: 95, maxPp: 5, desc: "Rayo de luz estelar abisal." },
+    { name: "Sol Matinal", type: "Normal", cat: "status", power: 0, acc: null, maxPp: 5, healPct: 0.5, desc: "Recupera el 50% de PS." },
+    { name: "Truco Floral", type: "Planta", cat: "physical", power: 75, acc: null, maxPp: 10, sureHit: true, critStage: 3, desc: "Nunca falla y siempre es crítico." },
+    { name: "Canto Ardiente", type: "Fuego", cat: "special", power: 80, acc: 100, maxPp: 10, selfBoost: { spa: 1 }, boostChance: 100, desc: "Sube At.Esp +1 cada vez." },
+    { name: "Relajo", type: "Normal", cat: "status", power: 0, acc: null, maxPp: 10, healPct: 0.5, desc: "Recupera el 50% de PS." },
+    { name: "Danza Acuática", type: "Agua", cat: "physical", power: 80, acc: 100, maxPp: 10, selfBoost: { spe: 1 }, boostChance: 100, desc: "Sube Velocidad +1 cada vez." },
+    { name: "Protección", type: "Normal", cat: "status", power: 0, acc: null, maxPp: 10, selfBoost: { def: 1, spd: 1 }, desc: "Asegura defensas +1." },
+    { name: "Descanso", type: "Psíquico", cat: "status", power: 0, acc: null, maxPp: 10, healPct: 1.0, desc: "Recupera el 100% de PS." },
+    { name: "Mil Flechas", type: "Tierra", cat: "physical", power: 90, acc: 100, maxPp: 10, desc: "Ataque firma de Zygarde." },
+    { name: "Enfado", type: "Dragón", cat: "physical", power: 110, acc: 100, maxPp: 10, desc: "Furia dracónica arrolladora." }
+  ];
+
+  const ALL_MOVES_MAP = new Map();
+  Object.values(MOVES_BY_TYPE).forEach(arr => arr.forEach(m => ALL_MOVES_MAP.set(m.name, m)));
+  EXTRA_MOVES.forEach(m => ALL_MOVES_MAP.set(m.name, m));
+
+  function getMoveByName(name) {
+    if (!name) return null;
+    const found = ALL_MOVES_MAP.get(name);
+    return found ? { ...found } : null;
+  }
 
   // Iniciales clásicos (desbloqueados por defecto) + especies base offline
   const STARTER_IDS = [
@@ -531,30 +589,106 @@ window.PokeAbyss = window.PokeAbyss || {};
       : `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/back/${id}.png`;
   }
 
-  function buildDefaultMoves(types, level = 5, eggMoveName = null) {
-    const t1 = types[0] || "Normal";
-    const t2 = types[1] || "Normal";
-    const pool1 = MOVES_BY_TYPE[t1] || MOVES_BY_TYPE.Normal;
-    const pool2 = MOVES_BY_TYPE[t2] || MOVES_BY_TYPE.Normal;
-    const selected = [];
-    const pick1 = level >= 25 ? pool1[Math.min(2, pool1.length - 1)] : pool1[0];
-    selected.push({ ...pick1, pp: pick1.maxPp });
-    if (t2 !== t1) {
-      const pick2 = level >= 25 ? pool2[Math.min(1, pool2.length - 1)] : pool2[0];
-      selected.push({ ...pick2, pp: pick2.maxPp });
-    } else if (pool1[1]) {
-      selected.push({ ...pool1[1], pp: pool1[1].maxPp });
+  // Learnsets curados por nivel y evolución (más generador determinista para las 1.025 especies)
+  const CURATED_LEARNSETS = {
+    1: [{ level: 1, name: "Placaje" }, { level: 3, name: "Látigo Cepa" }, { level: 9, name: "Ácido" }, { level: 13, name: "Hoja Afilada" }, { level: 18, name: "Drenadoras" }, { level: 24, name: "Gigadrenado" }, { level: 30, name: "Bomba Lodo" }, { level: 38, name: "Energibola" }, { level: 44, name: "Síntesis" }],
+    2: [{ level: 1, name: "Látigo Cepa" }, { level: 16, name: "Hoja Afilada", onEvolve: true }, { level: 22, name: "Gigadrenado" }, { level: 30, name: "Bomba Lodo" }, { level: 40, name: "Energibola" }],
+    3: [{ level: 1, name: "Gigadrenado" }, { level: 32, name: "Bomba Lodo", onEvolve: true }, { level: 40, name: "Energibola" }, { level: 48, name: "Tierra Viva" }],
+    4: [{ level: 1, name: "Placaje" }, { level: 4, name: "Ascuas" }, { level: 10, name: "Ataque Rápido" }, { level: 14, name: "Colmillo Ígneo" }, { level: 20, name: "Furia Dragón" }, { level: 28, name: "Lanzallamas" }, { level: 38, name: "Garra Dragón" }, { level: 48, name: "Envite Ígneo" }],
+    5: [{ level: 1, name: "Colmillo Ígneo" }, { level: 16, name: "Furia Dragón", onEvolve: true }, { level: 26, name: "Lanzallamas" }, { level: 36, name: "Danza Dragón" }],
+    6: [{ level: 1, name: "Lanzallamas" }, { level: 36, name: "Tajo Aéreo", onEvolve: true }, { level: 44, name: "Pulso Dragón" }, { level: 54, name: "Envite Ígneo" }],
+    7: [{ level: 1, name: "Placaje" }, { level: 4, name: "Pistola Agua" }, { level: 10, name: "Mordisco" }, { level: 14, name: "Hidropulso" }, { level: 22, name: "Cascada" }, { level: 30, name: "Surf" }, { level: 40, name: "Rayo Hielo" }, { level: 48, name: "Foco Resplandor" }],
+    8: [{ level: 1, name: "Hidropulso" }, { level: 16, name: "Cascada", onEvolve: true }, { level: 28, name: "Surf" }, { level: 38, name: "Rayo Hielo" }],
+    9: [{ level: 1, name: "Surf" }, { level: 36, name: "Foco Resplandor", onEvolve: true }, { level: 44, name: "Esfera Aural" }, { level: 52, name: "Rayo Hielo" }],
+    25: [{ level: 1, name: "Impactrueno" }, { level: 4, name: "Ataque Rápido" }, { level: 12, name: "Chispa" }, { level: 18, name: "Onda Trueno" }, { level: 28, name: "Rayo" }, { level: 40, name: "Placaje Eléctrico" }],
+    26: [{ level: 1, name: "Rayo", onEvolve: true }, { level: 20, name: "Onda Trueno" }, { level: 34, name: "Placaje Eléctrico" }, { level: 44, name: "Maquinación" }],
+    92: [{ level: 1, name: "Ácido" }, { level: 5, name: "Sombra Vil" }, { level: 12, name: "Hipnosis" }, { level: 20, name: "Garra Umbría" }, { level: 28, name: "Bola Sombra" }, { level: 36, name: "Bomba Lodo" }],
+    93: [{ level: 1, name: "Garra Umbría" }, { level: 25, name: "Bola Sombra", onEvolve: true }, { level: 34, name: "Bomba Lodo" }, { level: 44, name: "Maldición" }],
+    94: [{ level: 1, name: "Bola Sombra", onEvolve: true }, { level: 32, name: "Bomba Lodo" }, { level: 42, name: "Maquinación" }, { level: 50, name: "Onda Certera" }],
+    447: [{ level: 1, name: "Placaje" }, { level: 5, name: "Ultrapuño" }, { level: 12, name: "Corpulencia" }, { level: 20, name: "Demolición" }, { level: 28, name: "Esfera Aural" }],
+    448: [{ level: 1, name: "Demolición" }, { level: 25, name: "Esfera Aural", onEvolve: true }, { level: 34, name: "Puño Bala" }, { level: 42, name: "A Bocajarro" }, { level: 50, name: "Danza Espada" }],
+    718: [{ level: 1, name: "Dragoaliento" }, { level: 15, name: "Disparo Lodo" }, { level: 30, name: "Danza Dragón" }, { level: 45, name: "Mil Flechas" }, { level: 55, name: "Garra Dragón" }, { level: 65, name: "Terremoto" }, { level: 75, name: "Enfado" }],
+    717: [{ level: 1, name: "Tajo Umbrío" }, { level: 25, name: "Pulso Umbrío" }, { level: 40, name: "Ala Mortífera" }, { level: 55, name: "Onda Certera" }, { level: 65, name: "Respiro" }],
+    800: [{ level: 1, name: "Psicorrayo" }, { level: 30, name: "Pulso Dragón" }, { level: 50, name: "Paz Mental" }, { level: 65, name: "Láser Prisma" }, { level: 80, name: "Meteoro Draco" }],
+    493: [{ level: 1, name: "Velocidad Extrema" }, { level: 40, name: "Recuperación" }, { level: 60, name: "Danza Espada" }, { level: 80, name: "Sentencia" }, { level: 90, name: "Fuerza Lunar" }]
+  };
+
+  function getLearnsetForSpecies(speciesOrTypes) {
+    const isObj = speciesOrTypes && typeof speciesOrTypes === "object" && !Array.isArray(speciesOrTypes);
+    const id = isObj ? speciesOrTypes.id : null;
+    if (id && CURATED_LEARNSETS[id]) {
+      return CURATED_LEARNSETS[id].map(e => ({ ...e, move: getMoveByName(e.name) })).filter(e => e.move);
     }
-    const util = MOVES_BY_TYPE.Normal[level >= 20 ? 3 : 1];
-    selected.push({ ...util, pp: util.maxPp });
-    if (eggMoveName) {
-      for (const arr of Object.values(MOVES_BY_TYPE)) {
-        const found = arr.find(m => m.name === eggMoveName);
-        if (found && !selected.some(s => s.name === found.name)) {
-          selected.push({ ...found, pp: found.maxPp });
-          break;
-        }
-      }
+    const types = isObj ? (speciesOrTypes.types || ["Normal"]) : (Array.isArray(speciesOrTypes) ? speciesOrTypes : ["Normal"]);
+    const stage = isObj ? (speciesOrTypes.stage || 1) : 1;
+    const t1 = types[0] || "Normal";
+    const t2 = types[1] && types[1] !== t1 ? types[1] : null;
+    const p1 = MOVES_BY_TYPE[t1] || MOVES_BY_TYPE.Normal;
+    const p2 = t2 ? (MOVES_BY_TYPE[t2] || MOVES_BY_TYPE.Normal) : null;
+    const entries = [];
+    const seen = new Set();
+    const push = (level, mv, onEvolve = false) => {
+      if (!mv || seen.has(mv.name)) return;
+      seen.add(mv.name);
+      entries.push({ level, name: mv.name, onEvolve, move: { ...mv } });
+    };
+    push(1, MOVES_BY_TYPE.Normal[0]);
+    push(1, p1[0]);
+    if (p2) push(8, p2[0]);
+    else push(8, MOVES_BY_TYPE.Normal[1]);
+    if (p1[1]) push(stage >= 2 ? 12 : 14, p1[1], stage === 2);
+    if (p2 && p2[1]) push(19, p2[1]);
+    else push(19, MOVES_BY_TYPE.Normal[2]);
+    if (p1[2]) push(26, p1[2], stage === 3);
+    if (p1[3]) push(34, p1[3]);
+    if (p2 && p2[2]) push(40, p2[2]);
+    else push(40, MOVES_BY_TYPE.Normal[4]);
+    if (p1[4]) push(48, p1[4]);
+    if (p1[5]) push(56, p1[5]);
+    return entries.sort((a, b) => a.level - b.level);
+  }
+
+  function buildDefaultMoves(types, level = 5, specialMovesArg = null, species = null) {
+    const learnset = getLearnsetForSpecies(species || types);
+    const unlocked = learnset.filter(e => e.level <= level).map(e => e.move);
+    const selected = [];
+    const addMove = (mv) => {
+      if (!mv || selected.some(s => s.name === mv.name)) return;
+      selected.push({ ...mv, pp: mv.maxPp });
+    };
+
+    // Tomar los últimos movimientos más fuertes aprendidos hasta este nivel (dejando hueco para STAB)
+    const specials = Array.isArray(specialMovesArg)
+      ? specialMovesArg.filter(Boolean)
+      : (specialMovesArg ? [specialMovesArg] : []);
+    const specMoves = specials.map(n => getMoveByName(n)).filter(Boolean);
+    const maxSpecials = Math.min(2, specMoves.length);
+
+    const recentLearned = unlocked.slice().reverse();
+    // Priorizar el movimiento STAB más fuerte aprendido
+    const t1 = (types && types[0]) || "Normal";
+    const t2 = (types && types[1]) || null;
+    const bestStab1 = recentLearned.find(m => m.type === t1 && m.power > 0);
+    if (bestStab1) addMove(bestStab1);
+    if (t2 && t2 !== t1) {
+      const bestStab2 = recentLearned.find(m => m.type === t2 && m.power > 0);
+      if (bestStab2) addMove(bestStab2);
+    }
+
+    // Añadir movimientos especiales desbloqueados (hasta 2 en el set inicial)
+    for (let i = 0; i < maxSpecials; i++) {
+      addMove(specMoves[i]);
+    }
+
+    // Completar hasta 4 con el resto de movimientos del learnset
+    for (const mv of recentLearned) {
+      if (selected.length >= 4) break;
+      addMove(mv);
+    }
+    if (selected.length < 3) {
+      const p1 = MOVES_BY_TYPE[t1] || MOVES_BY_TYPE.Normal;
+      addMove(p1[0]);
+      addMove(MOVES_BY_TYPE.Normal[1]);
     }
     return selected.slice(0, 4);
   }
@@ -935,10 +1069,13 @@ window.PokeAbyss = window.PokeAbyss || {};
     ITEMS,
     RELICS,
     MOVES_BY_TYPE,
+    EXTRA_MOVES,
     STARTER_IDS,
     SEED_POKEMON,
     getSpriteUrl,
     getBackSpriteUrl,
+    getMoveByName,
+    getLearnsetForSpecies,
     buildDefaultMoves,
     loadFullPokedex,
     isBaseSpecies,
@@ -3033,7 +3170,7 @@ window.PokeAbyss = window.PokeAbyss || {};
 window.PokeAbyss = window.PokeAbyss || {};
 
 (function (ns) {
-  const { BIOMES, ITEMS, RELICS, STARTER_IDS, SEED_POKEMON, NATURES, getSpriteUrl, buildDefaultMoves, loadFullPokedex, isBaseSpecies, getSpecialMoves, getEvolutionInfo, fetchSpeciesById, getEffectiveCost } = ns.Catalog;
+  const { TYPE_COLORS, BIOMES, ITEMS, RELICS, STARTER_IDS, SEED_POKEMON, NATURES, getSpriteUrl, buildDefaultMoves, loadFullPokedex, isBaseSpecies, getSpecialMoves, getEvolutionInfo, fetchSpeciesById, getEffectiveCost, getLearnsetForSpecies } = ns.Catalog;
   const { computeStats, calculateDamage, computePokeRogueCapture, getFloorLevelProfile, getXpForNextLevel, calculateBattleExp, canInflictStatus, checkMoveAccuracy, hasTrait, countHeld, getAbilityImmunityEffect } = ns.BattleMath;
   const { PhaseManager } = ns.PhaseManager ? ns : { PhaseManager: ns.PhaseManager };
   const { chooseEnemyAction, getLuckInfo, rollRewardChoices, generateThreeDoors, generateNextBiomeDoors } = ns.AIRewards;
@@ -3075,6 +3212,9 @@ window.PokeAbyss = window.PokeAbyss || {};
       this._lastActionsRenderer = null;
       this._evoState = null;
       this._evoChecking = false;
+      this._pendingMoveLearns = [];
+      this._moveLearnState = null;
+      this._moveLearnKbIdx = 0;
 
       this._syncSoundUI();
       this._init();
@@ -3662,8 +3802,12 @@ window.PokeAbyss = window.PokeAbyss || {};
         this._evoState = null;
       }
       this._evoChecking = false;
+      this._moveLearnState = null;
+      this._pendingMoveLearns = [];
       const el = document.getElementById("evolution-overlay");
       if (el) el.style.display = "none";
+      const ml = document.getElementById("move-learn-overlay");
+      if (ml) ml.style.display = "none";
     }
 
     goTitle() {
@@ -4650,7 +4794,7 @@ window.PokeAbyss = window.PokeAbyss || {};
       }
       if (ctx.item.kind === "candy") {
         target._evoChainDepth = 0;
-        this._runPendingEvolutions(() => {
+        this._runPostLevelProgression(() => {
           if (ctx.onDone) ctx.onDone();
         });
         return;
@@ -5430,6 +5574,7 @@ window.PokeAbyss = window.PokeAbyss || {};
           m.evs[bestEvStat] = Math.min(252, (m.evs[bestEvStat] || 0) + Math.min(2, 510 - totalEv));
         }
 
+        const prevLevel = m.level;
         while (m.xp >= m.nextXp) {
           anyLevelUp = true;
           m.xp -= m.nextXp;
@@ -5441,6 +5586,9 @@ window.PokeAbyss = window.PokeAbyss || {};
           m.maxHp = newStats.maxHp;
           m.hp = Math.min(m.maxHp, m.hp + (m.maxHp - prevMax));
           m._evoCheckPending = true;
+        }
+        if (m.level > prevLevel) {
+          this._collectLevelUpMoves(m, prevLevel, m.level, false);
         }
         // Caramelos de Maestría garantizados en jefes, ocasionales en combates normales
         if (this.meta.unlocked[m.id]) {
@@ -5469,18 +5617,18 @@ window.PokeAbyss = window.PokeAbyss || {};
         if (!this.run.relics.includes(relic.id)) this.run.relics.push(relic.id);
         this._playSfx("recovery", { volume: 0.88, duckBgm: 0.18, duckMs: 3800 });
         this._setDialog(`¡HITO PISO ${this.run.floor} SUPERADO! Equipo curado al 100%, +1 ${earnedPackInfo ? earnedPackInfo.label : "Sobre TCG"} y Reliquia: ${relic.name}.`);
-        this._runPendingEvolutions(() => {
+        this._runPostLevelProgression(() => {
           setTimeout(() => this._afterRewardFlow(), 1000);
         });
         return;
       }
 
       if (wasCaptured) {
-        this._runPendingEvolutions(() => this._afterRewardFlow());
+        this._runPostLevelProgression(() => this._afterRewardFlow());
         return;
       }
 
-      this._runPendingEvolutions(() => {
+      this._runPostLevelProgression(() => {
       // Mostrar fila de 3 recompensas post-combate estilo PokéRogue
       const choices = rollRewardChoices(this.run, 3);
       const overlay = document.getElementById("arena-overlay");
@@ -5634,14 +5782,19 @@ window.PokeAbyss = window.PokeAbyss || {};
         this._finishSpecialRoom();
       } else if (kind === "train") {
         this.run.team.forEach(m => {
+          const prevLevel = m.level;
+          const prevMax = m.maxHp;
           m.level += 2;
-          const st = computeStats(m, m.level, m.ivs, m.nature, m.shinyTier, this.run.relics);
-          m.stats = st; m.maxHp = st.maxHp; m.hp = Math.min(m.maxHp, m.hp + 12);
+          m.nextXp = getXpForNextLevel(m.level);
+          const st = computeStats(m, m.level, m.ivs, m.nature, m.shinyTier, this.run.relics, m.evs);
+          m.stats = st; m.maxHp = st.maxHp;
+          if (m.hp > 0) m.hp = Math.min(m.maxHp, m.hp + Math.max(0, m.maxHp - prevMax));
           m._evoCheckPending = true;
+          this._collectLevelUpMoves(m, prevLevel, m.level, false);
         });
         this._playSfx("levelup", { volume: 0.85, duckBgm: 0.28, duckMs: 2200 });
         this._setDialog("¡Sesión de entrenamiento completada! Todo el equipo sube +2 niveles.");
-        this._runPendingEvolutions(() => this._finishSpecialRoom());
+        this._runPostLevelProgression(() => this._finishSpecialRoom());
       } else {
         const pool = ["shop", "shrine", "shiny_room"];
         const pick = pool[Math.floor(Math.random() * pool.length)];
@@ -5721,10 +5874,15 @@ window.PokeAbyss = window.PokeAbyss || {};
       } else if (item.kind === "held" && target) {
         target.heldItems.push(item.heldId);
       } else if (item.kind === "candy" && target) {
+        const prevLevel = target.level;
+        const prevMax = target.maxHp;
         target.level += item.lvlAmt;
-        const st = computeStats(target, target.level, target.ivs, target.nature, target.shinyTier, this.run.relics);
-        target.stats = st; target.maxHp = st.maxHp; target.hp = st.maxHp;
+        target.nextXp = getXpForNextLevel(target.level);
+        const st = computeStats(target, target.level, target.ivs, target.nature, target.shinyTier, this.run.relics, target.evs);
+        target.stats = st; target.maxHp = st.maxHp;
+        if (target.hp > 0) target.hp = Math.min(target.maxHp, target.hp + Math.max(0, target.maxHp - prevMax));
         target._evoCheckPending = true;
+        this._collectLevelUpMoves(target, prevLevel, target.level, false);
         this._playSfx("levelup", { volume: 0.85, duckBgm: 0.28, duckMs: 2200 });
       } else if (item.kind === "evolve" && target) {
         this._triggerItemEvolution(target, item);
@@ -5924,14 +6082,19 @@ window.PokeAbyss = window.PokeAbyss || {};
         this._playSfx("recovery", { volume: 0.88, duckBgm: 0.18, duckMs: 3800 });
       } else {
         this.run.team.forEach(m => {
+          const prevLevel = m.level;
+          const prevMax = m.maxHp;
           m.level += 2;
-          const st = computeStats(m, m.level, m.ivs, m.nature, m.shinyTier, this.run.relics);
-          m.stats = st; m.maxHp = st.maxHp; m.hp = Math.min(m.maxHp, m.hp + 12);
+          m.nextXp = getXpForNextLevel(m.level);
+          const st = computeStats(m, m.level, m.ivs, m.nature, m.shinyTier, this.run.relics, m.evs);
+          m.stats = st; m.maxHp = st.maxHp;
+          if (m.hp > 0) m.hp = Math.min(m.maxHp, m.hp + Math.max(0, m.maxHp - prevMax));
           m._evoCheckPending = true;
+          this._collectLevelUpMoves(m, prevLevel, m.level, false);
         });
         this._playSfx("levelup", { volume: 0.85, duckBgm: 0.28, duckMs: 2200 });
       }
-      this._runPendingEvolutions(() => this._finishSpecialRoom());
+      this._runPostLevelProgression(() => this._finishSpecialRoom());
     }
 
     _openAscensionShrine() {
@@ -6262,10 +6425,12 @@ window.PokeAbyss = window.PokeAbyss || {};
       mon.evolveTrigger = nextSp.evolveTrigger || null;
       mon._canItemEvolve = nextSp.evolveTrigger === "use-item" || nextSp.evolveTrigger === "trade";
 
-      const newStats = computeStats(mon, mon.level, mon.ivs, mon.nature, mon.shinyTier, this.run.relics);
+      const newStats = computeStats(mon, mon.level, mon.ivs, mon.nature, mon.shinyTier, this.run.relics, mon.evs);
       mon.stats = newStats;
       mon.maxHp = newStats.maxHp;
       mon.hp = Math.min(mon.maxHp, mon.hp + Math.max(0, mon.maxHp - prevMax));
+
+      this._collectLevelUpMoves(mon, Math.max(0, mon.level - 1), mon.level, true);
 
       if (!this.meta.unlocked[nextSp.id]) {
         this.meta.unlocked[nextSp.id] = {
@@ -6321,8 +6486,180 @@ window.PokeAbyss = window.PokeAbyss || {};
         this._runPendingEvolutions(st.onDone);
         return;
       }
-      if (st && st.onDone) st.onDone();
+      const nextCb = st && st.onDone ? st.onDone : (() => {});
+      this._runPendingMoveLearns(() => {
+        nextCb();
+        this._refreshKbFocus();
+      });
+    }
+
+    // SISTEMA DE APRENDIZAJE DE MOVIMIENTOS POR NIVEL Y EVOLUCIÓN
+    _collectLevelUpMoves(mon, oldLevel, newLevel, isEvolution = false) {
+      if (!mon) return [];
+      if (!Array.isArray(mon.moves)) mon.moves = [];
+      if (!Array.isArray(this._pendingMoveLearns)) this._pendingMoveLearns = [];
+      const learnset = getLearnsetForSpecies(mon);
+      const learnedNow = [];
+      for (const entry of learnset) {
+        const match = isEvolution
+          ? (entry.onEvolve === true || entry.level === newLevel)
+          : (entry.level > oldLevel && entry.level <= newLevel);
+        if (!match || !entry.move) continue;
+        const mv = entry.move;
+        if (mon.moves.some(m => m.name === mv.name)) continue;
+        if (mon.moves.length < 4) {
+          mon.moves.push({ ...mv, pp: mv.maxPp });
+          learnedNow.push(mv.name);
+          this._playSfx("ding", { volume: 0.50 });
+          this._setDialog(`¡${mon.name} aprendió ${mv.name}!`);
+        } else {
+          const dup = this._pendingMoveLearns.some(p => p.mon.uid === mon.uid && p.move.name === mv.name);
+          if (!dup) {
+            this._pendingMoveLearns.push({
+              mon,
+              move: { ...mv, pp: mv.maxPp },
+              reason: isEvolution ? "evolución" : `Nv.${newLevel}`
+            });
+          }
+        }
+      }
+      return learnedNow;
+    }
+
+    _runPendingMoveLearns(onAllDone) {
+      const finish = () => { if (typeof onAllDone === "function") onAllDone(); };
+      if (!Array.isArray(this._pendingMoveLearns) || this._pendingMoveLearns.length === 0) {
+        finish();
+        return;
+      }
+      while (this._pendingMoveLearns.length > 0) {
+        const entry = this._pendingMoveLearns.shift();
+        if (!entry || !entry.mon || !entry.move) continue;
+        if (entry.mon.moves.some(m => m.name === entry.move.name)) continue;
+        if (entry.mon.moves.length < 4) {
+          entry.mon.moves.push({ ...entry.move, pp: entry.move.maxPp });
+          this._playSfx("ding", { volume: 0.50 });
+          this._setDialog(`¡${entry.mon.name} aprendió ${entry.move.name}!`);
+          continue;
+        }
+        this._openMoveLearnModal(entry, () => this._runPendingMoveLearns(finish));
+        return;
+      }
+      finish();
+    }
+
+    _openMoveLearnModal(entry, onDone) {
+      let el = document.getElementById("move-learn-overlay");
+      if (!el) {
+        el = document.createElement("div");
+        el.id = "move-learn-overlay";
+        el.className = "move-learn-overlay";
+        (document.getElementById("main-stage") || document.getElementById("app") || document.body).appendChild(el);
+      }
+      const { mon, move, reason } = entry;
+      const catLabel = mv => mv.cat === "physical" ? "FÍSICO" : mv.cat === "special" ? "ESPECIAL" : "ESTADO";
+      const fmtMoveStats = mv => `
+        <span>POT: <strong>${mv.power > 0 ? mv.power : "—"}</strong></span>
+        <span>PREC: <strong>${mv.acc ? mv.acc + "%" : "—"}</strong></span>
+        <span>PP: <strong>${mv.maxPp}</strong></span>
+        ${mv.priority ? `<span>PRIO: <strong>+${mv.priority}</strong></span>` : ""}
+      `;
+      const isShiny = (mon.shinyTier || 0) > 0;
+
+      this._moveLearnState = { mon, move, onDone };
+      this._moveLearnKbIdx = 0;
+
+      el.style.display = "flex";
+      el.innerHTML = `
+        <div class="move-learn-card">
+          <div class="ml-header">
+            <img src="${getSpriteUrl(mon.id, isShiny)}" alt="${mon.name}" />
+            <div>
+              <div class="ml-title">¡${mon.name.toUpperCase()} QUIERE APRENDER ${move.name.toUpperCase()}!</div>
+              <div class="ml-subtitle">Desbloqueado por ${reason} · Ya conoce 4 movimientos</div>
+            </div>
+          </div>
+          <div class="ml-new-box">
+            <div class="ml-new-badge">✦ NUEVO MOVIMIENTO</div>
+            <div class="ml-move-head">
+              <span>${move.name}</span>
+              <span>
+                <span class="type-chip" style="background:${TYPE_COLORS[move.type] || "#4b5563"}">${move.type}</span>
+                <span class="sum-cat-badge ${move.cat === "physical" ? "cat-phy" : move.cat === "special" ? "cat-spe" : "cat-sta"}">${catLabel(move)}</span>
+              </span>
+            </div>
+            <div class="ml-move-stats">${fmtMoveStats(move)}</div>
+            <div class="ml-move-desc">${move.desc || "Nuevo movimiento de combate."}</div>
+          </div>
+          <div style="font-size:16px; color:#fde68a;">Elige qué movimiento olvidar para aprender ${move.name}:</div>
+          <div class="ml-moves-grid">
+            ${(mon.moves || []).map((mv, idx) => `
+              <button class="ml-move-btn ml-kb-item" data-ml-idx="${idx}" onclick="game.chooseMoveToReplace(${idx})">
+                <div class="ml-move-head">
+                  <span>${mv.name}</span>
+                  <span>
+                    <span class="type-chip" style="background:${TYPE_COLORS[mv.type] || "#4b5563"}">${mv.type}</span>
+                    <span class="sum-cat-badge ${mv.cat === "physical" ? "cat-phy" : mv.cat === "special" ? "cat-spe" : "cat-sta"}">${catLabel(mv)}</span>
+                  </span>
+                </div>
+                <div class="ml-move-stats">${fmtMoveStats(mv)}</div>
+                <div class="ml-move-desc">${mv.desc || "Movimiento actual."}</div>
+              </button>
+            `).join("")}
+          </div>
+          <div class="ml-footer">
+            <span class="ml-hint">Flechas · Enter/Espacio para reemplazar · ESC para omitir</span>
+            <button class="px-btn sm crimson ml-kb-item" onclick="game.skipMoveLearn()">NO APRENDER [ESC]</button>
+          </div>
+        </div>
+      `;
+      this._playSfx("ding", { volume: 0.55 });
       this._refreshKbFocus();
+    }
+
+    chooseMoveToReplace(slotIdx) {
+      const st = this._moveLearnState;
+      if (!st || !st.mon || !st.move) return;
+      const oldMove = st.mon.moves[slotIdx];
+      const oldName = oldMove ? oldMove.name : "un movimiento";
+      st.mon.moves[slotIdx] = { ...st.move, pp: st.move.maxPp };
+      const el = document.getElementById("move-learn-overlay");
+      if (el) el.style.display = "none";
+      this._moveLearnState = null;
+      this._playSfx("item_found", { volume: 0.72 });
+      this._setDialog(`¡1, 2 y... puf! ${st.mon.name} olvidó ${oldName} y aprendió ${st.move.name}!`);
+      if (typeof this._logBattle === "function") {
+        this._logBattle(`${st.mon.name} olvidó ${oldName} y aprendió ${st.move.name}.`, "levelup");
+      }
+      if (this.run) {
+        updateBattleHUD(this.run, this.run.enemyParty?.[this.run.enemyIdx], this._getActivePlayer(), id => !!this.meta.unlocked[id]);
+      }
+      if (typeof st.onDone === "function") st.onDone();
+      this._refreshKbFocus();
+    }
+
+    skipMoveLearn() {
+      const st = this._moveLearnState;
+      if (!st) return;
+      const el = document.getElementById("move-learn-overlay");
+      if (el) el.style.display = "none";
+      this._moveLearnState = null;
+      this._playSfx("stat_down", { volume: 0.45 });
+      this._setDialog(`${st.mon.name} no aprendió ${st.move.name}.`);
+      if (typeof this._logBattle === "function") {
+        this._logBattle(`${st.mon.name} no aprendió ${st.move.name}.`, "minor");
+      }
+      if (typeof st.onDone === "function") st.onDone();
+      this._refreshKbFocus();
+    }
+
+    _runPostLevelProgression(onAllDone) {
+      const finish = () => { if (typeof onAllDone === "function") onAllDone(); };
+      this._runPendingMoveLearns(() => {
+        this._runPendingEvolutions(() => {
+          this._runPendingMoveLearns(finish);
+        });
+      });
     }
 
     _getKbContext() {
@@ -6333,6 +6670,9 @@ window.PokeAbyss = window.PokeAbyss || {};
 
       const evoEl = document.getElementById("evolution-overlay");
       if (evoEl && evoEl.style.display === "flex") return "evolution";
+
+      const mlEl = document.getElementById("move-learn-overlay");
+      if (mlEl && mlEl.style.display === "flex") return "move_learn";
 
       const sumEl = document.getElementById("pokemon-summary-overlay");
       if (sumEl && sumEl.style.display === "flex") return "summary";
@@ -6367,6 +6707,11 @@ window.PokeAbyss = window.PokeAbyss || {};
         if (!btns.length) return;
         this._optionsKbIdx = Math.max(0, Math.min(btns.length - 1, this._optionsKbIdx || 0));
         btns[this._optionsKbIdx].classList.add("kb-focus");
+      } else if (ctx === "move_learn") {
+        const btns = Array.from(document.querySelectorAll("#move-learn-overlay .ml-kb-item:not(:disabled)"));
+        if (!btns.length) return;
+        this._moveLearnKbIdx = Math.max(0, Math.min(btns.length - 1, this._moveLearnKbIdx || 0));
+        btns[this._moveLearnKbIdx].classList.add("kb-focus");
       } else if (ctx === "party_action") {
         const btns = Array.from(document.querySelectorAll("#party-action-menu .party-action-btn:not(:disabled)"));
         if (!btns.length) return;
@@ -6425,6 +6770,17 @@ window.PokeAbyss = window.PokeAbyss || {};
       if (ctx === "evolution") {
         if (key === "Escape" && this._evoState?.phase === "running") { this.cancelEvolution(); return; }
         if ((key === " " || key === "Enter" || key === "Escape") && this._evoState?.phase === "done") { this.finishEvolutionOverlay(); return; }
+        return;
+      }
+
+      if (ctx === "move_learn") {
+        if (key === "Escape") { this.skipMoveLearn(); return; }
+        const btns = Array.from(document.querySelectorAll("#move-learn-overlay .ml-kb-item:not(:disabled)"));
+        if (!btns.length) return;
+        if (key === "ArrowRight" || key === "ArrowDown") this._moveLearnKbIdx = ((this._moveLearnKbIdx || 0) + 1) % btns.length;
+        if (key === "ArrowLeft" || key === "ArrowUp") this._moveLearnKbIdx = ((this._moveLearnKbIdx || 0) - 1 + btns.length) % btns.length;
+        if (key === " " || key === "Enter") { btns[this._moveLearnKbIdx || 0].click(); return; }
+        this._refreshKbFocus();
         return;
       }
 
@@ -7277,19 +7633,22 @@ window.addEventListener('keydown', unlockMenuAudio);
         m.level = setExact
           ? Math.max(1, Math.min(100, amount))
           : Math.min(100, prevLevel + amount);
-        m.nextXp = m.level * 28;
+        m.nextXp = (ns.BattleMath && ns.BattleMath.getXpForNextLevel) ? ns.BattleMath.getXpForNextLevel(m.level) : (m.level * 28);
         if (m.level !== prevLevel) {
           m._evoCancelledAtLevel = null;
         }
         m._evoChainDepth = 0;
         m._evoCheckPending = true;
         if (computeStats) {
-          const st = computeStats(m, m.level, m.ivs, m.nature, m.shinyTier, this.run.relics);
+          const st = computeStats(m, m.level, m.ivs, m.nature, m.shinyTier, this.run.relics, m.evs);
           m.stats = st;
           m.maxHp = st.maxHp;
           if (m.hp > 0) {
             m.hp = Math.min(m.maxHp, m.hp + Math.max(0, m.maxHp - prevMaxHp));
           }
+        }
+        if (m.level > prevLevel && typeof this._collectLevelUpMoves === "function") {
+          this._collectLevelUpMoves(m, prevLevel, m.level, false);
         }
       });
 
@@ -7312,7 +7671,9 @@ window.addEventListener('keydown', unlockMenuAudio);
         }
       };
 
-      if (window.PokeAbyssEvolution && typeof window.PokeAbyssEvolution.processPendingEvolutions === "function") {
+      if (typeof this._runPostLevelProgression === "function") {
+        this._runPostLevelProgression(refreshHud);
+      } else if (window.PokeAbyssEvolution && typeof window.PokeAbyssEvolution.processPendingEvolutions === "function") {
         window.PokeAbyssEvolution.processPendingEvolutions(this, refreshHud);
       } else if (typeof this._runPendingEvolutions === "function") {
         this._runPendingEvolutions(refreshHud);
