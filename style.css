@@ -2341,4 +2341,354 @@ body {
   width: 490px;
 }
 
+/* === PARCHES v17: INTEGRACIÓN VISUAL NATURAL, PORTADA Y FONDOS === */
 
+/* 1. Entorno exterior orgánico sincronizado con la pantalla/bioma activo */
+#abyss-ambient-bg {
+  --ambient-sky: #1c103b;
+  --ambient-ground: #0a0616;
+  --ambient-img: url("assets/portada.jpg");
+  background: radial-gradient(circle at 50% 42%, var(--ambient-sky) 0%, var(--ambient-ground) 64%, #040309 100%);
+  transition: background 0.7s ease;
+}
+#abyss-ambient-bg.mode-title {
+  --ambient-sky: #25134f;
+  --ambient-ground: #0a0616;
+  --ambient-img: url("assets/portada.jpg");
+}
+#abyss-ambient-bg.mode-tcg {
+  --ambient-sky: #122940;
+  --ambient-ground: #090716;
+  --ambient-img: url("assets/tcg_altar_bg.png");
+}
+.abyss-bg-echo {
+  position: absolute;
+  inset: -32px;
+  background-image: var(--ambient-img);
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  opacity: 0.34;
+  filter: blur(28px) saturate(1.18) brightness(0.45);
+  transform: scale(1.12);
+  transition: opacity 0.7s ease, background-image 0.5s ease;
+}
+#abyss-ambient-bg.mode-battle .abyss-bg-echo {
+  opacity: 0.14;
+}
+.abyss-bg-aura {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 46% 62% at 6% 52%, color-mix(in srgb, var(--ambient-sky) 55%, transparent) 0%, transparent 72%),
+    radial-gradient(ellipse 46% 62% at 94% 52%, color-mix(in srgb, var(--ambient-ground) 52%, transparent) 0%, transparent 72%),
+    radial-gradient(ellipse 68% 45% at 50% 100%, rgba(124, 58, 237, 0.12) 0%, transparent 70%);
+  transition: background 0.7s ease;
+}
+.abyss-bg-vignette {
+  background:
+    radial-gradient(ellipse at center, rgba(10, 7, 22, 0.08) 28%, rgba(6, 4, 14, 0.58) 70%, rgba(3, 2, 8, 0.90) 100%),
+    linear-gradient(180deg, rgba(5, 3, 12, 0.62) 0%, rgba(5, 3, 12, 0.08) 45%, rgba(5, 3, 12, 0.72) 100%);
+}
+.abyss-mote {
+  width: 4px;
+  height: 4px;
+  opacity: 0;
+}
+
+/* Marco obsidiana refinado */
+#app {
+  border: 1px solid rgba(167, 139, 250, 0.30);
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow:
+    0 0 0 1px rgba(8, 5, 18, 0.95),
+    0 28px 85px rgba(0, 0, 0, 0.90),
+    0 0 65px rgba(109, 40, 217, 0.22);
+}
+
+/* 2. Topbar y botones suavizados */
+#topbar {
+  background: linear-gradient(180deg, rgba(13, 10, 27, 0.96), rgba(9, 7, 19, 0.94));
+  border-bottom: 1px solid rgba(139, 92, 246, 0.28);
+}
+.px-btn {
+  border-radius: 5px;
+  border-width: 1px;
+  background: rgba(31, 24, 58, 0.85);
+  border-color: rgba(139, 92, 246, 0.45);
+}
+.px-btn:hover:not(:disabled) {
+  background: rgba(51, 40, 92, 0.94);
+  border-color: rgba(196, 181, 253, 0.85);
+}
+
+/* 3. Pantalla de Título: el arte de portada.jpg respira sin solapes */
+#screen-title {
+  position: relative;
+  justify-content: flex-start;
+}
+#title-canvas {
+  image-rendering: auto;
+}
+.title-vignette {
+  background:
+    radial-gradient(ellipse at 34% 48%, rgba(8, 6, 18, 0) 25%, rgba(6, 4, 14, 0.38) 76%, rgba(4, 3, 10, 0.76) 100%),
+    linear-gradient(115deg, rgba(6, 4, 14, 0) 48%, rgba(7, 5, 16, 0.62) 82%, rgba(5, 3, 12, 0.82) 100%),
+    linear-gradient(180deg, rgba(5, 3, 12, 0.32) 0%, rgba(5, 3, 12, 0) 18%, rgba(5, 3, 12, 0) 72%, rgba(5, 3, 12, 0.78) 100%);
+}
+.title-hud-top {
+  padding: 14px 18px;
+}
+.title-pill {
+  background: rgba(8, 6, 18, 0.46);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(196, 181, 253, 0.24);
+  border-radius: 8px;
+  padding: 7px 11px;
+  color: #e2e8f0;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+.title-lore-footer {
+  position: absolute;
+  left: 22px;
+  bottom: 18px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 7px 12px;
+  background: rgba(7, 5, 16, 0.48);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border: 1px solid rgba(139, 92, 246, 0.22);
+  border-radius: 8px;
+  font-size: 17px;
+  color: #d8dee9;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+}
+.title-lore-tag {
+  font-family: var(--font-pixel);
+  font-size: 7.5px;
+  color: #38bdf8;
+  letter-spacing: 0.4px;
+}
+.title-menu-box {
+  position: absolute;
+  right: 30px;
+  bottom: 26px;
+  width: 326px;
+  margin: 0;
+  padding: 10px;
+  gap: 6px;
+  background: linear-gradient(180deg, rgba(10, 7, 22, 0.62), rgba(6, 4, 15, 0.80));
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(167, 139, 250, 0.32);
+  border-radius: 10px;
+  box-shadow:
+    0 14px 38px rgba(0, 0, 0, 0.60),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.title-menu-item {
+  font-size: 9.5px;
+  padding: 10px 13px;
+  background: rgba(18, 14, 36, 0.44);
+  border: 1px solid rgba(139, 92, 246, 0.24);
+  border-left: 3px solid rgba(168, 85, 247, 0.55);
+  border-radius: 6px;
+  transition: transform 0.14s ease, background 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+.title-menu-item:hover:not(:disabled),
+.title-menu-item.kb-focus:not(:disabled) {
+  transform: translateX(4px);
+  background: linear-gradient(90deg, rgba(245, 158, 11, 0.22), rgba(168, 85, 247, 0.14));
+  border-color: rgba(251, 191, 36, 0.65);
+  border-left-color: #fbbf24;
+  color: #fef08a;
+  box-shadow: 0 0 16px rgba(245, 158, 11, 0.18);
+  outline: none;
+}
+.pack-badge {
+  border-radius: 4px;
+}
+.menu-key-hint {
+  border-radius: 4px;
+}
+
+/* 4. Boot / Login y Opciones en cristal obsidiana */
+.boot-bg {
+  filter: blur(4px) brightness(0.54) saturate(1.12);
+}
+.boot-card,
+.options-modal {
+  background: rgba(12, 9, 25, 0.80);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(167, 139, 250, 0.36);
+  border-radius: 12px;
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.78), 0 0 36px rgba(124, 58, 237, 0.26);
+}
+.boot-card .boot-title {
+  text-shadow: 0 3px 0 #3b0764, 0 0 20px rgba(168, 85, 247, 0.65);
+}
+.options-account-card {
+  border-radius: 8px;
+  border: 1px solid rgba(139, 92, 246, 0.28);
+  background: rgba(9, 7, 20, 0.65);
+}
+
+/* 5. Altar TCG: lucir el altar rúnico y los pebeteros cian */
+#screen-tcg {
+  background:
+    radial-gradient(circle at 50% 56%, rgba(12, 10, 26, 0.12) 0%, rgba(7, 5, 16, 0.50) 70%, rgba(5, 4, 12, 0.78) 100%),
+    url("assets/tcg_altar_bg.png") center / cover no-repeat,
+    #090712;
+}
+.tcg-header {
+  background: rgba(8, 7, 20, 0.60);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-bottom: 1px solid rgba(56, 189, 248, 0.28);
+}
+.tcg-footer-note {
+  background: rgba(8, 7, 20, 0.60);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-top: 1px solid rgba(56, 189, 248, 0.28);
+}
+.tcg-pack-card {
+  background: linear-gradient(180deg, rgba(13, 11, 28, 0.56), rgba(8, 7, 20, 0.76));
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border-radius: 12px;
+  border-width: 2px;
+}
+.tcg-odds-panel,
+.tcg-stats-panel,
+.tcg-bottom-strip {
+  background: rgba(10, 8, 22, 0.74);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(139, 92, 246, 0.36);
+  border-radius: 10px;
+}
+
+/* 6. Arena de combate, consola fusionada y placas de vidrio ahumado */
+.arena-wrap {
+  height: 550px;
+}
+.arena-wrap::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 36px;
+  pointer-events: none;
+  z-index: 3;
+  background: linear-gradient(180deg, rgba(9, 7, 18, 0) 0%, rgba(10, 8, 22, 0.90) 100%);
+}
+.battle-console {
+  height: 120px;
+  background: linear-gradient(180deg, rgba(10, 8, 22, 0.97), rgba(7, 5, 16, 0.99));
+  border-top: 1px solid rgba(139, 92, 246, 0.34);
+}
+.console-dialog {
+  border-right: 1px solid rgba(139, 92, 246, 0.25);
+  padding: 10px 16px;
+}
+.action-btn {
+  border-radius: 6px;
+  border: 1px solid rgba(139, 92, 246, 0.38);
+  background: linear-gradient(180deg, rgba(26, 20, 52, 0.86), rgba(16, 12, 34, 0.94));
+  transition: background 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
+}
+.action-btn:hover:not(:disabled),
+.action-btn.kb-focus:not(:disabled) {
+  background: linear-gradient(180deg, rgba(54, 41, 102, 0.92), rgba(28, 21, 58, 0.96));
+  border-color: rgba(251, 191, 36, 0.78);
+  outline: none;
+}
+
+.battle-plate,
+.mini-party-strip,
+.run-hud-tr {
+  background: linear-gradient(180deg, rgba(12, 10, 26, 0.72), rgba(7, 6, 17, 0.84));
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(167, 139, 250, 0.30);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+.enemy-plate {
+  top: 74px;
+  left: 26px;
+  border-left: 4px solid #ef4444;
+}
+.player-plate {
+  bottom: 22px;
+  right: 26px;
+  border-right: 4px solid #10b981;
+}
+
+/* 7. Overlays de sala transparentes para dejar respirar el arte detrás */
+.arena-overlay {
+  inset: 12px 24px 12px 24px;
+  background: linear-gradient(180deg, rgba(7, 5, 16, 0.36) 0%, rgba(7, 5, 16, 0.06) 40%, rgba(7, 5, 16, 0.48) 100%);
+  border: none;
+  padding: 6px 8px;
+  gap: 10px;
+}
+.overlay-header {
+  background: rgba(9, 7, 20, 0.68);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(167, 139, 250, 0.30);
+  border-radius: 8px;
+  padding: 8px 14px;
+}
+.cards-grid {
+  margin-top: auto;
+  margin-bottom: auto;
+}
+.arena-overlay.mode-shop .cards-grid {
+  margin-top: auto;
+  margin-bottom: 4px;
+}
+.arena-overlay.mode-doors .cards-grid,
+.arena-overlay.mode-post-biome .cards-grid {
+  margin-top: auto;
+  margin-bottom: 8px;
+}
+.arena-overlay.mode-camp .cards-grid,
+.arena-overlay.mode-shrine .cards-grid {
+  margin-top: auto;
+  margin-bottom: 10px;
+  max-width: 680px;
+  width: 100%;
+  align-self: center;
+}
+.reward-card {
+  background: linear-gradient(180deg, rgba(14, 11, 28, 0.64), rgba(8, 6, 19, 0.82));
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-width: 2px;
+  border-radius: 10px;
+  padding: 10px 12px;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+}
+.reward-card:hover {
+  transform: translateY(-4px);
+}
+.arena-overlay > div:last-child:not(.cards-grid):not(.overlay-header) {
+  background: rgba(9, 7, 20, 0.62);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  padding: 4px 12px;
+  border-radius: 6px;
+  border: 1px solid rgba(139, 92, 246, 0.22);
+  align-self: center;
+}

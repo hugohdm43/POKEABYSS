@@ -95,27 +95,27 @@ window.PokeAbyss = window.PokeAbyss || {};
     { id: "desierto", name: "Desierto", group: "Hostil", sheet: "biomes_2.png", col: 2, row: 0, types: ["Tierra", "Fuego"], weather: "sand", sky: "#78350f", ground: "#d97706", enemyAnchor: { x: 605, footY: 257, size: 176 }, playerAnchor: { x: 400, footY: 436, size: 196 } },
     { id: "pantano", name: "Pantano", group: "Hostil", sheet: "biomes_2.png", col: 3, row: 0, types: ["Veneno", "Agua"], weather: "rain", sky: "#2e1065", ground: "#3f6212", enemyAnchor: { x: 614, footY: 257, size: 176 }, playerAnchor: { x: 400, footY: 436, size: 196 } },
     { id: "jungla", name: "Jungla", group: "Hostil", sheet: "biomes_2.png", col: 0, row: 1, types: ["Planta", "Veneno"], weather: "rain", sky: "#14532d", ground: "#166534", enemyAnchor: { x: 634, footY: 257, size: 176 }, playerAnchor: { x: 410, footY: 439, size: 196 } },
-    { id: "mar_abierto", name: "Mar Abierto", group: "Hostil", sheet: "biomes_2.png", col: 1, row: 1, types: ["Agua", "Dragón"], weather: "rain", sky: "#0f172a", ground: "#1d4ed8", enemyAnchor: { x: 580, footY: 270, size: 176 }, playerAnchor: { x: 392, footY: 446, size: 196 } },
-    { id: "bosque_nevado", name: "Bosque Nevado", group: "Hostil", sheet: "biomes_2.png", col: 2, row: 1, types: ["Hielo", "Planta"], weather: "hail", sky: "#1e293b", ground: "#cbd5e1", enemyAnchor: { x: 586, footY: 280, size: 176 }, playerAnchor: { x: 390, footY: 446, size: 196 } },
-    { id: "tierras_baldias", name: "Tierras Baldías", group: "Hostil", sheet: "biomes_2.png", col: 3, row: 1, types: ["Siniestro", "Tierra"], weather: "sand", sky: "#27272a", ground: "#52525b", enemyAnchor: { x: 586, footY: 270, size: 176 }, playerAnchor: { x: 390, footY: 456, size: 196 } },
+    { id: "mar_abierto", name: "Mar Abierto", group: "Hostil", sheet: "biomes_2.png", col: 1, row: 1, types: ["Agua", "Dragón"], weather: "rain", sky: "#0f172a", ground: "#1d4ed8", enemyAnchor: { x: 585, footY: 233, size: 176 }, playerAnchor: { x: 380, footY: 387, size: 196 } },
+    { id: "bosque_nevado", name: "Bosque Nevado", group: "Hostil", sheet: "biomes_2.png", col: 2, row: 1, types: ["Hielo", "Planta"], weather: "hail", sky: "#1e293b", ground: "#cbd5e1", enemyAnchor: { x: 600, footY: 247, size: 176 }, playerAnchor: { x: 395, footY: 407, size: 196 } },
+    { id: "tierras_baldias", name: "Tierras Baldías", group: "Hostil", sheet: "biomes_2.png", col: 3, row: 1, types: ["Siniestro", "Tierra"], weather: "sand", sky: "#27272a", ground: "#52525b", enemyAnchor: { x: 613, footY: 253, size: 176 }, playerAnchor: { x: 403, footY: 420, size: 196 } },
     // Civilización y Ruinas (biomes_3.png — hoja corregida)
-    { id: "metropolis", name: "Metrópolis", group: "Civilización", sheet: "biomes_3.png", col: 0, row: 0, types: ["Acero", "Eléctrico"], weather: null, sky: "#0f172a", ground: "#334155", enemyAnchor: { x: 557, footY: 311, size: 176 }, playerAnchor: { x: 390, footY: 482, size: 196 } },
-    { id: "suburbios", name: "Suburbios", group: "Civilización", sheet: "biomes_3.png", col: 1, row: 0, types: ["Siniestro", "Veneno"], weather: null, sky: "#18181b", ground: "#3f3f46", enemyAnchor: { x: 566, footY: 302, size: 176 }, playerAnchor: { x: 398, footY: 470, size: 196 } },
-    { id: "central_electrica", name: "Central Eléctrica", group: "Civilización", sheet: "biomes_3.png", col: 2, row: 0, types: ["Eléctrico", "Acero"], weather: null, sky: "#1e1b4b", ground: "#ca8a04", enemyAnchor: { x: 576, footY: 308, size: 176 }, playerAnchor: { x: 398, footY: 476, size: 196 } },
-    { id: "fabrica", name: "Fábrica", group: "Civilización", sheet: "biomes_3.png", col: 3, row: 0, types: ["Acero", "Fuego"], weather: null, sky: "#1c1917", ground: "#57534e", enemyAnchor: { x: 576, footY: 308, size: 176 }, playerAnchor: { x: 398, footY: 476, size: 196 } },
-    { id: "dojo", name: "Dojo", group: "Civilización", sheet: "biomes_3.png", col: 0, row: 1, types: ["Lucha", "Psíquico"], weather: null, sky: "#450a0a", ground: "#991b1b", enemyAnchor: { x: 557, footY: 308, size: 176 }, playerAnchor: { x: 390, footY: 482, size: 196 } },
-    { id: "templo", name: "Templo", group: "Civilización", sheet: "biomes_3.png", col: 1, row: 1, types: ["Psíquico", "Roca"], weather: null, sky: "#311042", ground: "#7e22ce", enemyAnchor: { x: 566, footY: 304, size: 176 }, playerAnchor: { x: 398, footY: 478, size: 196 } },
-    { id: "ruinas_antiguas", name: "Ruinas Antiguas", group: "Civilización", sheet: "biomes_3.png", col: 2, row: 1, types: ["Roca", "Psíquico"], weather: "sand", sky: "#292524", ground: "#78716c", enemyAnchor: { x: 576, footY: 300, size: 176 }, playerAnchor: { x: 398, footY: 474, size: 196 } },
-    { id: "cementerio", name: "Cementerio", group: "Civilización", sheet: "biomes_3.png", col: 3, row: 1, types: ["Fantasma", "Siniestro"], weather: null, sky: "#111827", ground: "#374151", enemyAnchor: { x: 576, footY: 304, size: 176 }, playerAnchor: { x: 398, footY: 474, size: 196 } },
+    { id: "metropolis", name: "Metrópolis", group: "Civilización", sheet: "biomes_3.png", col: 0, row: 0, types: ["Acero", "Eléctrico"], weather: null, sky: "#0f172a", ground: "#334155", enemyAnchor: { x: 591, footY: 277, size: 176 }, playerAnchor: { x: 405, footY: 443, size: 196 } },
+    { id: "suburbios", name: "Suburbios", group: "Civilización", sheet: "biomes_3.png", col: 1, row: 0, types: ["Siniestro", "Veneno"], weather: null, sky: "#18181b", ground: "#3f3f46", enemyAnchor: { x: 596, footY: 270, size: 176 }, playerAnchor: { x: 406, footY: 429, size: 196 } },
+    { id: "central_electrica", name: "Central Eléctrica", group: "Civilización", sheet: "biomes_3.png", col: 2, row: 0, types: ["Eléctrico", "Acero"], weather: null, sky: "#1e1b4b", ground: "#ca8a04", enemyAnchor: { x: 590, footY: 277, size: 176 }, playerAnchor: { x: 406, footY: 443, size: 196 } },
+    { id: "fabrica", name: "Fábrica", group: "Civilización", sheet: "biomes_3.png", col: 3, row: 0, types: ["Acero", "Fuego"], weather: null, sky: "#1c1917", ground: "#57534e", enemyAnchor: { x: 596, footY: 270, size: 176 }, playerAnchor: { x: 406, footY: 443, size: 196 } },
+    { id: "dojo", name: "Dojo", group: "Civilización", sheet: "biomes_3.png", col: 0, row: 1, types: ["Lucha", "Psíquico"], weather: null, sky: "#450a0a", ground: "#991b1b", enemyAnchor: { x: 607, footY: 277, size: 176 }, playerAnchor: { x: 401, footY: 429, size: 196 } },
+    { id: "templo", name: "Templo", group: "Civilización", sheet: "biomes_3.png", col: 1, row: 1, types: ["Psíquico", "Roca"], weather: null, sky: "#311042", ground: "#7e22ce", enemyAnchor: { x: 595, footY: 277, size: 176 }, playerAnchor: { x: 406, footY: 436, size: 196 } },
+    { id: "ruinas_antiguas", name: "Ruinas Antiguas", group: "Civilización", sheet: "biomes_3.png", col: 2, row: 1, types: ["Roca", "Psíquico"], weather: "sand", sky: "#292524", ground: "#78716c", enemyAnchor: { x: 601, footY: 270, size: 176 }, playerAnchor: { x: 401, footY: 422, size: 196 } },
+    { id: "cementerio", name: "Cementerio", group: "Civilización", sheet: "biomes_3.png", col: 3, row: 1, types: ["Fantasma", "Siniestro"], weather: null, sky: "#111827", ground: "#374151", enemyAnchor: { x: 595, footY: 270, size: 176 }, playerAnchor: { x: 407, footY: 429, size: 196 } },
     // Abismo y Anomalía (biomes_4.png — hoja corregida)
-    { id: "volcan", name: "Volcán", group: "Abismo", sheet: "biomes_4.png", col: 0, row: 0, types: ["Fuego", "Roca"], weather: "sun", sky: "#450a0a", ground: "#b91c1c", enemyAnchor: { x: 576, footY: 230, size: 176 }, playerAnchor: { x: 396, footY: 442, size: 196 } },
-    { id: "cueva_helada", name: "Cueva Helada", group: "Abismo", sheet: "biomes_4.png", col: 1, row: 0, types: ["Hielo", "Agua"], weather: "hail", sky: "#0c4a6e", ground: "#38bdf8", enemyAnchor: { x: 586, footY: 246, size: 176 }, playerAnchor: { x: 390, footY: 452, size: 196 } },
-    { id: "lecho_marino", name: "Lecho Marino", group: "Abismo", sheet: "biomes_4.png", col: 2, row: 0, types: ["Agua", "Roca"], weather: "rain", sky: "#082f49", ground: "#0369a1", enemyAnchor: { x: 586, footY: 230, size: 176 }, playerAnchor: { x: 390, footY: 442, size: 196 } },
-    { id: "cueva_hadas", name: "Cueva de Hadas", group: "Abismo", sheet: "biomes_4.png", col: 3, row: 0, types: ["Hada", "Psíquico"], weather: null, sky: "#4a044e", ground: "#c026d3", enemyAnchor: { x: 590, footY: 206, size: 176 }, playerAnchor: { x: 396, footY: 406, size: 196 } },
-    { id: "laboratorio", name: "Laboratorio", group: "Endgame", endgameOnly: true, sheet: "biomes_4.png", col: 0, row: 1, types: ["Psíquico", "Acero"], weather: null, sky: "#0f172a", ground: "#0ea5e9", enemyAnchor: { x: 580, footY: 228, size: 176 }, playerAnchor: { x: 396, footY: 442, size: 196 } },
-    { id: "abismo", name: "Abismo", group: "Endgame", endgameOnly: true, sheet: "biomes_4.png", col: 1, row: 1, types: ["Siniestro", "Fantasma"], weather: null, sky: "#090712", ground: "#4c1d95", enemyAnchor: { x: 590, footY: 187, size: 176 }, playerAnchor: { x: 402, footY: 407, size: 196 } },
-    { id: "espacio", name: "Espacio Exterior", group: "Endgame", endgameOnly: true, sheet: "biomes_4.png", col: 2, row: 1, types: ["Dragón", "Psíquico"], weather: null, sky: "#030712", ground: "#312e81", enemyAnchor: { x: 586, footY: 202, size: 176 }, playerAnchor: { x: 390, footY: 422, size: 196 } },
-    { id: "nucleo_cristalino", name: "Núcleo Cristalino", group: "Endgame", endgameOnly: true, sheet: "biomes_4.png", col: 3, row: 1, types: ["Hada", "Dragón"], weather: null, sky: "#1e1b4b", ground: "#ec4899", enemyAnchor: { x: 590, footY: 210, size: 176 }, playerAnchor: { x: 396, footY: 426, size: 196 } }
+    { id: "volcan", name: "Volcán", group: "Abismo", sheet: "biomes_4.png", col: 0, row: 0, types: ["Fuego", "Roca"], weather: "sun", sky: "#450a0a", ground: "#b91c1c", enemyAnchor: { x: 592, footY: 207, size: 176 }, playerAnchor: { x: 393, footY: 413, size: 196 } },
+    { id: "cueva_helada", name: "Cueva Helada", group: "Abismo", sheet: "biomes_4.png", col: 1, row: 0, types: ["Hielo", "Agua"], weather: "hail", sky: "#0c4a6e", ground: "#38bdf8", enemyAnchor: { x: 601, footY: 227, size: 176 }, playerAnchor: { x: 399, footY: 393, size: 196 } },
+    { id: "lecho_marino", name: "Lecho Marino", group: "Abismo", sheet: "biomes_4.png", col: 2, row: 0, types: ["Agua", "Roca"], weather: "rain", sky: "#082f49", ground: "#0369a1", enemyAnchor: { x: 606, footY: 213, size: 176 }, playerAnchor: { x: 409, footY: 413, size: 196 } },
+    { id: "cueva_hadas", name: "Cueva de Hadas", group: "Abismo", sheet: "biomes_4.png", col: 3, row: 0, types: ["Hada", "Psíquico"], weather: null, sky: "#4a044e", ground: "#c026d3", enemyAnchor: { x: 592, footY: 207, size: 176 }, playerAnchor: { x: 399, footY: 400, size: 196 } },
+    { id: "laboratorio", name: "Laboratorio", group: "Endgame", endgameOnly: true, sheet: "biomes_4.png", col: 0, row: 1, types: ["Psíquico", "Acero"], weather: null, sky: "#0f172a", ground: "#0ea5e9", enemyAnchor: { x: 602, footY: 263, size: 176 }, playerAnchor: { x: 406, footY: 450, size: 196 } },
+    { id: "abismo", name: "Abismo", group: "Endgame", endgameOnly: true, sheet: "biomes_4.png", col: 1, row: 1, types: ["Siniestro", "Fantasma"], weather: null, sky: "#090712", ground: "#4c1d95", enemyAnchor: { x: 596, footY: 167, size: 176 }, playerAnchor: { x: 394, footY: 380, size: 196 } },
+    { id: "espacio", name: "Espacio Exterior", group: "Endgame", endgameOnly: true, sheet: "biomes_4.png", col: 2, row: 1, types: ["Dragón", "Psíquico"], weather: null, sky: "#030712", ground: "#312e81", enemyAnchor: { x: 591, footY: 180, size: 176 }, playerAnchor: { x: 394, footY: 387, size: 196 } },
+    { id: "nucleo_cristalino", name: "Núcleo Cristalino", group: "Endgame", endgameOnly: true, sheet: "biomes_4.png", col: 3, row: 1, types: ["Hada", "Dragón"], weather: null, sky: "#1e1b4b", ground: "#ec4899", enemyAnchor: { x: 597, footY: 200, size: 176 }, playerAnchor: { x: 398, footY: 400, size: 196 } }
   ];
 
   // Sprites oficiales de PokeAPI para objetos
@@ -1348,7 +1348,7 @@ window.PokeAbyss = window.PokeAbyss || {};
       const files = [
         "portada.jpg", "route_fork_bg.png", "shop_bg.png",
         "biomes_1.png", "biomes_2.png", "biomes_3.png", "biomes_4.png",
-        "special_roms.png", "boss_yveltal.png", "boss_necrozma.png", "boss_antiarceus.png",
+        "special_roms.png", "boss_yveltal.png", "boss_necrozma.png", "boss_antiarceus.png", "sprite_antiarceus.png",
         "card-back.jpg", "pack-basic.png", "pack-elite.png", "pack-master.png", "tcg_altar_bg.png"
       ];
       const total = files.length;
@@ -1437,13 +1437,30 @@ window.PokeAbyss = window.PokeAbyss || {};
       }
 
       if (enemyMon) {
-        const imgE = new Image();
-        imgE.crossOrigin = "anonymous";
-        imgE.onload = () => {
-          this.sprites.enemy = imgE;
-          this.spriteBounds.enemy = this._measureSpriteBounds(imgE);
-        };
-        imgE.src = getSpriteUrl(enemyMon.id, enemyMon.shinyTier > 0);
+        if (enemyMon.customSprite) {
+          const fname = enemyMon.customSprite.split("/").pop();
+          const cached = fname ? this.images[fname] : null;
+          if (cached && cached.naturalWidth > 0) {
+            this.sprites.enemy = cached;
+            this.spriteBounds.enemy = this._measureSpriteBounds(cached);
+          } else {
+            const imgE = new Image();
+            if (/^https?:\/\//i.test(enemyMon.customSprite)) imgE.crossOrigin = "anonymous";
+            imgE.onload = () => {
+              this.sprites.enemy = imgE;
+              this.spriteBounds.enemy = this._measureSpriteBounds(imgE);
+            };
+            imgE.src = enemyMon.customSprite;
+          }
+        } else {
+          const imgE = new Image();
+          imgE.crossOrigin = "anonymous";
+          imgE.onload = () => {
+            this.sprites.enemy = imgE;
+            this.spriteBounds.enemy = this._measureSpriteBounds(imgE);
+          };
+          imgE.src = getSpriteUrl(enemyMon.id, enemyMon.shinyTier > 0);
+        }
       } else {
         this.sprites.enemy = null;
       }
@@ -1469,18 +1486,39 @@ window.PokeAbyss = window.PokeAbyss || {};
       ctx.drawImage(img, dx, dy, Math.round(dw), Math.round(dh));
     }
 
+    _drawSpecialRoomCell(col, row, w, h, alignY = 0.5) {
+      const sheet = this.images["special_roms.png"];
+      if (!sheet || !sheet.width || !sheet.height) return false;
+      const ctx = this.ctx;
+      const cellW = Math.floor(sheet.width / 2);
+      const cellH = Math.floor(sheet.height / 2);
+      const pad = 18;
+      const sx = col * cellW + pad;
+      const sy = row * cellH + pad;
+      const sw = cellW - pad * 2;
+      const sh = cellH - pad * 2;
+      const scale = Math.max(w / sw, h / sh);
+      const dw = sw * scale;
+      const dh = sh * scale;
+      const dx = Math.round((w - dw) / 2);
+      const dy = Math.round((h - dh) * alignY);
+      ctx.drawImage(sheet, sx, sy, sw, sh, dx, dy, Math.round(dw), Math.round(dh));
+      return true;
+    }
+
     renderTitle(canvas) {
       const ctx = canvas.getContext("2d");
       const w = canvas.width;
       const h = canvas.height;
+      ctx.imageSmoothingEnabled = true;
       if (this.images["portada.jpg"]) {
         const img = this.images["portada.jpg"];
         const scale = Math.max(w / img.width, h / img.height);
         const dw = img.width * scale;
         const dh = img.height * scale;
-        const dx = (w - dw) / 2;
-        const dy = (h - dh) / 2;
-        ctx.drawImage(img, dx, dy, dw, dh);
+        const dx = Math.round((w - dw) / 2);
+        const dy = Math.round((h - dh) * 0.40);
+        ctx.drawImage(img, dx, dy, Math.round(dw), Math.round(dh));
         return;
       }
       // Fallback pixel-art atmosférico del Inframundo
@@ -1533,13 +1571,20 @@ window.PokeAbyss = window.PokeAbyss || {};
         ctx.restore();
       };
 
+      if (sceneMode === "post_biome") {
+        if (this._drawSpecialRoomCell(0, 0, w, h, 0.48)) return;
+        if (this.images["route_fork_bg.png"]) {
+          this._drawCoverImage(this.images["route_fork_bg.png"], w, h, 0.46);
+          return;
+        }
+      }
       if (sceneMode === "doors" && this.images["route_fork_bg.png"]) {
-        this._drawCoverImage(this.images["route_fork_bg.png"], w, h, 0.5);
+        this._drawCoverImage(this.images["route_fork_bg.png"], w, h, 0.46);
         return;
       }
       if (sceneMode === "shop") {
         if (this.images["shop_bg.png"]) {
-          this._drawCoverImage(this.images["shop_bg.png"], w, h, 0.55);
+          this._drawCoverImage(this.images["shop_bg.png"], w, h, 0.44);
         } else {
           const g = ctx.createLinearGradient(0, 0, 0, h);
           g.addColorStop(0, "#2d1408");
@@ -1558,67 +1603,52 @@ window.PokeAbyss = window.PokeAbyss || {};
           ctx.fillStyle = "#d97706";
           ctx.fillRect(0, h - 140, w, 5);
         }
-        // Destellos dorados ambientales
+        // Destellos dorados ambientales sutiles
         ctx.imageSmoothingEnabled = false;
-        for (let i = 0; i < 20; i++) {
-          const px = ((i * 73 + t * 18) % w);
-          const py = 90 + Math.sin(t * 2 + i) * 35 + ((i * 41) % (h - 220));
-          ctx.fillStyle = `rgba(251, 191, 36, ${0.25 + 0.45 * Math.abs(Math.sin(t * 2.5 + i))})`;
-          ctx.fillRect(px, py, 4, 4);
+        for (let i = 0; i < 16; i++) {
+          const px = ((i * 73 + t * 14) % w);
+          const py = 90 + Math.sin(t * 2 + i) * 28 + ((i * 41) % (h - 240));
+          ctx.fillStyle = `rgba(251, 191, 36, ${0.18 + 0.35 * Math.abs(Math.sin(t * 2.2 + i))})`;
+          ctx.fillRect(px, py, 3, 3);
         }
-        drawRoomBanner("MERCADER ABISAL", "#fbbf24", "rgba(40,20,6,0.88)", "#fde68a");
         return;
       }
       if (sceneMode === "camp") {
-        const g = ctx.createLinearGradient(0, 0, 0, h);
-        g.addColorStop(0, "#0b1124");
-        g.addColorStop(0.58, "#1f1c35");
-        g.addColorStop(1, "#1c2818");
-        ctx.fillStyle = g;
-        ctx.fillRect(0, 0, w, h);
-        // Resplandor cálido de hoguera
-        const cx = w / 2, cy = h * 0.62;
-        const rg = ctx.createRadialGradient(cx, cy, 12, cx, cy, 260 + Math.sin(t * 5) * 18);
-        rg.addColorStop(0, "rgba(251,146,60,0.55)");
-        rg.addColorStop(0.5, "rgba(234,88,12,0.18)");
-        rg.addColorStop(1, "rgba(0,0,0,0)");
-        ctx.fillStyle = rg;
-        ctx.fillRect(0, 0, w, h);
-        // Brasas flotando
-        ctx.imageSmoothingEnabled = false;
-        for (let i = 0; i < 24; i++) {
-          const px = cx + Math.sin(t * 1.8 + i * 1.7) * 160;
-          const py = h - ((t * 48 + i * 37) % (h * 0.85));
-          ctx.fillStyle = i % 2 === 0 ? "rgba(253,186,116,0.75)" : "rgba(249,115,22,0.65)";
-          ctx.fillRect(px, py, 4, 4);
+        if (!this._drawSpecialRoomCell(0, 1, w, h, 0.56)) {
+          const g = ctx.createLinearGradient(0, 0, 0, h);
+          g.addColorStop(0, "#0b1124");
+          g.addColorStop(0.58, "#1f1c35");
+          g.addColorStop(1, "#1c2818");
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, w, h);
         }
-        drawRoomBanner("CAMPAMENTO DE RUTA", "#fb923c", "rgba(38,16,8,0.88)", "#fed7aa");
+        // Brasas flotando sutiles
+        const cx = w * 0.49;
+        ctx.imageSmoothingEnabled = false;
+        for (let i = 0; i < 20; i++) {
+          const px = cx + Math.sin(t * 1.8 + i * 1.7) * 145;
+          const py = h - ((t * 42 + i * 37) % (h * 0.85));
+          ctx.fillStyle = i % 2 === 0 ? "rgba(253,186,116,0.68)" : "rgba(249,115,22,0.58)";
+          ctx.fillRect(px, py, 3, 3);
+        }
         return;
       }
       if (sceneMode === "shrine") {
-        const g = ctx.createLinearGradient(0, 0, 0, h);
-        g.addColorStop(0, "#0c0726");
-        g.addColorStop(0.55, "#23124d");
-        g.addColorStop(1, "#110a24");
-        ctx.fillStyle = g;
-        ctx.fillRect(0, 0, w, h);
-        // Anillos rúnicos giratorios
-        ctx.save();
-        ctx.translate(w / 2, h * 0.48);
-        ctx.strokeStyle = "rgba(167,139,250,0.45)";
-        ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.ellipse(0, 0, 210, 72, 0, 0, Math.PI * 2); ctx.stroke();
-        ctx.strokeStyle = "rgba(56,189,248,0.42)";
-        ctx.beginPath(); ctx.ellipse(0, 0, 145, 48, t * 0.25, 0, Math.PI * 2); ctx.stroke();
-        ctx.restore();
-        ctx.imageSmoothingEnabled = false;
-        for (let i = 0; i < 22; i++) {
-          const px = (i * 61 + t * 14) % w;
-          const py = (i * 47 + Math.sin(t + i) * 30) % h;
-          ctx.fillStyle = i % 2 === 0 ? "rgba(196,181,253,0.65)" : "rgba(56,189,248,0.55)";
-          ctx.fillRect(px, py, 4, 4);
+        if (!this._drawSpecialRoomCell(1, 1, w, h, 0.46)) {
+          const g = ctx.createLinearGradient(0, 0, 0, h);
+          g.addColorStop(0, "#0c0726");
+          g.addColorStop(0.55, "#23124d");
+          g.addColorStop(1, "#110a24");
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, w, h);
         }
-        drawRoomBanner("SANTUARIO RUNICO", "#a78bfa", "rgba(22,12,48,0.9)", "#ddd6fe");
+        ctx.imageSmoothingEnabled = false;
+        for (let i = 0; i < 18; i++) {
+          const px = (i * 67 + t * 12) % w;
+          const py = (i * 47 + Math.sin(t + i) * 26) % h;
+          ctx.fillStyle = i % 2 === 0 ? "rgba(196,181,253,0.55)" : "rgba(56,189,248,0.55)";
+          ctx.fillRect(px, py, 3, 3);
+        }
         return;
       }
 
@@ -1638,7 +1668,7 @@ window.PokeAbyss = window.PokeAbyss || {};
         const sheet = this.images[biome.sheet];
         const cellW = Math.floor(sheet.width / 4);
         const cellH = Math.floor(sheet.height / 2);
-        // Celdas 1080x450 exactas (2.40:1, igual a 1272x530) => 0% estiramiento
+        // Celdas 1080x468 exactas (2.308:1, igual a 1272x550) => 0% estiramiento
         ctx.drawImage(sheet, biome.col * cellW, biome.row * cellH, cellW, cellH, 0, 0, w, h);
         drewSheet = true;
       }
@@ -1682,7 +1712,7 @@ window.PokeAbyss = window.PokeAbyss || {};
         eAnc = { x: 682, footY: 192, size: 205 };
         pAnc = { x: 278, footY: 466, size: 196 };
       } else if (runState.floor === 300) {
-        eAnc = { x: 701, footY: 222, size: 205 };
+        eAnc = { x: 701, footY: 228, size: 244 };
         pAnc = { x: 326, footY: 464, size: 196 };
       }
 
@@ -1736,6 +1766,7 @@ window.PokeAbyss = window.PokeAbyss || {};
           const sx = this.animState.shakeEnemy > 0 ? (Math.random() - 0.5) * 14 : 0;
           if (this.animState.shakeEnemy > 0) this.animState.shakeEnemy--;
           ctx.save();
+          ctx.imageSmoothingEnabled = (this.sprites.enemy.naturalWidth >= 256);
           ctx.globalAlpha = this.animState.enemyAlpha;
           const es = Math.round((eAnc.size || 176) * scaleY);
           const eb = this.spriteBounds.enemy || { bottomPadRatio: 0.24, centerOffsetX: 0 };
@@ -1744,6 +1775,7 @@ window.PokeAbyss = window.PokeAbyss || {};
           ctx.drawImage(this.sprites.enemy, drawEX, drawEY, es, es);
           ctx.restore();
         }
+        ctx.imageSmoothingEnabled = false;
 
         if (this.sprites.player && this.animState.playerAlpha > 0) {
           const px = this.animState.shakePlayer > 0 ? (Math.random() - 0.5) * 14 : 0;
@@ -2579,13 +2611,15 @@ window.PokeAbyss = window.PokeAbyss || {};
   }
 
   function loadPrefs() {
-    const defaults = { soundEnabled: true, musicVolumePct: 44 };
+    const defaults = { soundEnabled: true, musicVolumePct: 44, sfxVolumePct: 70 };
     const saved = _readJson(PREFS_KEY, null);
     if (!saved || typeof saved !== "object") return defaults;
     const vol = Number(saved.musicVolumePct);
+    const sfxVol = Number(saved.sfxVolumePct);
     return {
       soundEnabled: typeof saved.soundEnabled === "boolean" ? saved.soundEnabled : true,
-      musicVolumePct: Number.isFinite(vol) ? Math.max(0, Math.min(100, Math.round(vol))) : 44
+      musicVolumePct: Number.isFinite(vol) ? Math.max(0, Math.min(100, Math.round(vol))) : 44,
+      sfxVolumePct: Number.isFinite(sfxVol) ? Math.max(0, Math.min(100, Math.round(sfxVol))) : 70
     };
   }
 
@@ -2595,7 +2629,10 @@ window.PokeAbyss = window.PokeAbyss || {};
       soundEnabled: typeof prefs?.soundEnabled === "boolean" ? prefs.soundEnabled : curr.soundEnabled,
       musicVolumePct: Number.isFinite(Number(prefs?.musicVolumePct))
         ? Math.max(0, Math.min(100, Math.round(Number(prefs.musicVolumePct))))
-        : curr.musicVolumePct
+        : curr.musicVolumePct,
+      sfxVolumePct: Number.isFinite(Number(prefs?.sfxVolumePct))
+        ? Math.max(0, Math.min(100, Math.round(Number(prefs.sfxVolumePct))))
+        : curr.sfxVolumePct
     };
     _writeJson(PREFS_KEY, next);
     return next;
@@ -2628,7 +2665,7 @@ window.PokeAbyss = window.PokeAbyss || {};
 
   class PokeAbyssGame {
     constructor() {
-      const prefs = ns.Auth ? ns.Auth.loadPrefs() : { soundEnabled: true, musicVolumePct: 44 };
+      const prefs = ns.Auth ? ns.Auth.loadPrefs() : { soundEnabled: true, musicVolumePct: 44, sfxVolumePct: 70 };
       this.pokedex = [...SEED_POKEMON];
       this.currentSession = null;
       this.bootComplete = false;
@@ -2645,6 +2682,7 @@ window.PokeAbyss = window.PokeAbyss || {};
       this.hubIvMode = false;
       this.soundEnabled = prefs.soundEnabled;
       this.musicVolumePct = prefs.musicVolumePct;
+      this.sfxVolumePct = Number.isFinite(prefs.sfxVolumePct) ? prefs.sfxVolumePct : 70;
       this.tcgTab = "open";
       this.tcgPhase = "select";
       this.activeTcgTier = null;
@@ -2736,6 +2774,11 @@ window.PokeAbyss = window.PokeAbyss || {};
       const valEl = document.getElementById("opt-music-vol-val");
       if (slider) slider.value = String(this.musicVolumePct);
       if (valEl) valEl.textContent = `${this.musicVolumePct}%`;
+
+      const sfxSlider = document.getElementById("opt-sfx-vol");
+      const sfxValEl = document.getElementById("opt-sfx-vol-val");
+      if (sfxSlider) sfxSlider.value = String(this.sfxVolumePct);
+      if (sfxValEl) sfxValEl.textContent = `${this.sfxVolumePct}%`;
     }
 
     _updateBootAudioHint() {
@@ -2774,6 +2817,9 @@ window.PokeAbyss = window.PokeAbyss || {};
         window.MENU_MUSIC.setVolume((this.musicVolumePct / 100) * 0.5);
         window.MENU_MUSIC.onStateChange = () => this._updateBootAudioHint();
       }
+      if (window.SFX_PLAYER) {
+        window.SFX_PLAYER.setVolume(this.sfxVolumePct / 100);
+      }
 
       const progress = { images: 0, music: 0, fonts: 0, dex: 0 };
       const renderProgress = (statusText) => {
@@ -2799,15 +2845,31 @@ window.PokeAbyss = window.PokeAbyss || {};
         renderProgress(`Cargando imágenes (${done}/${total}): ${file}`);
       });
 
+      const audioState = { m: 0, s: 0 };
+      const updateAudioProgress = (label) => {
+        progress.music = audioState.m * 0.55 + audioState.s * 0.45;
+        if (progress.music >= 1) this._setBootChip("boot-chip-music", "MÚSICA", true);
+        renderProgress(label);
+      };
+
       const musicPromise = window.MENU_MUSIC
         ? window.MENU_MUSIC.preloadAll((done, total) => {
-            progress.music = total ? done / total : 1;
-            if (done >= total) this._setBootChip("boot-chip-music", "MÚSICA", true);
-            renderProgress(`Cargando música de menú (${done}/${total})...`);
+            audioState.m = total ? done / total : 1;
+            updateAudioProgress(`Cargando música (${done}/${total})...`);
           })
         : Promise.resolve().then(() => {
-            progress.music = 1;
-            this._setBootChip("boot-chip-music", "MÚSICA", true);
+            audioState.m = 1;
+            updateAudioProgress("Música lista...");
+          });
+
+      const sfxPromise = window.SFX_PLAYER
+        ? window.SFX_PLAYER.preloadAll((done, total) => {
+            audioState.s = total ? done / total : 1;
+            updateAudioProgress(`Cargando efectos SFX (${done}/${total})...`);
+          })
+        : Promise.resolve().then(() => {
+            audioState.s = 1;
+            updateAudioProgress("Efectos SFX listos...");
           });
 
       const fontsPromise = Promise.race([
@@ -2835,7 +2897,7 @@ window.PokeAbyss = window.PokeAbyss || {};
         return list;
       });
 
-      await Promise.all([imagesPromise, musicPromise, fontsPromise, dexPromise]);
+      await Promise.all([imagesPromise, musicPromise, sfxPromise, fontsPromise, dexPromise]);
 
       progress.images = 1;
       progress.music = 1;
@@ -2850,6 +2912,10 @@ window.PokeAbyss = window.PokeAbyss || {};
       this.bootComplete = true;
       this.renderer.renderTitle(document.getElementById("title-canvas"));
       this._startAnimLoop();
+
+      if (window.MENU_MUSIC && typeof window.MENU_MUSIC.preloadBossTracksBackground === "function") {
+        window.MENU_MUSIC.preloadBossTracksBackground();
+      }
 
       const savedSession = ns.Auth ? ns.Auth.getSession() : null;
       if (savedSession) {
@@ -2879,6 +2945,7 @@ window.PokeAbyss = window.PokeAbyss || {};
       if (passEl) passEl.value = "";
       if (confEl) confEl.value = "";
       this._setAuthError("");
+      this._syncAmbientBackdrop("title");
       if (window.MENU_MUSIC) window.MENU_MUSIC.syncScreen("screen-auth");
       this._updateBootAudioHint();
       setTimeout(() => { if (userEl) userEl.focus(); }, 60);
@@ -2928,7 +2995,7 @@ window.PokeAbyss = window.PokeAbyss || {};
           this._setAuthError(res.error || "No se pudo iniciar sesión.");
           return;
         }
-        this._beep(680, 0.08);
+        this._playSfx("ding", { volume: 0.42 });
         this._enterAuthenticatedSession(res.session);
       } finally {
         if (submitBtn) submitBtn.disabled = false;
@@ -3030,6 +3097,17 @@ window.PokeAbyss = window.PokeAbyss || {};
       if (ns.Auth) ns.Auth.savePrefs({ musicVolumePct: clamped });
     }
 
+    setSfxVolume(pct) {
+      const clamped = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)));
+      this.sfxVolumePct = clamped;
+      const valEl = document.getElementById("opt-sfx-vol-val");
+      if (valEl) valEl.textContent = `${clamped}%`;
+      if (window.SFX_PLAYER) {
+        window.SFX_PLAYER.setVolume(clamped / 100);
+      }
+      if (ns.Auth) ns.Auth.savePrefs({ sfxVolumePct: clamped });
+    }
+
     requestLogout() {
       const box = document.getElementById("opt-logout-confirm");
       const warn = document.getElementById("opt-logout-warn");
@@ -3126,9 +3204,77 @@ window.PokeAbyss = window.PokeAbyss || {};
       document.getElementById("btn-continue").disabled = !this.run;
     }
 
+    _playSfx(name, opts = {}) {
+      if (!this.soundEnabled) return;
+      if (window.SFX_PLAYER && typeof window.SFX_PLAYER.play === "function") {
+        window.SFX_PLAYER.play(name, opts);
+      } else {
+        this._beep(opts.fallbackFreq || 520, 0.06);
+      }
+    }
+
+    _syncAmbientBackdrop(mode, biome = null, floorNum = 0) {
+      const el = document.getElementById("abyss-ambient-bg");
+      if (!el) return;
+      el.classList.remove("mode-title", "mode-tcg", "mode-battle");
+      if (mode === "title") {
+        el.classList.add("mode-title");
+        el.style.setProperty("--ambient-sky", "#25134f");
+        el.style.setProperty("--ambient-ground", "#0a0616");
+        el.style.setProperty("--ambient-img", 'url("assets/portada.jpg")');
+      } else if (mode === "tcg") {
+        el.classList.add("mode-tcg");
+        el.style.setProperty("--ambient-sky", "#122940");
+        el.style.setProperty("--ambient-ground", "#090716");
+        el.style.setProperty("--ambient-img", 'url("assets/tcg_altar_bg.png")');
+      } else if (mode === "battle") {
+        el.classList.add("mode-battle");
+        let sky = (biome && biome.sky) || "#1b1136";
+        let ground = (biome && biome.ground) || "#0a0616";
+        let imgUrl = 'url("assets/portada.jpg")';
+        if (floorNum === 100) {
+          sky = "#3b0a18"; ground = "#14040a"; imgUrl = 'url("assets/boss_yveltal.png")';
+        } else if (floorNum === 200) {
+          sky = "#1f1244"; ground = "#2d1a08"; imgUrl = 'url("assets/boss_necrozma.png")';
+        } else if (floorNum === 300) {
+          sky = "#2a0e38"; ground = "#0c0716"; imgUrl = 'url("assets/boss_antiarceus.png")';
+        }
+        el.style.setProperty("--ambient-sky", sky);
+        el.style.setProperty("--ambient-ground", ground);
+        el.style.setProperty("--ambient-img", imgUrl);
+      } else {
+        el.classList.add("mode-title");
+        el.style.setProperty("--ambient-sky", "#1c103b");
+        el.style.setProperty("--ambient-ground", "#0a0616");
+        el.style.setProperty("--ambient-img", 'url("assets/portada.jpg")');
+      }
+    }
+
+    _setArenaOverlayMode(modeClass = "") {
+      const ov = document.getElementById("arena-overlay");
+      if (!ov) return;
+      ov.classList.remove("mode-shop", "mode-doors", "mode-post-biome", "mode-camp", "mode-shrine", "mode-rewards");
+      if (modeClass) ov.classList.add(modeClass);
+      const hideHud = ["mode-shop", "mode-doors", "mode-post-biome", "mode-camp", "mode-shrine"].includes(modeClass);
+      const tl = document.querySelector(".run-hud-tl");
+      const tr = document.getElementById("run-hud-tr");
+      if (tl) tl.style.display = hideHud ? "none" : "";
+      if (tr) tr.style.display = hideHud ? "none" : "";
+      if (hideHud) {
+        const ep = document.getElementById("enemy-plate");
+        const pp = document.getElementById("player-plate");
+        if (ep) ep.style.display = "none";
+        if (pp) pp.style.display = "none";
+      }
+    }
+
     _switchScreen(screenId) {
       document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
       document.getElementById(screenId).classList.add("active");
+      if (screenId === "screen-title") this._syncAmbientBackdrop("title");
+      else if (screenId === "screen-tcg") this._syncAmbientBackdrop("tcg");
+      else if (screenId === "screen-run") this._syncAmbientBackdrop("battle", this.run?.biome, this.run?.floor || 0);
+      else this._syncAmbientBackdrop("hub");
       if (window.MENU_MUSIC) window.MENU_MUSIC.syncScreen(screenId);
     }
 
@@ -3146,7 +3292,7 @@ window.PokeAbyss = window.PokeAbyss || {};
     goTitle() {
       if (!this.currentSession) return;
       this._clearEvolutionState();
-      this._beep(420);
+      this._playSfx("ding", { volume: 0.42 });
       this._switchScreen("screen-title");
       this.renderer.renderTitle(document.getElementById("title-canvas"));
     }
@@ -3154,7 +3300,7 @@ window.PokeAbyss = window.PokeAbyss || {};
     openHub() {
       if (!this.currentSession) return;
       this._clearEvolutionState();
-      this._beep(540);
+      this._playSfx("ding", { volume: 0.42 });
       this._switchScreen("screen-hub");
       renderHub(this);
     }
@@ -3162,7 +3308,7 @@ window.PokeAbyss = window.PokeAbyss || {};
     openTcg() {
       if (!this.currentSession) return;
       this._clearEvolutionState();
-      this._beep(620);
+      this._playSfx("ding", { volume: 0.42 });
       this._switchScreen("screen-tcg");
       renderTcgScreen(this);
     }
@@ -3189,7 +3335,7 @@ window.PokeAbyss = window.PokeAbyss || {};
     }
 
     selectHubSpecies(id) {
-      this._beep(480, 0.04);
+      this._playSfx("ding", { volume: 0.42 });
       this.selectedHubId = id;
       renderHub(this);
     }
@@ -3234,7 +3380,7 @@ window.PokeAbyss = window.PokeAbyss || {};
       } else if (kind === "cost" && (u.costReduced || 0) < 2 && u.candies >= 6) {
         u.candies -= 6; u.costReduced = (u.costReduced || 0) + 1;
       }
-      this._beep(740, 0.09);
+      this._playSfx("stat_up", { volume: 0.78 });
       this._saveMeta();
       renderHub(this);
     }
@@ -3307,7 +3453,7 @@ window.PokeAbyss = window.PokeAbyss || {};
       this.meta.packsByTier[tier] = (this.meta.packsByTier[tier] || 0) + 1;
       this._saveMeta();
       this._showPackToast(`¡Has recibido un sobre! +1 ${label}`, tier);
-      this._beep(780, 0.12);
+      this._playSfx("item_major", { volume: 0.85, duckBgm: 0.30, duckMs: 2600 });
       return { tier, label };
     }
 
@@ -3340,22 +3486,29 @@ window.PokeAbyss = window.PokeAbyss || {};
 
     _playRaritySound(rarity, isShiny) {
       if (!this.soundEnabled) return;
-      const seq = (rarity === "fullart" || isShiny)
-        ? [523, 659, 784, 1047, 1319]
-        : rarity === "epica"
-          ? [440, 554, 659, 880]
-          : rarity === "especial"
-            ? [440, 587, 740]
-            : [392, 523];
-      seq.forEach((f, i) => {
-        setTimeout(() => this._beep(f, 0.09), i * 80);
-      });
+      if (isShiny) {
+        this._playSfx("shiny", { volume: 1.0, duckBgm: 0.14, duckMs: 4200 });
+        const follow = (rarity === "epica" || rarity === "fullart") ? "caught" : "item_major";
+        setTimeout(() => {
+          this._playSfx(follow, { volume: 0.92, duckBgm: 0.14, duckMs: 3600 });
+        }, 420);
+        return;
+      }
+      if (rarity === "fullart") {
+        this._playSfx("caught", { volume: 0.95, duckBgm: 0.14, duckMs: 3900 });
+      } else if (rarity === "epica") {
+        this._playSfx("item_major", { volume: 0.90, duckBgm: 0.22, duckMs: 2800 });
+      } else if (rarity === "especial") {
+        this._playSfx("item_found", { volume: 0.82, duckBgm: 0.42, duckMs: 1800 });
+      } else {
+        this._playSfx("ding", { volume: 0.65, rate: 1.05 });
+      }
     }
 
     // TCG PACK OPENING (1 carta por sobre, cortar deslizando, carta real TCGdex, 4 mov. especiales 1 a 1)
     setTcgTab(tab) {
       this.tcgTab = tab;
-      this._beep(520, 0.04);
+      this._playSfx("ding", { volume: 0.42 });
       renderTcgScreen(this);
     }
 
@@ -3370,7 +3523,7 @@ window.PokeAbyss = window.PokeAbyss || {};
       this.tcgPackTorn = false;
       this.tcgPhase = "cut";
       this.currentTcgCard = null;
-      this._beep(560, 0.06);
+      this._playSfx("ding", { volume: 0.42 });
       renderTcgScreen(this);
     }
 
@@ -3553,6 +3706,7 @@ window.PokeAbyss = window.PokeAbyss || {};
       const stageEl = document.querySelector(".tcg-card-stage");
       if (stageEl && shakeDelay > 40) {
         stageEl.classList.add("is-flipping");
+        this._playSfx("stat_up", { rate: 1.35, volume: 0.28 });
       }
 
       setTimeout(() => {
@@ -3629,6 +3783,7 @@ window.PokeAbyss = window.PokeAbyss || {};
         isTrainer: !!overrides.isTrainer,
         bossSegments: overrides.bossSegments || 1,
         bossAura: overrides.bossAura || null,
+        customSprite: overrides.customSprite || null,
         firstTurnActive: true
       };
 
@@ -3697,6 +3852,7 @@ window.PokeAbyss = window.PokeAbyss || {};
       this.run.roomType = mode;
       this.run.invertTypes = false;
       document.getElementById("arena-overlay").style.display = "none";
+      this._setArenaOverlayMode("");
 
       // Resetear etapas de combate al entrar a sala (el desgaste de PS/PP se mantiene)
       this.run.team.forEach(m => {
@@ -3720,7 +3876,7 @@ window.PokeAbyss = window.PokeAbyss || {};
       } else if (floorNum === 300) {
         this.run.biome = BIOMES.find(b => b.id === "nucleo_cristalino") || this.run.biome;
         const arc = this.pokedex.find(p => p.id === 493) || this.pokedex[0];
-        this.run.enemyParty = [this._createBattler(arc, 100, true, { name: "Anti-Arceus", types: ["Siniestro", "Fantasma"], isBoss: true, isTrainer: true, hpMult: 2.9, bossSegments: 6, bossAura: "inverse_reflex" })];
+        this.run.enemyParty = [this._createBattler(arc, 100, true, { name: "Anti-Arceus", types: ["Siniestro", "Fantasma"], isBoss: true, isTrainer: true, hpMult: 2.9, bossSegments: 6, bossAura: "inverse_reflex", customSprite: "assets/sprite_antiarceus.png" })];
       } else if (mode === "anomaly") {
         this.run.invertTypes = false;
         const sp = this.pokedex[Math.floor(Math.random() * this.pokedex.length)];
@@ -3754,6 +3910,13 @@ window.PokeAbyss = window.PokeAbyss || {};
       const player = this._getActivePlayer();
       this.renderer.setBattleSprites(player, enemy);
       updateBattleHUD(this.run, enemy, player, id => !!this.meta.unlocked[id]);
+      this._syncAmbientBackdrop("battle", this.run.biome, floorNum);
+      if (window.MENU_MUSIC && typeof window.MENU_MUSIC.syncBattleMusic === "function") {
+        window.MENU_MUSIC.syncBattleMusic(floorNum);
+      }
+      if (enemy && enemy.shinyTier > 0) {
+        setTimeout(() => this._playSfx("shiny", { volume: 0.95 }), 220);
+      }
 
       const introMsg = enemy.isBoss
         ? `¡Una presencia oscura bloquea el piso ${floorNum}: ${enemy.name}!`
@@ -4014,7 +4177,7 @@ window.PokeAbyss = window.PokeAbyss || {};
         this._activeItemPick = null;
         const overlay = document.getElementById("party-screen-overlay");
         if (overlay) overlay.style.display = "none";
-        this._beep(760, 0.08);
+        this._playSfx("heal", { volume: 0.80 });
         updateBattleHUD(this.run, this.run.enemyParty[this.run.enemyIdx], this._getActivePlayer(), id => !!this.meta.unlocked[id]);
         this._setDialog(`¡Usaste ${pInfo.name} en ${target.name}! Recuperó ${amount} PS (${this.run.bagPotionCharges}/${this.run.bagPotionMax}).`);
         this._queueEnemyResponseOnly();
@@ -4042,7 +4205,7 @@ window.PokeAbyss = window.PokeAbyss || {};
         this._activeItemPick = null;
         const overlay = document.getElementById("party-screen-overlay");
         if (overlay) overlay.style.display = "none";
-        this._beep(760, 0.08);
+        this._playSfx("heal", { volume: 0.80 });
         this._setDialog(`¡Usaste Éter en ${target.name}! Sus PP fueron restaurados.`);
         this._queueEnemyResponseOnly();
         return;
@@ -4053,7 +4216,7 @@ window.PokeAbyss = window.PokeAbyss || {};
       if (overlay) overlay.style.display = "none";
 
       if (ctx.item.kind === "evolve") {
-        this._beep(760, 0.08);
+        this._playSfx("ding", { volume: 0.48 });
         this._triggerItemEvolution(target, ctx.item, () => {
           if (ctx.onDone) ctx.onDone();
         });
@@ -4061,7 +4224,9 @@ window.PokeAbyss = window.PokeAbyss || {};
       }
 
       this._applyPickedItem(ctx.item, target);
-      this._beep(760, 0.08);
+      if (!["status", "heal", "pp", "revive", "candy"].includes(ctx.item.kind)) {
+        this._playSfx("ding", { volume: 0.42 });
+      }
       if (ctx.item.kind === "candy") {
         target._evoChainDepth = 0;
         this._runPendingEvolutions(() => {
@@ -4323,10 +4488,10 @@ window.PokeAbyss = window.PokeAbyss || {};
         start: done => {
           const res = computePokeRogueCapture(enemy, ballType, Object.keys(this.meta.unlocked).length);
           this._setDialog(`¡Lanzaste una ${ballType.toUpperCase()}! (${res.chancePct}% ratio)`, `Sacudidas: ${res.shakes}/3${res.critical ? " · ¡Captura Crítica!" : ""}`);
-          this._beep(600, 0.08);
+          this._playSfx("ding", { volume: 0.50, rate: 1.15 });
           setTimeout(() => {
             if (res.caught) {
-              this._beep(860, 0.15);
+              this._playSfx("caught", { volume: 0.90, duckBgm: 0.16, duckMs: 3600 });
               this._registerCaughtPokemon(enemy);
               this._setDialog(`¡${enemy.name} ha sido capturado!`);
               setTimeout(() => {
@@ -4334,6 +4499,7 @@ window.PokeAbyss = window.PokeAbyss || {};
                 this._onBattleVictory(true);
               }, 750);
             } else {
+              this._playSfx("stat_down", { volume: 0.50, rate: 1.12 });
               this._setDialog(`¡Oh no! ${enemy.name} se ha liberado.`);
               setTimeout(() => {
                 done();
@@ -4484,9 +4650,11 @@ window.PokeAbyss = window.PokeAbyss || {};
               Object.entries(move.selfBoost).forEach(([k, v]) => {
                 atk.stages[k] = Math.max(-6, Math.min(6, (atk.stages[k] || 0) + v));
               });
+              this._playSfx("stat_up", { volume: 0.75 });
               this._setDialog(`¡${atk.name} usó ${move.name} y aumentó sus características!`);
             } else if (move.effect && !def.status) {
               def.status = move.effect;
+              this._playSfx("stat_down", { volume: 0.70 });
               this._setDialog(`¡${atk.name} usó ${move.name}! ${def.name} sufrió ${move.effect.toUpperCase()}.`);
             } else {
               this._setDialog(`${atk.name} usó ${move.name}, pero falló.`);
@@ -4505,7 +4673,15 @@ window.PokeAbyss = window.PokeAbyss || {};
           });
 
           this.renderer.triggerAttackFx(move.type, attackerIsPlayer);
-          this._beep(res.effectiveness > 1 ? 680 : 440, 0.08);
+          if (res.effectiveness === 0) {
+            this._beep(160, 0.10);
+          } else if (res.effectiveness > 1 || res.crit) {
+            this._playSfx("hit", { volume: 0.95, rate: 1.0 });
+          } else if (res.effectiveness < 1) {
+            this._playSfx("hit", { volume: 0.36, rate: 0.66, lowpassHz: 1400 });
+          } else {
+            this._playSfx("hit", { volume: 0.60, rate: 0.86, lowpassHz: 2500 });
+          }
           def.hp = Math.max(0, def.hp - res.damage);
 
           // Drenaje / Retroceso / Vidasfera
@@ -4631,11 +4807,13 @@ window.PokeAbyss = window.PokeAbyss || {};
       this.run.money += gold;
 
       const xpGain = 18 + enemy.level * 9;
+      let anyLevelUp = false;
       this.run.team.forEach((m, idx) => {
         if (m.hp <= 0) return;
         const share = idx === this.run.activeIdx ? xpGain : Math.floor(xpGain * 0.5);
         m.xp += share;
         while (m.xp >= m.nextXp) {
+          anyLevelUp = true;
           m.xp -= m.nextXp;
           m.level++;
           m.nextXp = m.level * 28;
@@ -4651,6 +4829,9 @@ window.PokeAbyss = window.PokeAbyss || {};
           this.meta.unlocked[m.id].candies++;
         }
       });
+      if (anyLevelUp) {
+        this._playSfx("levelup", { volume: 0.85, duckBgm: 0.28, duckMs: 2200 });
+      }
       this._saveMeta();
     }
 
@@ -4666,6 +4847,7 @@ window.PokeAbyss = window.PokeAbyss || {};
         this.run.team.forEach(m => { m.hp = m.maxHp; m.status = null; m.moves.forEach(mv => { mv.pp = mv.maxPp; }); });
         const relic = RELICS[Math.floor(Math.random() * RELICS.length)];
         if (!this.run.relics.includes(relic.id)) this.run.relics.push(relic.id);
+        this._playSfx("recovery", { volume: 0.88, duckBgm: 0.18, duckMs: 3800 });
         this._setDialog(`¡HITO PISO ${this.run.floor} SUPERADO! Equipo curado al 100%, +1 ${earnedPackInfo ? earnedPackInfo.label : "Sobre TCG"} y Reliquia: ${relic.name}.`);
         this._runPendingEvolutions(() => {
           setTimeout(() => this._afterRewardFlow(), 1000);
@@ -4682,6 +4864,7 @@ window.PokeAbyss = window.PokeAbyss || {};
       // Mostrar fila de 3 recompensas post-combate estilo PokéRogue
       const choices = rollRewardChoices(this.run, 3);
       const overlay = document.getElementById("arena-overlay");
+      this._setArenaOverlayMode("mode-rewards");
       overlay.style.display = "flex";
       this._overlayKbIdx = 0;
       overlay.innerHTML = `
@@ -4713,7 +4896,13 @@ window.PokeAbyss = window.PokeAbyss || {};
     claimReward(idx) {
       const item = this._pendingRewards && this._pendingRewards[idx];
       if (!item) { this._afterRewardFlow(); return; }
-      this._beep(720, 0.08);
+      const isMajor = item.tier === "rogue" || item.tier === "maestro" || item.kind === "relic" || item.kind === "pack" || item.kind === "iv_cap";
+      const isHeal = ["heal", "revive", "status", "pp"].includes(item.kind);
+      if (isMajor) {
+        this._playSfx("item_major", { volume: 0.85, duckBgm: 0.30, duckMs: 2600 });
+      } else if (!isHeal && item.kind !== "candy") {
+        this._playSfx("item_found", { volume: 0.80, duckBgm: 0.45, duckMs: 1600 });
+      }
       if (this._itemNeedsTarget(item)) {
         this.openPartyMenu(false, { item, onDone: () => this._afterRewardFlow() });
         return;
@@ -4746,7 +4935,9 @@ window.PokeAbyss = window.PokeAbyss || {};
       if (this.run.shopReturnToBattle) {
         this.run.shopReturnToBattle = false;
         document.getElementById("arena-overlay").style.display = "none";
+        this._setArenaOverlayMode("");
         this.sceneMode = "battle";
+        this._syncAmbientBackdrop("battle", this.run.biome, this.run.floor);
         const enemyPlate = document.getElementById("enemy-plate");
         const playerPlate = document.getElementById("player-plate");
         if (enemyPlate) enemyPlate.style.display = "";
@@ -4768,11 +4959,13 @@ window.PokeAbyss = window.PokeAbyss || {};
 
     // Elección tras completar 10 pisos de un bioma (NO avanza el contador de piso)
     _showPostBiomeChoice() {
-      this.sceneMode = "doors";
+      this.sceneMode = "post_biome";
+      this._syncAmbientBackdrop("battle", { sky: "#23123c", ground: "#141f18" }, 0);
       document.getElementById("enemy-plate").style.display = "none";
       document.getElementById("player-plate").style.display = "none";
 
       const overlay = document.getElementById("arena-overlay");
+      this._setArenaOverlayMode("mode-post-biome");
       overlay.style.display = "flex";
       this._overlayKbIdx = 0;
       overlay.innerHTML = `
@@ -4803,7 +4996,7 @@ window.PokeAbyss = window.PokeAbyss || {};
     }
 
     pickPostBiomeOption(kind) {
-      this._beep(620, 0.08);
+      this._playSfx("ding", { volume: 0.42 });
       this.run.inPostBiomeSpecial = true;
       if (kind === "camp") {
         this.run.bagPotionCharges = this.run.bagPotionMax ?? 2;
@@ -4815,6 +5008,7 @@ window.PokeAbyss = window.PokeAbyss || {};
               m.moves.forEach(mv => { mv.pp = mv.maxPp; });
             }
           });
+          this._playSfx("recovery", { volume: 0.88, duckBgm: 0.18, duckMs: 3800 });
         }
         this._setDialog("Has descansado en el campamento. ¡Equipo y pociones de mochila recargados!");
         this._finishSpecialRoom();
@@ -4825,6 +5019,7 @@ window.PokeAbyss = window.PokeAbyss || {};
           m.stats = st; m.maxHp = st.maxHp; m.hp = Math.min(m.maxHp, m.hp + 12);
           m._evoCheckPending = true;
         });
+        this._playSfx("levelup", { volume: 0.85, duckBgm: 0.28, duckMs: 2200 });
         this._setDialog("¡Sesión de entrenamiento completada! Todo el equipo sube +2 niveles.");
         this._runPendingEvolutions(() => this._finishSpecialRoom());
       } else {
@@ -4845,12 +5040,14 @@ window.PokeAbyss = window.PokeAbyss || {};
     // 3 puertas de los 3 posibles siguientes biomas -> avanzan al piso floor + 1 (ej. 10 -> 11)
     _showNextBiomeDoors() {
       this.sceneMode = "doors";
+      this._syncAmbientBackdrop("battle", { sky: "#102832", ground: "#0a161c" }, 0);
       document.getElementById("enemy-plate").style.display = "none";
       document.getElementById("player-plate").style.display = "none";
 
       const doors = generateNextBiomeDoors(this.run);
       this._pendingDoors = doors;
       const overlay = document.getElementById("arena-overlay");
+      this._setArenaOverlayMode("mode-doors");
       overlay.style.display = "flex";
       this._overlayKbIdx = 0;
       overlay.innerHTML = `
@@ -4878,14 +5075,18 @@ window.PokeAbyss = window.PokeAbyss || {};
         this.run.bag[item.ballType] = (this.run.bag[item.ballType] || 0) + item.qty;
       } else if (item.kind === "status") {
         this.run.team.forEach(m => { m.status = null; });
+        this._playSfx("heal", { volume: 0.80 });
       } else if (item.kind === "heal" && target) {
         const amt = Math.max(1, Math.floor(target.maxHp * (item.healPct || 0.25)));
         target.hp = Math.min(target.maxHp, target.hp + amt);
+        this._playSfx("heal", { volume: 0.80 });
       } else if (item.kind === "pp" && target) {
         (target.moves || []).forEach(mv => { mv.pp = Math.min(mv.maxPp, mv.pp + (item.ppAmt || 10)); });
+        this._playSfx("heal", { volume: 0.80 });
       } else if (item.kind === "revive" && target) {
         target.hp = Math.max(1, Math.floor(target.maxHp * (item.healPct || 0.5)));
         target.status = null;
+        this._playSfx("heal", { volume: 0.85 });
       } else if (item.kind === "vitamin" && target) {
         target.heldItems.push("type_boost");
       } else if (item.kind === "money") {
@@ -4904,6 +5105,7 @@ window.PokeAbyss = window.PokeAbyss || {};
         const st = computeStats(target, target.level, target.ivs, target.nature, target.shinyTier, this.run.relics);
         target.stats = st; target.maxHp = st.maxHp; target.hp = st.maxHp;
         target._evoCheckPending = true;
+        this._playSfx("levelup", { volume: 0.85, duckBgm: 0.28, duckMs: 2200 });
       } else if (item.kind === "evolve" && target) {
         this._triggerItemEvolution(target, item);
         return;
@@ -4929,12 +5131,14 @@ window.PokeAbyss = window.PokeAbyss || {};
     // 3 PUERTAS CON CÁMARA HACIA EL FONDO
     _showThreeDoors(combatOnly = false) {
       this.sceneMode = "doors";
+      this._syncAmbientBackdrop("battle", { sky: "#102832", ground: "#0a161c" }, 0);
       document.getElementById("enemy-plate").style.display = "none";
       document.getElementById("player-plate").style.display = "none";
 
       const doors = generateThreeDoors(this.run, combatOnly);
       this._pendingDoors = doors;
       const overlay = document.getElementById("arena-overlay");
+      this._setArenaOverlayMode("mode-doors");
       overlay.style.display = "flex";
       this._overlayKbIdx = 0;
       overlay.innerHTML = `
@@ -4959,7 +5163,7 @@ window.PokeAbyss = window.PokeAbyss || {};
     chooseDoor(idx) {
       const door = this._pendingDoors && this._pendingDoors[idx];
       if (!door) return;
-      this._beep(560, 0.08);
+      this._playSfx("ding", { volume: 0.42 });
       if (door.biome) this.run.biome = door.biome;
       const nextFloor = this.run.floor + 1;
 
@@ -4987,6 +5191,7 @@ window.PokeAbyss = window.PokeAbyss || {};
 
     _openVisualShop(forceNewStock = false) {
       this.sceneMode = "shop";
+      this._syncAmbientBackdrop("battle", { sky: "#381c10", ground: "#1c0e24" }, 0);
       if (forceNewStock || !this.run.shopStock || this.run.shopFloor !== this.run.floor) {
         this.run.shopStock = rollRewardChoices(this.run, 4).map(it => ({ ...it, sold: false }));
         this.run.shopFloor = this.run.floor;
@@ -4995,6 +5200,7 @@ window.PokeAbyss = window.PokeAbyss || {};
       const stock = this.run.shopStock;
       const restockCost = this._getShopRestockCost();
       const overlay = document.getElementById("arena-overlay");
+      this._setArenaOverlayMode("mode-shop");
       overlay.style.display = "flex";
       this._overlayKbIdx = 0;
       overlay.innerHTML = `
@@ -5027,7 +5233,7 @@ window.PokeAbyss = window.PokeAbyss || {};
       }
       this.run.money -= cost;
       this.run.shopRestockCount = (this.run.shopRestockCount || 0) + 1;
-      this._beep(660, 0.08);
+      this._playSfx("ding", { volume: 0.42 });
       this._setDialog(`¡Tienda renovada! El próximo restock costará ${this._getShopRestockCost()} P.`);
       updateBattleHUD(this.run, this.run.enemyParty[this.run.enemyIdx], this._getActivePlayer(), id => !!this.meta.unlocked[id]);
       this._openVisualShop(true);
@@ -5043,7 +5249,10 @@ window.PokeAbyss = window.PokeAbyss || {};
       }
       this.run.money -= cost;
       it.sold = true;
-      this._beep(780, 0.08);
+      const isHeal = ["heal", "revive", "status", "pp"].includes(it.kind);
+      if (!isHeal && it.kind !== "candy") {
+        this._playSfx("item_found", { volume: 0.80, duckBgm: 0.45, duckMs: 1600 });
+      }
       if (this._itemNeedsTarget(it)) {
         const itemWithRef = { ...it, _shopRef: it, price: cost };
         this.openPartyMenu(false, { item: itemWithRef, onDone: () => this._openVisualShop(false) });
@@ -5055,8 +5264,10 @@ window.PokeAbyss = window.PokeAbyss || {};
     }
 
     _openCampfireRoom() {
+      this._syncAmbientBackdrop("battle", { sky: "#1a2238", ground: "#3b1d0c" }, 0);
       const noRest = this.run.relics.includes("cafetera_rota");
       const overlay = document.getElementById("arena-overlay");
+      this._setArenaOverlayMode("mode-camp");
       overlay.style.display = "flex";
       this._overlayKbIdx = 0;
       overlay.innerHTML = `
@@ -5090,6 +5301,7 @@ window.PokeAbyss = window.PokeAbyss || {};
             m.moves.forEach(mv => { mv.pp = mv.maxPp; });
           }
         });
+        this._playSfx("recovery", { volume: 0.88, duckBgm: 0.18, duckMs: 3800 });
       } else {
         this.run.team.forEach(m => {
           m.level += 2;
@@ -5097,13 +5309,15 @@ window.PokeAbyss = window.PokeAbyss || {};
           m.stats = st; m.maxHp = st.maxHp; m.hp = Math.min(m.maxHp, m.hp + 12);
           m._evoCheckPending = true;
         });
+        this._playSfx("levelup", { volume: 0.85, duckBgm: 0.28, duckMs: 2200 });
       }
-      this._beep(660, 0.1);
       this._runPendingEvolutions(() => this._finishSpecialRoom());
     }
 
     _openAscensionShrine() {
+      this._syncAmbientBackdrop("battle", { sky: "#0c2538", ground: "#181030" }, 0);
       const overlay = document.getElementById("arena-overlay");
+      this._setArenaOverlayMode("mode-shrine");
       overlay.style.display = "flex";
       this._overlayKbIdx = 0;
       overlay.innerHTML = `
@@ -5137,7 +5351,12 @@ window.PokeAbyss = window.PokeAbyss || {};
         }
         this._saveMeta();
       }
-      this._beep(820, 0.1);
+      if (kind === "shiny") {
+        this._playSfx("shiny", { volume: 0.95, duckBgm: 0.22, duckMs: 2800 });
+        setTimeout(() => this._playSfx("item_major", { volume: 0.85, duckBgm: 0.26, duckMs: 2400 }), 520);
+      } else {
+        this._playSfx("item_major", { volume: 0.85, duckBgm: 0.26, duckMs: 2400 });
+      }
       this._finishSpecialRoom();
     }
 
@@ -5148,6 +5367,7 @@ window.PokeAbyss = window.PokeAbyss || {};
       this.meta.packsByTier.elite += 1;
       this.meta.packsByTier.maestro += 1;
       this._saveMeta();
+      this._playSfx("item_major", { volume: 0.85, duckBgm: 0.30, duckMs: 2600 });
       this._showPackToast("¡Has recibido 3 sobres! (+1 Negro · +1 Gris · +1 Oro)", "maestro");
       if (document.getElementById("screen-tcg").classList.contains("active")) renderTcgScreen(this);
     }
@@ -5392,7 +5612,7 @@ window.PokeAbyss = window.PokeAbyss || {};
         btn.className = "px-btn sm primary";
         btn.onclick = () => this.finishEvolutionOverlay();
       }
-      this._beep(260, 0.12);
+      this._playSfx("stat_down", { volume: 0.65 });
     }
 
     _completeEvolution() {
@@ -5466,7 +5686,7 @@ window.PokeAbyss = window.PokeAbyss || {};
         btn.className = "px-btn sm primary";
         btn.onclick = () => this.finishEvolutionOverlay();
       }
-      [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => this._beep(f, 0.09), i * 95));
+      this._playSfx("evolve", { volume: 0.92, duckBgm: 0.15, duckMs: 3800 });
     }
 
     finishEvolutionOverlay() {
@@ -5758,21 +5978,29 @@ const _menuSfxAdapter = (typeof SFX !== 'undefined' && SFX) ? SFX : {
 };
 
 class MenuMusicController {
-  constructor(sfx, tracks, { volume = 0.22, fadeSec = 5.5 } = {}) {
+  constructor(sfx, tracks, { volume = 0.22, fadeSec = 5.5, contexts = null } = {}) {
     this.sfx = sfx;
     this.tracks = tracks;
     this.volume = volume;
     this.fadeSec = fadeSec;
+    this.contexts = contexts || {
+      menu: { tracks, loop: false, fadeSec, enterFade: 1.4, volMult: 1.0 }
+    };
     this.rawBuffers = new Map();
     this.buffers = new Map();
-    this.active = null; // { source, gainNode }
+    this.active = null; // { source, gainNode, contextName, url, volMult }
     this.lastIdx = -1;
     this.nextTimer = null;
+    this.duckTimer = null;
+    this.duckFactor = 1.0;
     this.token = 0;
     this.playing = false;
     this.wantMenuMusic = false;
+    this.desiredContext = null;
+    this.currentContext = null;
     this.currentScreen = null;
     this._preloadPromise = null;
+    this._bossPreloadStarted = false;
     this._autoplayBlocked = false;
     this.onStateChange = null;
   }
@@ -5783,6 +6011,8 @@ class MenuMusicController {
         this.onStateChange({
           playing: this.playing,
           wantMenuMusic: this.wantMenuMusic,
+          currentContext: this.currentContext,
+          desiredContext: this.desiredContext,
           autoplayBlocked: this._autoplayBlocked
         });
       } catch (_) {}
@@ -5796,7 +6026,12 @@ class MenuMusicController {
     return this.sfx.ensure();
   }
 
-  async _fetchWithTimeout(url, timeoutMs = 10000) {
+  _targetGain(volMult = null) {
+    const mult = volMult !== null ? volMult : (this.active ? (this.active.volMult ?? 1.0) : 1.0);
+    return Math.max(0, Math.min(1, this.volume * mult * this.duckFactor));
+  }
+
+  async _fetchWithTimeout(url, timeoutMs = 15000) {
     const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
     const tid = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
     try {
@@ -5811,19 +6046,22 @@ class MenuMusicController {
   async preloadAll(onProgress) {
     if (this._preloadPromise) return this._preloadPromise;
     this._preloadPromise = (async () => {
-      const total = this.tracks.length;
+      const menuTracks = (this.contexts.menu && this.contexts.menu.tracks) || this.tracks || [];
+      const battleTracks = (this.contexts.battle && this.contexts.battle.tracks) || [];
+      const preloadList = Array.from(new Set([...menuTracks, ...battleTracks]));
+      const total = preloadList.length;
       if (!total) {
         if (onProgress) onProgress(1, 1, '');
         return;
       }
       let done = 0;
       const ctx = this._ensureCtx();
-      await Promise.all(this.tracks.map(async (url) => {
+      await Promise.all(preloadList.map(async (url) => {
         try {
           if (!this.buffers.has(url)) {
             let ab = this.rawBuffers.get(url);
             if (!ab) {
-              ab = await this._fetchWithTimeout(url, 10000);
+              ab = await this._fetchWithTimeout(url, 12000);
               this.rawBuffers.set(url, ab);
             }
             if (ctx && typeof ctx.decodeAudioData === 'function') {
@@ -5846,13 +6084,42 @@ class MenuMusicController {
     return this._preloadPromise;
   }
 
+  preloadBossTracksBackground() {
+    if (this._bossPreloadStarted) return;
+    this._bossPreloadStarted = true;
+    const bossCtxNames = ['boss_yveltal', 'boss_necrozma', 'boss_antiarceus'];
+    const urls = [];
+    bossCtxNames.forEach(name => {
+      const cfg = this.contexts[name];
+      if (cfg && Array.isArray(cfg.tracks)) urls.push(...cfg.tracks);
+    });
+    const run = async () => {
+      for (const url of urls) {
+        try {
+          if (!this.buffers.has(url) && !this.rawBuffers.has(url)) {
+            const ab = await this._fetchWithTimeout(url, 25000);
+            this.rawBuffers.set(url, ab);
+          }
+          const ctx = this._ensureCtx();
+          if (ctx && !this.buffers.has(url) && this.rawBuffers.has(url)) {
+            try {
+              const buf = await ctx.decodeAudioData(this.rawBuffers.get(url).slice(0));
+              this.buffers.set(url, buf);
+            } catch (_) {}
+          }
+        } catch (_) {}
+      }
+    };
+    setTimeout(run, 400);
+  }
+
   async loadBuffer(url) {
     if (this.buffers.has(url)) return this.buffers.get(url);
     const ctx = this._ensureCtx();
     if (!ctx) return null;
     let ab = this.rawBuffers.get(url);
     if (!ab) {
-      ab = await this._fetchWithTimeout(url, 10000);
+      ab = await this._fetchWithTimeout(url, 20000);
       this.rawBuffers.set(url, ab);
     }
     const buf = await ctx.decodeAudioData(ab.slice(0));
@@ -5872,16 +6139,49 @@ class MenuMusicController {
         } else {
           this.active.gainNode.gain.cancelScheduledValues(now);
         }
-        this.active.gainNode.gain.setTargetAtTime(clamped, now, 0.05);
+        this.active.gainNode.gain.setTargetAtTime(this._targetGain(), now, 0.05);
       } catch (_) {}
     }
   }
 
-  pickNextIndex() {
-    if (this.tracks.length <= 1) return 0;
+  duck(factor = 0.22, holdMs = 2400, releaseSec = 0.55) {
+    const f = Math.max(0.05, Math.min(1, Number(factor) || 0.22));
+    this.duckFactor = Math.min(this.duckFactor, f);
+    clearTimeout(this.duckTimer);
+    const ctx = this.sfx.ctx;
+    if (this.active && ctx && this.active.gainNode) {
+      try {
+        const now = ctx.currentTime;
+        if (typeof this.active.gainNode.gain.cancelAndHoldAtTime === 'function') {
+          this.active.gainNode.gain.cancelAndHoldAtTime(now);
+        } else {
+          this.active.gainNode.gain.cancelScheduledValues(now);
+        }
+        this.active.gainNode.gain.setTargetAtTime(this._targetGain(), now, 0.04);
+      } catch (_) {}
+    }
+    this.duckTimer = setTimeout(() => {
+      this.duckFactor = 1.0;
+      const c = this.sfx.ctx;
+      if (this.active && c && this.active.gainNode) {
+        try {
+          const now = c.currentTime;
+          if (typeof this.active.gainNode.gain.cancelAndHoldAtTime === 'function') {
+            this.active.gainNode.gain.cancelAndHoldAtTime(now);
+          } else {
+            this.active.gainNode.gain.cancelScheduledValues(now);
+          }
+          this.active.gainNode.gain.setTargetAtTime(this._targetGain(), now, Math.max(0.08, releaseSec * 0.35));
+        } catch (_) {}
+      }
+    }, Math.max(150, holdMs));
+  }
+
+  pickNextIndex(list) {
+    if (!list || list.length <= 1) return 0;
     let idx = this.lastIdx;
     while (idx === this.lastIdx) {
-      idx = Math.floor(Math.random() * this.tracks.length);
+      idx = Math.floor(Math.random() * list.length);
     }
     return idx;
   }
@@ -5906,13 +6206,15 @@ class MenuMusicController {
     param.setValueCurveAtTime(curve, now + 0.005, dur);
   }
 
-  async playNext(useCrossfade = true) {
-    if (!this.wantMenuMusic || !this.sfx.enabled || !this.tracks.length) return;
+  async playContextTrack(ctxName, useCrossfade = true) {
+    const cfg = this.contexts[ctxName];
+    if (!cfg || !cfg.tracks || !cfg.tracks.length || !this.sfx.enabled) return;
     const ctx = this._ensureCtx();
     if (!ctx) return;
 
     const myToken = ++this.token;
     clearTimeout(this.nextTimer);
+    this.nextTimer = null;
 
     if (ctx.state === 'suspended') {
       try {
@@ -5922,7 +6224,7 @@ class MenuMusicController {
         ]);
       } catch (_) {}
     }
-    if (myToken !== this.token || !this.wantMenuMusic || !this.sfx.enabled) return;
+    if (myToken !== this.token || !this.sfx.enabled || this.desiredContext !== ctxName) return;
     if (ctx.state !== 'running') {
       this._autoplayBlocked = true;
       this.playing = false;
@@ -5931,8 +6233,8 @@ class MenuMusicController {
     }
     this._autoplayBlocked = false;
 
-    const idx = this.pickNextIndex();
-    const url = this.tracks[idx];
+    const idx = cfg.loop ? 0 : this.pickNextIndex(cfg.tracks);
+    const url = cfg.tracks[idx];
     let buf;
     try {
       buf = await this.loadBuffer(url);
@@ -5941,23 +6243,26 @@ class MenuMusicController {
       return;
     }
 
-    if (!buf || myToken !== this.token || !this.wantMenuMusic || !this.sfx.enabled) return;
+    if (!buf || myToken !== this.token || !this.sfx.enabled || this.desiredContext !== ctxName) return;
 
-    this.lastIdx = idx;
+    if (!cfg.loop) this.lastIdx = idx;
     const source = ctx.createBufferSource();
     source.buffer = buf;
+    source.loop = !!cfg.loop;
 
     const gainNode = ctx.createGain();
     gainNode.gain.value = 0;
     source.connect(gainNode);
     gainNode.connect(ctx.destination);
 
-    // Si una pista es corta, reduce el fundido para no solapar demasiado
-    const effFade = Math.min(this.fadeSec, Math.max(0.25, buf.duration * 0.35));
+    const volMult = typeof cfg.volMult === 'number' ? cfg.volMult : 1.0;
+    const targetLevel = this._targetGain(volMult);
+    const fadeIn = useCrossfade ? (cfg.enterFade ?? 1.2) : (cfg.enterFade ?? 1.0);
+    const effFade = Math.min(fadeIn, Math.max(0.25, buf.duration * 0.35));
     const now = ctx.currentTime;
 
     source.start(now);
-    this.applyEqualPower(gainNode.gain, 0, this.volume, useCrossfade ? effFade : 1.4, ctx);
+    this.applyEqualPower(gainNode.gain, 0, targetLevel, effFade, ctx);
 
     if (this.active) {
       const old = this.active;
@@ -5966,27 +6271,69 @@ class MenuMusicController {
       try { old.source.stop(now + effFade + 0.08); } catch (_) {}
     }
 
-    this.active = { source, gainNode };
+    this.active = { source, gainNode, contextName: ctxName, url, volMult };
+    this.currentContext = ctxName;
     this.playing = true;
     this._notifyState();
 
-    const nextMs = Math.max(200, (buf.duration - effFade) * 1000);
-    this.nextTimer = setTimeout(() => {
-      if (myToken === this.token) this.playNext(true);
-    }, nextMs);
+    if (!cfg.loop) {
+      const rotateFade = Math.min(cfg.fadeSec ?? this.fadeSec, Math.max(0.25, buf.duration * 0.35));
+      const nextMs = Math.max(200, (buf.duration - rotateFade) * 1000);
+      this.nextTimer = setTimeout(() => {
+        if (myToken === this.token && this.desiredContext === ctxName) {
+          this.playContextTrack(ctxName, true);
+        }
+      }, nextMs);
+    }
   }
 
-  // Mantiene la música sonando sin reiniciar al navegar entre menús (incluido login)
+  async playNext(useCrossfade = true) {
+    return this.playContextTrack(this.desiredContext || 'menu', useCrossfade);
+  }
+
+  setContext(ctxName, force = false) {
+    if (!ctxName || !this.contexts[ctxName]) return;
+    this.desiredContext = ctxName;
+    this.wantMenuMusic = (ctxName === 'menu');
+
+    if (!this.sfx.enabled) {
+      this._autoplayBlocked = false;
+      this.stop(0.35);
+      return;
+    }
+
+    if (!force && this.playing && this.currentContext === ctxName && this.active) {
+      this._notifyState();
+      return;
+    }
+
+    const useCrossfade = this.playing && !!this.active;
+    this.playContextTrack(ctxName, useCrossfade);
+  }
+
+  syncBattleMusic(floorNum) {
+    const f = Number(floorNum) || 1;
+    const ctxName = f === 100 ? 'boss_yveltal'
+      : f === 200 ? 'boss_necrozma'
+      : f === 300 ? 'boss_antiarceus'
+      : 'battle';
+    this.setContext(ctxName);
+  }
+
+  // Mantiene la música sonando sin reiniciar al navegar entre menús o entre combates del mismo tipo
   syncScreen(screenId) {
     this.currentScreen = screenId;
     const MENU_SCREENS = new Set(['screen-auth', 'screen-title', 'screen-hub', 'screen-tcg']);
-    this.wantMenuMusic = MENU_SCREENS.has(screenId);
-
-    if (this.wantMenuMusic && this.sfx.enabled) {
-      if (!this.playing) this.playNext(false);
+    if (MENU_SCREENS.has(screenId)) {
+      this.setContext('menu');
+    } else if (screenId === 'screen-run') {
+      const floor = (window.game && window.game.run && window.game.run.floor) ? window.game.run.floor : 1;
+      this.syncBattleMusic(floor);
     } else {
+      this.wantMenuMusic = false;
+      this.desiredContext = null;
       this._autoplayBlocked = false;
-      this.stop(1.6);
+      this.stop(1.2);
     }
     this._notifyState();
   }
@@ -5995,8 +6342,8 @@ class MenuMusicController {
     if (!this.sfx.enabled) {
       this._autoplayBlocked = false;
       this.stop(0.35);
-    } else if (this.wantMenuMusic && !this.playing) {
-      this.playNext(false);
+    } else if (this.desiredContext && !this.playing) {
+      this.playContextTrack(this.desiredContext, false);
     }
     this._notifyState();
   }
@@ -6008,6 +6355,7 @@ class MenuMusicController {
 
     if (!this.active || !this.sfx.ctx) {
       this.active = null;
+      this.currentContext = null;
       this.playing = false;
       this._notifyState();
       return;
@@ -6016,6 +6364,7 @@ class MenuMusicController {
     const ctx = this.sfx.ctx;
     const old = this.active;
     this.active = null;
+    this.currentContext = null;
     this.playing = false;
 
     const startVal = Math.max(0.0001, old.gainNode.gain.value);
@@ -6026,14 +6375,233 @@ class MenuMusicController {
   }
 }
 
+class SfxPlayer {
+  constructor(sfx, manifest, presets = {}) {
+    this.sfx = sfx;
+    this.manifest = manifest || {};
+    this.presets = presets || {};
+    this.volume = 0.70;
+    this.rawBuffers = new Map();
+    this.buffers = new Map();
+    this._preloadPromise = null;
+  }
+
+  _ensureCtx() {
+    if (typeof this.sfx.ensureContextOnly === 'function') {
+      return this.sfx.ensureContextOnly();
+    }
+    return this.sfx.ensure();
+  }
+
+  setVolume(vol) {
+    this.volume = Math.max(0, Math.min(1, Number(vol) || 0));
+  }
+
+  async _fetchWithTimeout(url, timeoutMs = 10000) {
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const tid = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+    try {
+      const res = await fetch(url, ctrl ? { signal: ctrl.signal } : undefined);
+      if (!res.ok) throw new Error(`No se pudo cargar SFX ${url} (${res.status})`);
+      return await res.arrayBuffer();
+    } finally {
+      if (tid) clearTimeout(tid);
+    }
+  }
+
+  async preloadAll(onProgress) {
+    if (this._preloadPromise) return this._preloadPromise;
+    this._preloadPromise = (async () => {
+      const keys = Object.keys(this.manifest);
+      const total = keys.length;
+      if (!total) {
+        if (onProgress) onProgress(1, 1, '');
+        return;
+      }
+      let done = 0;
+      const ctx = this._ensureCtx();
+      await Promise.all(keys.map(async (key) => {
+        const entry = this.manifest[key];
+        const url = typeof entry === 'string' ? entry : entry.url;
+        try {
+          if (!this.buffers.has(key)) {
+            let ab = this.rawBuffers.get(key);
+            if (!ab) {
+              ab = await this._fetchWithTimeout(url, 10000);
+              this.rawBuffers.set(key, ab);
+            }
+            if (ctx && typeof ctx.decodeAudioData === 'function') {
+              try {
+                const buf = await ctx.decodeAudioData(ab.slice(0));
+                this.buffers.set(key, buf);
+              } catch (decErr) {
+                console.warn('[SFX_PLAYER] Error decodificando', url, decErr?.message || decErr);
+              }
+            }
+          }
+        } catch (err) {
+          console.warn('[SFX_PLAYER] Precarga omitida', url, err?.message || err);
+        } finally {
+          done++;
+          if (onProgress) onProgress(done, total, url);
+        }
+      }));
+    })();
+    return this._preloadPromise;
+  }
+
+  async loadBuffer(key) {
+    if (this.buffers.has(key)) return this.buffers.get(key);
+    const entry = this.manifest[key];
+    if (!entry) return null;
+    const url = typeof entry === 'string' ? entry : entry.url;
+    const ctx = this._ensureCtx();
+    if (!ctx) return null;
+    let ab = this.rawBuffers.get(key);
+    if (!ab) {
+      ab = await this._fetchWithTimeout(url, 10000);
+      this.rawBuffers.set(key, ab);
+    }
+    const buf = await ctx.decodeAudioData(ab.slice(0));
+    this.buffers.set(key, buf);
+    return buf;
+  }
+
+  play(name, opts = {}) {
+    if (!this.sfx.enabled || this.volume <= 0) return;
+    const preset = this.presets[name];
+    const baseKey = preset ? preset.key : name;
+    const entry = this.manifest[baseKey];
+    if (!entry) return;
+
+    const offset = opts.offset ?? preset?.offset ?? 0;
+    const duration = opts.duration ?? preset?.duration ?? (typeof entry === 'object' ? entry.defaultDuration : undefined);
+    const rate = opts.rate ?? preset?.rate ?? 1.0;
+    const gainScale = opts.volume ?? preset?.volume ?? 1.0;
+    const lowpassHz = opts.lowpassHz ?? preset?.lowpassHz ?? null;
+    const duckBgm = opts.duckBgm ?? null;
+    const duckMs = opts.duckMs ?? 2400;
+
+    const triggerWithBuffer = (buf) => {
+      if (!buf || !this.sfx.enabled) return;
+      const ctx = this._ensureCtx();
+      if (!ctx) return;
+      if (ctx.state === 'suspended') {
+        ctx.resume().catch(() => {});
+      }
+      try {
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        if (rate && rate !== 1.0) src.playbackRate.value = Math.max(0.25, Math.min(3.0, rate));
+
+        const g = ctx.createGain();
+        g.gain.value = Math.max(0, Math.min(1.5, this.volume * gainScale * 0.72));
+
+        let head = src;
+        if (lowpassHz && lowpassHz > 0) {
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.value = lowpassHz;
+          head.connect(filter);
+          head = filter;
+        }
+        head.connect(g);
+        g.connect(ctx.destination);
+
+        if (duckBgm !== null && window.MENU_MUSIC && typeof window.MENU_MUSIC.duck === 'function') {
+          window.MENU_MUSIC.duck(duckBgm, duckMs);
+        }
+
+        const safeOffset = Math.max(0, Math.min(buf.duration - 0.02, offset));
+        if (typeof duration === 'number' && duration > 0) {
+          const playDur = Math.min(duration, Math.max(0.05, buf.duration - safeOffset));
+          src.start(ctx.currentTime, safeOffset, playDur);
+        } else {
+          src.start(ctx.currentTime, safeOffset);
+        }
+      } catch (_) {}
+    };
+
+    const cached = this.buffers.get(baseKey);
+    if (cached) {
+      triggerWithBuffer(cached);
+    } else {
+      this.loadBuffer(baseKey).then(triggerWithBuffer).catch(() => {});
+    }
+  }
+}
+
 window.MENU_MUSIC = new MenuMusicController(
   _menuSfxAdapter,
   [
     'assets/audio/PTT-20261217-WA0017.mp3',
     'assets/audio/menu_piano_sintetico.mp3'
-    // Añade aquí más pistas .mp3/.wav del menú para alargar la rotación
   ],
-  { volume: 0.22, fadeSec: 5.5 }
+  {
+    volume: 0.22,
+    fadeSec: 5.5,
+    contexts: {
+      menu: {
+        tracks: [
+          'assets/audio/PTT-20261217-WA0017.mp3',
+          'assets/audio/menu_piano_sintetico.mp3'
+        ],
+        loop: false,
+        fadeSec: 5.5,
+        enterFade: 1.4,
+        volMult: 1.0
+      },
+      battle: {
+        tracks: ['assets/audio/old-pokemon-battle-music.mp3'],
+        loop: true,
+        fadeSec: 1.0,
+        enterFade: 0.75,
+        volMult: 0.72
+      },
+      boss_yveltal: {
+        tracks: ['assets/audio/Yveltal.mp3'],
+        loop: true,
+        fadeSec: 1.2,
+        enterFade: 1.0,
+        volMult: 0.95
+      },
+      boss_necrozma: {
+        tracks: ['assets/audio/Necrozma.mp3'],
+        loop: true,
+        fadeSec: 1.2,
+        enterFade: 1.0,
+        volMult: 0.95
+      },
+      boss_antiarceus: {
+        tracks: ['assets/audio/Arceus.mp3'],
+        loop: true,
+        fadeSec: 1.2,
+        enterFade: 1.0,
+        volMult: 0.98
+      }
+    }
+  }
+);
+
+window.SFX_PLAYER = new SfxPlayer(
+  _menuSfxAdapter,
+  {
+    hit: 'assets/audio/hit-super-effective.mp3',
+    stat: 'assets/audio/pokemon-stat-increase-decrease.mp3',
+    shiny: 'assets/audio/shiny-pokemon.mp3',
+    caught: 'assets/audio/06-caught-a-pokemon.mp3',
+    item_major: 'assets/audio/129-received-an-item.mp3',
+    item_found: 'assets/audio/pokemon-red_blue_yellow-item-found-sound-effect.mp3',
+    ding: { url: 'assets/audio/pokemon-advance-ding.mp3', defaultDuration: 0.72 },
+    heal: 'assets/audio/healing-pokemon-sound.mp3',
+    recovery: { url: 'assets/audio/111-pokemon-recovery.mp3', defaultDuration: 3.90 },
+    evolve: 'assets/audio/pokemon-evolve.mp3',
+    levelup: 'assets/audio/2020-08-20-00-00-28.mp3'
+  },
+  {
+    stat_up: { key: 'stat', offset: 0.0, duration: 1.72 },
+    stat_down: { key: 'stat', offset: 1.80, duration: 1.90 }
+  }
 );
 
 // Desbloqueo automático de AudioContext en la primera interacción del usuario
@@ -6049,8 +6617,8 @@ const unlockMenuAudio = async () => {
   if (ctx && ctx.state === 'running') {
     window.removeEventListener('pointerdown', unlockMenuAudio);
     window.removeEventListener('keydown', unlockMenuAudio);
-    if (window.MENU_MUSIC && window.MENU_MUSIC.wantMenuMusic && !window.MENU_MUSIC.playing && _menuSfxAdapter.enabled) {
-      window.MENU_MUSIC.playNext(false);
+    if (window.MENU_MUSIC && window.MENU_MUSIC.desiredContext && !window.MENU_MUSIC.playing && _menuSfxAdapter.enabled) {
+      window.MENU_MUSIC.playContextTrack(window.MENU_MUSIC.desiredContext, false);
     }
   }
 };
@@ -6112,7 +6680,8 @@ window.addEventListener('keydown', unlockMenuAudio);
         if (updateBattleHUD && player) {
           updateBattleHUD(this.run, enemy, player, id => !!this.meta.unlocked[id]);
         }
-        if (typeof this._beep === "function") this._beep(740, 0.08);
+        if (typeof this._playSfx === "function") this._playSfx("levelup", { volume: 0.85, duckBgm: 0.28, duckMs: 2200 });
+        else if (typeof this._beep === "function") this._beep(740, 0.08);
         const label = setExact
           ? `Nivel fijado en ${amount}`
           : `+${amount} nivel${amount === 1 ? "" : "es"}`;
