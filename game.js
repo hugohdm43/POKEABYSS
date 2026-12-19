@@ -1002,12 +1002,92 @@ window.PokeAbyss = window.PokeAbyss || {};
     };
   }
 
+  function hasTrait(mon, names) {
+    if (!mon) return false;
+    const list = Array.isArray(names) ? names : [names];
+    const ab = mon.ability || "";
+    const pa = mon.passiveUnlocked ? (mon.passive || "") : "";
+    return list.some(n => ab === n || pa === n);
+  }
+
+  function countHeld(mon, heldId) {
+    return ((mon && mon.heldItems) || []).filter(h => h === heldId).length;
+  }
+
+  function getFloorLevelProfile(floorNum) {
+    const f = Math.max(1, Math.floor(Number(floorNum) || 1));
+    let wildLevel;
+    if (f <= 100) wildLevel = Math.round(4.4 + f * 0.56);
+    else if (f <= 200) wildLevel = Math.round(60 + (f - 100) * 0.24);
+    else if (f <= 300) wildLevel = Math.round(84 + (f - 200) * 0.145);
+    else wildLevel = 100 + Math.floor((f - 300) * 0.5);
+
+    const trainerLeadLevel = f <= 300 ? Math.min(100, wildLevel + 1) : wildLevel + 1;
+    const trainerAceLevel = f <= 300 ? Math.min(100, wildLevel + 2) : wildLevel + 2;
+    const trainerPartySize = f <= 40 ? 2 : f <= 120 ? 3 : 4;
+    const guardianLevel = f <= 300 ? Math.min(100, wildLevel + (f >= 50 ? 3 : 2)) : wildLevel + 3;
+    const anomalyLevel = f <= 300 ? Math.min(100, wildLevel + 3) : wildLevel + 4;
+
+    const biomeEnd = Math.ceil(f / 10) * 10;
+    let biomeCap;
+    if (biomeEnd === 100) biomeCap = 66;
+    else if (biomeEnd === 200) biomeCap = 89;
+    else if (biomeEnd === 300) biomeCap = 100;
+    else if (biomeEnd > 300) biomeCap = 100 + Math.floor((biomeEnd - 300) * 0.5) + 4;
+    else {
+      const endWild = biomeEnd <= 100
+        ? Math.round(4.4 + biomeEnd * 0.56)
+        : biomeEnd <= 200
+          ? Math.round(60 + (biomeEnd - 100) * 0.24)
+          : Math.round(84 + (biomeEnd - 200) * 0.145);
+      biomeCap = Math.min(100, endWild + (biomeEnd >= 50 ? 3 : 2) + 1);
+    }
+
+    return {
+      floor: f,
+      wildLevel,
+      trainerLeadLevel,
+      trainerAceLevel,
+      trainerPartySize,
+      guardianLevel,
+      anomalyLevel,
+      majorBossLevels: { 100: 65, 200: 88, 300: 100 },
+      biomeCap
+    };
+  }
+
+  function getXpForNextLevel(level) {
+    const lv = Math.max(1, Math.floor(Number(level) || 1));
+    return Math.floor(14 + 0.58 * lv * lv + 12 * lv);
+  }
+
+  function calculateBattleExp(mon, enemy, isActive, biomeCap = 100, wildLevel = 5) {
+    if (!mon || mon.hp <= 0 || !enemy) return 0;
+    const baseExp = Math.floor(((enemy.bst || 350) / 5.5) * enemy.level / 5) + 18;
+    let mult = 1.0;
+    if (enemy.isBoss) mult *= 1.8;
+    else if (enemy.isTrainer) mult *= 1.4;
+    if (countHeld(mon, "lucky_egg") > 0) mult *= 1 + 0.3 * countHeld(mon, "lucky_egg");
+
+    const levelDiff = Math.pow((2 * enemy.level + 10) / Math.max(1, enemy.level + mon.level + 10), 1.6);
+    let share = isActive ? 1.0 : 0.6;
+    if (!isActive && mon.level < wildLevel - 2) {
+      share *= Math.min(1.35, 1 + (wildLevel - mon.level - 2) * 0.08);
+    }
+    if (mon.level >= biomeCap) {
+      mult *= 0.08;
+    }
+    return Math.max(1, Math.floor(baseExp * levelDiff * mult * share));
+  }
+
   function getEffectiveStat(mon, statKey) {
-    const baseVal = mon.stats[statKey] || 10;
+    const baseVal = (mon.stats && mon.stats[statKey]) || 10;
     const stage = Math.max(-6, Math.min(6, (mon.stages && mon.stages[statKey]) || 0));
     let val = Math.floor(baseVal * (STAGE_MULTS[String(stage)] || 1));
     if (statKey === "atk" && mon.status === "brn") val = Math.floor(val * 0.5);
     if (statKey === "spe" && mon.status === "par") val = Math.floor(val * 0.5);
+    if (statKey === "spe" && hasTrait(mon, "Clorofila")) val = Math.floor(val * 1.2);
+    if (statKey === "spa" && hasTrait(mon, "Poder Solar")) val = Math.floor(val * 1.2);
     return Math.max(1, val);
   }
 
@@ -1025,6 +1105,55 @@ window.PokeAbyss = window.PokeAbyss || {};
     return mult;
   }
 
+  function getAbilityImmunityEffect(defender, moveType) {
+    if (!defender || !moveType) return null;
+    if (moveType === "Tierra" && hasTrait(defender, "Levitación")) {
+      return { immune: true, msg: `¡${defender.name} flota gracias a Levitación!` };
+    }
+    if (moveType === "Fuego" && hasTrait(defender, "Absorbe Fuego")) {
+      return { immune: true, boost: { spa: 1 }, msg: `¡Absorbe Fuego potenció el At.Esp de ${defender.name}!` };
+    }
+    if (moveType === "Agua" && hasTrait(defender, "Absorbe Agua")) {
+      return { immune: true, healPct: 0.25, msg: `¡Absorbe Agua curó a ${defender.name}!` };
+    }
+    if (moveType === "Eléctrico" && hasTrait(defender, "Pararrayos")) {
+      return { immune: true, boost: { spa: 1 }, msg: `¡Pararrayos elevó el At.Esp de ${defender.name}!` };
+    }
+    if (moveType === "Planta" && hasTrait(defender, "Hervíboro")) {
+      return { immune: true, boost: { atk: 1 }, msg: `¡Hervíboro elevó el Ataque de ${defender.name}!` };
+    }
+    return null;
+  }
+
+  function canInflictStatus(defender, status, moveType = null) {
+    if (!defender || !status) return { ok: false, reason: "Estado inválido." };
+    if (defender.status) return { ok: false, reason: `${defender.name} ya sufre un problema de estado.` };
+    const types = defender.types || [];
+    if (status === "brn" && types.includes("Fuego")) return { ok: false, reason: `${defender.name} es inmune a quemaduras.` };
+    if ((status === "psn" || status === "tox") && (types.includes("Veneno") || types.includes("Acero"))) {
+      return { ok: false, reason: `${defender.name} es inmune al envenenamiento.` };
+    }
+    if (status === "par" && types.includes("Eléctrico")) return { ok: false, reason: `${defender.name} es inmune a la parálisis.` };
+    if (status === "par" && moveType === "Eléctrico" && types.includes("Tierra")) {
+      return { ok: false, reason: `No afecta a ${defender.name}...` };
+    }
+    if (status === "frz" && types.includes("Hielo")) return { ok: false, reason: `${defender.name} no puede congelarse.` };
+    return { ok: true };
+  }
+
+  function checkMoveAccuracy(attacker, defender, move) {
+    if (!move || move.sureHit || move.acc === null || move.acc === undefined) return true;
+    const baseAcc = Number(move.acc);
+    if (!Number.isFinite(baseAcc) || baseAcc <= 0) return true;
+    const accStage = Math.max(-6, Math.min(6, (attacker?.stages?.acc) || 0));
+    const evaStage = Math.max(-6, Math.min(6, (defender?.stages?.eva) || 0));
+    const net = Math.max(-6, Math.min(6, accStage - evaStage));
+    const stageMult = net >= 0 ? (3 + net) / 3 : 3 / (3 - net);
+    const wideLensMult = 1 + 0.1 * countHeld(attacker, "wide_lens");
+    const finalAcc = Math.min(100, baseAcc * stageMult * wideLensMult);
+    return Math.random() * 100 < finalAcc;
+  }
+
   // Escudos de Jefe (src/utils/damage.ts: calculateBossSegmentDamage de PokéRogue)
   function applyBossSegmentCap(rawDmg, currentHp, maxHp, segments = 1) {
     if (!segments || segments <= 1) return rawDmg;
@@ -1039,27 +1168,23 @@ window.PokeAbyss = window.PokeAbyss || {};
     return Math.max(1, Math.floor(currentHp - threshold + segHp * bypassed));
   }
 
+  const CRIT_CHANCES = [1 / 24, 1 / 8, 1 / 2, 1.0];
+  const PUNCH_MOVES = new Set(["Ultrapuño", "Puño Bala", "Puño Meteoro", "Puño Trueno", "Puño Fuego", "Puño Hielo", "Puño Dinámico", "Demolición"]);
+  const PULSE_MOVES = new Set(["Esfera Aural", "Pulso Dragón", "Pulso Umbrío", "Hidropulso"]);
+  const SLASH_MOVES = new Set(["Hoja Afilada", "Hoja Aguda", "Tajo Aéreo", "Tajo Umbrío", "Tijera X", "Garra Dragón", "Garra Umbría", "Danza Acuática"]);
+
   function calculateDamage(attacker, defender, move, context = {}) {
     if (move.cat === "status" || !move.power) {
-      return { damage: 0, effectiveness: 1, crit: false };
+      return { damage: 0, effectiveness: 1, crit: false, sheerForceApplied: false, focusBandSaved: false };
     }
 
-    const atkKey = move.cat === "physical" ? "atk" : "spa";
-    const defKey = move.cat === "physical" ? "def" : "spd";
-    const crit = Math.random() < 0.0417; // Gen 7+: 1/24
+    // Inmunidades por habilidad/pasiva
+    const abImm = getAbilityImmunityEffect(defender, move.type);
+    if (abImm && abImm.immune) {
+      return { damage: 0, effectiveness: 0, crit: false, abilityImmune: abImm };
+    }
 
-    // Crítico oficial: ignora bajadas de ataque del atacante y subidas de defensa del defensor
-    const rawAtkStage = (attacker.stages && attacker.stages[atkKey]) || 0;
-    const rawDefStage = (defender.stages && defender.stages[defKey]) || 0;
-    const effAtkStage = crit && rawAtkStage < 0 ? 0 : Math.max(-6, Math.min(6, rawAtkStage));
-    const effDefStage = crit && rawDefStage > 0 ? 0 : Math.max(-6, Math.min(6, rawDefStage));
-
-    let atkStat = Math.max(1, Math.floor((attacker.stats[atkKey] || 10) * (STAGE_MULTS[String(effAtkStage)] || 1)));
-    const defStat = Math.max(1, Math.floor((defender.stats[defKey] || 10) * (STAGE_MULTS[String(effDefStage)] || 1)));
-
-    const stab = (attacker.types || []).includes(move.type) ? 1.5 : 1.0;
     let eff = getTypeEffectiveness(move.type, defender.types, !!context.invertTypes);
-
     const relics = context.relics || [];
     if (relics.includes("fragmento_vacio")) {
       if (context.attackerIsPlayer && eff > 1) eff *= 1.25;
@@ -1068,9 +1193,34 @@ window.PokeAbyss = window.PokeAbyss || {};
 
     if (eff === 0) return { damage: 0, effectiveness: 0, crit: false };
 
+    const atkKey = move.cat === "physical" ? "atk" : "spa";
+    const defKey = move.cat === "physical" ? "def" : "spd";
+
+    // Etapas de crítico oficiales (Gen 6–9) + Caparazón
+    const critStage = Math.min(3, Math.max(0, (move.critStage || 0) + (attacker.focusEnergy ? 2 : 0) + countHeld(attacker, "scope_lens")));
+    const immuneToCrit = hasTrait(defender, ["Caparazón", "Armadura Batalla"]);
+    const crit = !immuneToCrit && (Math.random() < CRIT_CHANCES[critStage]);
+
+    // Crítico oficial + Ignorante
+    const atkIgnoresDef = hasTrait(attacker, "Ignorante");
+    const defIgnoresAtk = hasTrait(defender, "Ignorante");
+    const rawAtkStage = defIgnoresAtk ? 0 : ((attacker.stages && attacker.stages[atkKey]) || 0);
+    const rawDefStage = atkIgnoresDef ? 0 : ((defender.stages && defender.stages[defKey]) || 0);
+    const effAtkStage = crit && rawAtkStage < 0 ? 0 : Math.max(-6, Math.min(6, rawAtkStage));
+    const effDefStage = crit && rawDefStage > 0 ? 0 : Math.max(-6, Math.min(6, rawDefStage));
+
+    let atkStat = Math.max(1, Math.floor((attacker.stats[atkKey] || 10) * (STAGE_MULTS[String(effAtkStage)] || 1)));
+    const defStat = Math.max(1, Math.floor((defender.stats[defKey] || 10) * (STAGE_MULTS[String(effDefStage)] || 1)));
+    if (atkKey === "spa" && hasTrait(attacker, "Poder Solar")) atkStat = Math.floor(atkStat * 1.2);
+
+    const hasStab = (attacker.types || []).includes(move.type);
+    const stab = hasStab ? (hasTrait(attacker, "Adaptable") ? 2.0 : 1.5) : 1.0;
+
     let itemMult = 1.0;
     const held = attacker.heldItems || [];
     if (held.includes("life_orb")) itemMult *= 1.3;
+    if (move.cat === "physical" && countHeld(attacker, "choice_band") > 0) itemMult *= 1.35;
+    if (move.cat === "special" && countHeld(attacker, "choice_specs") > 0) itemMult *= 1.35;
     if (stab > 1 && held.includes("type_boost")) {
       const count = held.filter(h => h === "type_boost").length;
       itemMult *= 1 + 0.2 * count;
@@ -1080,13 +1230,39 @@ window.PokeAbyss = window.PokeAbyss || {};
       if (sameTypeCount >= 3) itemMult *= 1.2;
     }
 
-    // Aura Oscura de Yveltal / Barrera Prismática
-    if (defender.bossAura === "prism_barrier") itemMult *= 0.8;
+    // Habilidades/Pasivas ofensivas y defensivas
+    const hpLow = attacker.hp <= Math.floor(attacker.maxHp / 3);
+    if (hpLow && move.type === "Planta" && hasTrait(attacker, "Espesura")) itemMult *= 1.5;
+    if (hpLow && move.type === "Fuego" && hasTrait(attacker, "Mar Llamas")) itemMult *= 1.5;
+    if (hpLow && move.type === "Agua" && hasTrait(attacker, "Torrente")) itemMult *= 1.5;
+    if (hpLow && move.type === "Bicho" && hasTrait(attacker, "Enjambre")) itemMult *= 1.5;
+    if (move.type === "Fuego" && hasTrait(attacker, "Sequía")) itemMult *= 1.25;
+    if ((move.type === "Fuego" || move.type === "Hielo") && hasTrait(defender, "Sebo")) itemMult *= 0.5;
+    if (PUNCH_MOVES.has(move.name) && hasTrait(attacker, "Puño Férreo")) itemMult *= 1.2;
+    if (PULSE_MOVES.has(move.name) && hasTrait(attacker, "Megadisparador")) itemMult *= 1.25;
+    if (SLASH_MOVES.has(move.name) && hasTrait(attacker, "Cortante")) itemMult *= 1.25;
+
+    let sheerForceApplied = false;
+    const hasSecondary = !!(move.effect || move.flinchChance || move.targetDrop || move.boostChance);
+    if (hasSecondary && hasTrait(attacker, "Potencia Bruta")) {
+      itemMult *= 1.3;
+      sheerForceApplied = true;
+    }
+
+    // Aura Oscura de Yveltal (+33% daño Siniestro) / Armadura Prisma de Necrozma (-25% supereficaz)
+    if (move.type === "Siniestro" && (attacker.bossAura === "dark_aura" || defender.bossAura === "dark_aura" || hasTrait(attacker, "Aura Oscura"))) {
+      itemMult *= 1.33;
+    }
+    if (eff > 1 && (defender.bossAura === "prism_barrier" || hasTrait(defender, "Armadura Prisma"))) {
+      itemMult *= 0.75;
+    }
 
     // Fórmula oficial Gen 5–9 con truncamientos en cada paso
     const levelTerm = Math.floor((2 * attacker.level) / 5 + 2);
     let finalDmg = Math.floor(Math.floor((levelTerm * move.power * atkStat) / Math.max(1, defStat)) / 50) + 2;
-    if (crit) finalDmg = Math.floor(finalDmg * 1.5);
+    if (crit) {
+      finalDmg = Math.floor(finalDmg * (hasTrait(attacker, "Francotirador") ? 2.25 : 1.5));
+    }
     const roll = 85 + Math.floor(Math.random() * 16); // Entero 85..100
     finalDmg = Math.floor((finalDmg * roll) / 100);
     finalDmg = Math.floor(finalDmg * stab);
@@ -1097,7 +1273,7 @@ window.PokeAbyss = window.PokeAbyss || {};
     finalDmg = Math.max(1, Math.floor(finalDmg * itemMult));
 
     // Lente Múltiple (golpea 2 veces, el segundo al 35%)
-    const multiLensCount = held.filter(h => h === "multi_lens").length;
+    const multiLensCount = countHeld(attacker, "multi_lens");
     if (multiLensCount > 0) {
       finalDmg = Math.floor(finalDmg * (1 + 0.35 * Math.min(2, multiLensCount)));
     }
@@ -1108,14 +1284,16 @@ window.PokeAbyss = window.PokeAbyss || {};
     }
 
     // Banda Focus (probabilidad de aguantar a 1 PS si estaba lleno)
+    let focusBandSaved = false;
     if (finalDmg >= defender.hp && defender.hp === defender.maxHp) {
-      const focusCount = (defender.heldItems || []).filter(h => h === "focus_band").length;
-      if (focusCount > 0 && Math.random() < 0.15 * focusCount) {
+      const focusCount = countHeld(defender, "focus_band");
+      if (focusCount > 0 && Math.random() < Math.min(0.6, 0.15 * focusCount)) {
         finalDmg = defender.hp - 1;
+        focusBandSaved = true;
       }
     }
 
-    return { damage: finalDmg, effectiveness: eff, crit };
+    return { damage: finalDmg, effectiveness: eff, crit, stab: hasStab, sheerForceApplied, focusBandSaved };
   }
 
   // Fórmula de Captura equilibrada (escala bien con PS restantes, estado, BST y tipo de Ball)
@@ -1158,6 +1336,14 @@ window.PokeAbyss = window.PokeAbyss || {};
     computeStats,
     getEffectiveStat,
     getTypeEffectiveness,
+    getAbilityImmunityEffect,
+    canInflictStatus,
+    checkMoveAccuracy,
+    hasTrait,
+    countHeld,
+    getFloorLevelProfile,
+    getXpForNextLevel,
+    calculateBattleExp,
     applyBossSegmentCap,
     calculateDamage,
     getCaptureChance,
@@ -1241,13 +1427,14 @@ window.PokeAbyss = window.PokeAbyss || {};
 
 (function (ns) {
   const { ITEMS, RELICS, BIOMES } = ns.Catalog;
-  const { getTypeEffectiveness } = ns.BattleMath;
+  const { getTypeEffectiveness, getAbilityImmunityEffect, canInflictStatus } = ns.BattleMath;
 
   function getMatchupScore(candidate, target) {
     let atkScore = 1;
     (candidate.moves || []).forEach(m => {
       if (m.power > 0) {
-        const eff = getTypeEffectiveness(m.type, target.types);
+        const abImm = getAbilityImmunityEffect(target, m.type);
+        const eff = abImm ? 0 : getTypeEffectiveness(m.type, target.types);
         const stab = (candidate.types || []).includes(m.type) ? 1.5 : 1;
         atkScore = Math.max(atkScore, eff * stab);
       }
@@ -1289,20 +1476,29 @@ window.PokeAbyss = window.PokeAbyss || {};
       };
     }
 
+    const playerLow = playerMon.hp <= playerMon.maxHp * 0.3;
     let bestMove = usable[0];
     let bestVal = -1;
     usable.forEach(m => {
-      let score = m.power || 40;
+      let score = 15;
       if (m.power > 0) {
-        const eff = getTypeEffectiveness(m.type, playerMon.types, invertTypes);
-        const stab = (active.types || []).includes(m.type) ? 1.5 : 1;
-        score = m.power * eff * stab;
-      } else if (m.effect && !playerMon.status) {
-        score = 65;
-      } else if (m.selfBoost) {
-        score = 60;
+        const abImm = getAbilityImmunityEffect(playerMon, m.type);
+        const eff = abImm ? 0 : getTypeEffectiveness(m.type, playerMon.types, invertTypes);
+        if (eff === 0) {
+          score = 1;
+        } else {
+          const stab = (active.types || []).includes(m.type) ? 1.5 : 1;
+          score = m.power * eff * stab * ((m.acc || 100) / 100);
+          if ((m.priority || 0) > 0 && playerLow) score *= 1.45;
+        }
+      } else if (m.healPct && active.hp < active.maxHp * 0.55) {
+        score = 88;
+      } else if (m.effect) {
+        score = canInflictStatus(playerMon, m.effect, m.type).ok ? 68 : 2;
+      } else if (m.selfBoost && active.hp > active.maxHp * 0.5) {
+        score = 62;
       }
-      score *= (0.85 + Math.random() * 0.3);
+      score *= (0.88 + Math.random() * 0.24);
       if (score > bestVal) {
         bestVal = score;
         bestMove = m;
@@ -2032,9 +2228,11 @@ window.PokeAbyss = window.PokeAbyss || {};
     if (trEl) {
       const roomInBiome = ((runState.floor - 1) % 10) + 1;
       const luck = ns.AIRewards.getLuckInfo(runState.team);
-      trEl.innerHTML = `${runState.biome.name.toUpperCase()} · SALA ${roomInBiome}/10 (PISO ${runState.floor})<br />` +
+      const prof = ns.BattleMath.getFloorLevelProfile ? ns.BattleMath.getFloorLevelProfile(runState.floor) : { biomeCap: 100 };
+      const capLabel = runState.floor <= 300 ? ` · TOPE N.${prof.biomeCap}` : "";
+      trEl.innerHTML = `${runState.biome.name.toUpperCase()} · SALA ${roomInBiome}/10 (PISO ${runState.floor})${capLabel}<br />` +
         `<span class="gold-text">${runState.money} P</span><br />` +
-        `<span class="cyan-text">SUERTE: ${luck.rank} (${luck.points})</span>`;
+        `<span class="cyan-text" title="Prob. mejora rareza: ${Math.round((luck.upgradeChance || 0) * 100)}%">SUERTE: ${luck.rank} (${luck.points})</span>`;
     }
 
     // Placa Rival
@@ -2836,7 +3034,7 @@ window.PokeAbyss = window.PokeAbyss || {};
 
 (function (ns) {
   const { BIOMES, ITEMS, RELICS, STARTER_IDS, SEED_POKEMON, NATURES, getSpriteUrl, buildDefaultMoves, loadFullPokedex, isBaseSpecies, getSpecialMoves, getEvolutionInfo, fetchSpeciesById, getEffectiveCost } = ns.Catalog;
-  const { computeStats, calculateDamage, computePokeRogueCapture } = ns.BattleMath;
+  const { computeStats, calculateDamage, computePokeRogueCapture, getFloorLevelProfile, getXpForNextLevel, calculateBattleExp, canInflictStatus, checkMoveAccuracy, hasTrait, countHeld, getAbilityImmunityEffect } = ns.BattleMath;
   const { PhaseManager } = ns.PhaseManager ? ns : { PhaseManager: ns.PhaseManager };
   const { chooseEnemyAction, getLuckInfo, rollRewardChoices, generateThreeDoors, generateNextBiomeDoors } = ns.AIRewards;
   const { BattleRenderer, updateBattleHUD, renderMoveButtons } = ns.BattleHUD;
@@ -3930,6 +4128,11 @@ window.PokeAbyss = window.PokeAbyss || {};
       const stats = computeStats(species, level, ivs, nature, shinyTier, isEnemy ? [] : relics, evs);
       const maxHp = Math.floor(stats.maxHp * (overrides.hpMult || 1));
 
+      const unlockedSpecials = (!isEnemy && u)
+        ? (Array.isArray(u.unlockedSpecialMoves) && u.unlockedSpecialMoves.length
+            ? [...u.unlockedSpecialMoves]
+            : (u.eggUnlocked && species.eggMove ? [species.eggMove] : []))
+        : [];
       const mon = {
         uid: Math.random().toString(36).slice(2, 9),
         id: species.id,
@@ -3941,7 +4144,9 @@ window.PokeAbyss = window.PokeAbyss || {};
         stage: species.stage || 1,
         ability: species.ability || "Instinto Abisal",
         passive: species.passive || "Espíritu Firme",
+        passiveUnlocked: !isEnemy && !!(u && u.passiveUnlocked),
         eggMove: species.eggMove || null,
+        unlockedSpecialMoves: unlockedSpecials,
         evolvesTo: species.evolvesTo || null,
         evolveLevel: typeof species.evolveLevel === "number" ? species.evolveLevel : null,
         evolveTrigger: species.evolveTrigger || null,
@@ -3958,12 +4163,14 @@ window.PokeAbyss = window.PokeAbyss || {};
         maxHp,
         hp: maxHp,
         xp: 0,
-        nextXp: level * 28,
+        nextXp: getXpForNextLevel(level),
         status: null,
+        sleepTurns: 0,
         toxCounter: 0,
-        stages: { atk: 0, def: 0, spa: 0, spd: 0, spe: 0 },
+        focusEnergy: false,
+        stages: { atk: 0, def: 0, spa: 0, spd: 0, spe: 0, acc: 0, eva: 0 },
         heldItems: [],
-        moves: buildDefaultMoves(overrides.types || species.types, level, u?.eggUnlocked ? species.eggMove : null),
+        moves: buildDefaultMoves(overrides.types || species.types, level, unlockedSpecials.length ? unlockedSpecials : null, species),
         isBoss: !!overrides.isBoss,
         isTrainer: !!overrides.isTrainer,
         bossSegments: overrides.bossSegments || 1,
@@ -4041,48 +4248,61 @@ window.PokeAbyss = window.PokeAbyss || {};
 
       // Resetear etapas de combate al entrar a sala (el desgaste de PS/PP se mantiene)
       this.run.team.forEach(m => {
-        m.stages = { atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
+        m.stages = { atk: 0, def: 0, spa: 0, spd: 0, spe: 0, acc: 0, eva: 0 };
+        m.focusEnergy = false;
+        m.toxCounter = 0;
         m.firstTurnActive = true;
         if (m.hp > 0 && this.run.relics.includes("pacto_abismo")) {
           m.hp = Math.max(1, m.hp - Math.floor(m.maxHp * 0.15));
         }
       });
 
-      const lvl = Math.min(100 + Math.max(0, floorNum - 300), 4 + Math.floor(floorNum * 0.85));
+      const prof = getFloorLevelProfile(floorNum);
+      const lvl = prof.wildLevel;
 
       if (floorNum === 100) {
         this.run.biome = BIOMES.find(b => b.id === "abismo") || this.run.biome;
         const yv = this.pokedex.find(p => p.id === 717) || this.pokedex[0];
-        this.run.enemyParty = [this._createBattler(yv, 75, true, { name: "Yveltal Abisal", types: ["Siniestro", "Volador"], isBoss: true, isTrainer: true, hpMult: 2.1, bossSegments: 4, bossAura: "dark_aura" })];
+        this.run.enemyParty = [this._createBattler(yv, prof.majorBossLevels[100], true, { name: "Yveltal Abisal", types: ["Siniestro", "Volador"], isBoss: true, isTrainer: true, hpMult: 2.0, bossSegments: 4, bossAura: "dark_aura" })];
       } else if (floorNum === 200) {
         this.run.biome = BIOMES.find(b => b.id === "espacio") || this.run.biome;
         const nec = this.pokedex.find(p => p.id === 800) || this.pokedex[0];
-        this.run.enemyParty = [this._createBattler(nec, 90, true, { name: "Ultra-Necrozma Eclipse", types: ["Psíquico", "Dragón"], isBoss: true, isTrainer: true, hpMult: 2.5, bossSegments: 5, bossAura: "prism_barrier" })];
+        this.run.enemyParty = [this._createBattler(nec, prof.majorBossLevels[200], true, { name: "Ultra-Necrozma Eclipse", types: ["Psíquico", "Dragón"], isBoss: true, isTrainer: true, hpMult: 2.3, bossSegments: 5, bossAura: "prism_barrier" })];
       } else if (floorNum === 300) {
         this.run.biome = BIOMES.find(b => b.id === "nucleo_cristalino") || this.run.biome;
         const arc = this.pokedex.find(p => p.id === 493) || this.pokedex[0];
-        this.run.enemyParty = [this._createBattler(arc, 100, true, { name: "Anti-Arceus", types: ["Siniestro", "Fantasma"], isBoss: true, isTrainer: true, hpMult: 2.9, bossSegments: 6, bossAura: "inverse_reflex", customSprite: "assets/sprite_antiarceus.png" })];
+        this.run.enemyParty = [this._createBattler(arc, prof.majorBossLevels[300], true, { name: "Anti-Arceus", types: ["Siniestro", "Fantasma"], isBoss: true, isTrainer: true, hpMult: 2.7, bossSegments: 6, bossAura: "inverse_reflex", customSprite: "assets/sprite_antiarceus.png" })];
       } else if (mode === "anomaly") {
         this.run.invertTypes = false;
         const sp = this.pokedex[Math.floor(Math.random() * this.pokedex.length)];
-        this.run.enemyParty = [this._createBattler(sp, lvl + 4, true, { name: "Anomalía MissingNo. 0x00", isBoss: true, isTrainer: true, hpMult: 1.85, bossSegments: 3 })];
+        this.run.enemyParty = [this._createBattler(sp, prof.anomalyLevel, true, { name: "Anomalía MissingNo. 0x00", isBoss: true, isTrainer: true, hpMult: 1.8, bossSegments: 3 })];
       } else if (mode === "shiny_room") {
         const sp = this._pickBiomeSpecies(floorNum);
         const shinyTier = Math.random() < 0.25 ? 2 : 1;
         this.run.enemyParty = [this._createBattler(sp, lvl, true, { shinyTier })];
       } else if (floorNum % 10 === 0) {
-        const sp = this._pickBiomeSpecies(floorNum, 3);
-        this.run.enemyParty = [this._createBattler(sp, lvl + 2, true, { name: `Guardián ${sp.name}`, isBoss: true, isTrainer: true, hpMult: 1.65, bossSegments: 3 })];
+        const minSt = floorNum >= 50 ? 3 : 2;
+        const sp = this._pickBiomeSpecies(floorNum, minSt);
+        this.run.enemyParty = [this._createBattler(sp, prof.guardianLevel, true, {
+          name: `Guardián ${sp.name}`,
+          isBoss: true,
+          isTrainer: false,
+          hpMult: floorNum < 50 ? 1.45 : 1.7,
+          bossSegments: floorNum < 50 ? 2 : 3
+        })];
       } else if (mode === "trainer") {
-        const s1 = this._pickBiomeSpecies(floorNum);
-        const s2 = this._pickBiomeSpecies(floorNum);
-        this.run.enemyParty = [
-          this._createBattler(s1, lvl, true, { isTrainer: true }),
-          this._createBattler(s2, lvl + 1, true, { isTrainer: true })
-        ];
+        const party = [];
+        for (let i = 0; i < prof.trainerPartySize; i++) {
+          const sp = this._pickBiomeSpecies(floorNum, i === prof.trainerPartySize - 1 && floorNum >= 30 ? 2 : 1);
+          const monLvl = i === prof.trainerPartySize - 1 ? prof.trainerAceLevel : prof.trainerLeadLevel;
+          party.push(this._createBattler(sp, monLvl, true, { isTrainer: true }));
+        }
+        this.run.enemyParty = party;
       } else {
         const sp = this._pickBiomeSpecies(floorNum);
-        const shinyTier = Math.random() < 0.04 ? 1 : 0;
+        const luck = getLuckInfo(this.run.team);
+        const shinyRate = Math.min(0.10, 0.03 + (luck.points || 0) * 0.004);
+        const shinyTier = Math.random() < shinyRate ? (Math.random() < 0.15 ? 2 : 1) : 0;
         this.run.enemyParty = [this._createBattler(sp, lvl, true, { shinyTier })];
       }
 
@@ -4093,6 +4313,15 @@ window.PokeAbyss = window.PokeAbyss || {};
       }
       const enemy = this.run.enemyParty[0];
       const player = this._getActivePlayer();
+
+      // Habilidades de entrada (Intimidación)
+      if (player && enemy && hasTrait(player, "Intimidación")) {
+        enemy.stages.atk = Math.max(-6, (enemy.stages.atk || 0) - 1);
+      }
+      if (player && enemy && hasTrait(enemy, "Intimidación")) {
+        player.stages.atk = Math.max(-6, (player.stages.atk || 0) - 1);
+      }
+
       this.renderer.setBattleSprites(player, enemy);
       updateBattleHUD(this.run, enemy, player, id => !!this.meta.unlocked[id]);
       this._syncAmbientBackdrop("battle", this.run.biome, floorNum);
@@ -4105,20 +4334,27 @@ window.PokeAbyss = window.PokeAbyss || {};
 
       const introMsg = enemy.isBoss
         ? `¡Una presencia oscura bloquea el piso ${floorNum}: ${enemy.name}!`
-        : `¡Un ${enemy.name} salvaje apareció en ${this.run.biome.name}!`;
+        : mode === "trainer"
+          ? `¡Un guardia te desafía con ${enemy.name} (${this.run.enemyParty.length} Pokémon)!`
+          : `¡Un ${enemy.name} salvaje apareció en ${this.run.biome.name}!`;
       this._setDialog(introMsg, mode === "anomaly" ? "⚠ Anomalía activa: Reglas de tipos estándar" : "¿Qué debería hacer " + player.name + "?");
       this._showMainCommands();
     }
 
     _pickBiomeSpecies(floor, minStage = 1) {
-      const maxStage = floor <= 40 ? 1 : floor <= 100 ? 2 : 3;
+      const maxStage = floor <= 20 ? 1 : floor <= 50 ? 2 : 3;
+      const effMinStage = Math.min(minStage, maxStage);
+      const maxCost = floor <= 20 ? 3 : floor <= 50 ? 4 : floor <= 100 ? 5 : floor <= 200 ? 7 : 8;
       const bTypes = this.run.biome.types || [];
       let pool = this.pokedex.filter(p =>
-        p.stage >= Math.min(minStage, maxStage) &&
+        p.stage >= effMinStage &&
         p.stage <= maxStage &&
-        p.cost <= (floor > 100 ? 8 : 5) &&
+        p.cost <= maxCost &&
         p.types.some(t => bTypes.includes(t))
       );
+      if (pool.length === 0) {
+        pool = this.pokedex.filter(p => p.stage <= maxStage && p.cost <= maxCost);
+      }
       if (pool.length === 0) pool = this.pokedex.filter(p => p.cost <= 5);
       return pool[Math.floor(Math.random() * pool.length)] || this.pokedex[0];
     }
@@ -4635,6 +4871,11 @@ window.PokeAbyss = window.PokeAbyss || {};
       const overlay = document.getElementById("party-screen-overlay");
       if (overlay) overlay.style.display = "none";
 
+      const oldPlayer = this.run.team[this.run.activeIdx];
+      if (oldPlayer) {
+        oldPlayer.toxCounter = 0;
+        oldPlayer.focusEnergy = false;
+      }
       this.run.activeIdx = newIdx;
       const player = this.run.team[this.run.activeIdx];
       player.firstTurnActive = true;
@@ -4642,6 +4883,9 @@ window.PokeAbyss = window.PokeAbyss || {};
         player.hp = Math.max(1, player.hp - Math.floor(player.maxHp * 0.15));
       }
       const enemy = this.run.enemyParty[this.run.enemyIdx];
+      if (enemy && hasTrait(player, "Intimidación")) {
+        this._applyStageChange(enemy, "atk", -1);
+      }
       this.renderer.setBattleSprites(player, enemy);
       updateBattleHUD(this.run, enemy, player, id => !!this.meta.unlocked[id]);
       this._setDialog(`¡Adelante, ${player.name}!`);
@@ -4778,7 +5022,11 @@ window.PokeAbyss = window.PokeAbyss || {};
       const pSpe = ns.BattleMath.getEffectiveStat(player, "spe");
       const eSpe = ns.BattleMath.getEffectiveStat(enemy, "spe");
 
-      const playerFirst = pPrio !== ePrio ? pPrio > ePrio : pSpe >= eSpe;
+      const playerFirst = pPrio !== ePrio ? pPrio > ePrio : (pSpe !== eSpe ? pSpe > eSpe : Math.random() < 0.5);
+      player._flinched = false;
+      enemy._flinched = false;
+      player._actedThisTurn = false;
+      enemy._actedThisTurn = false;
 
       if (playerFirst) {
         this._pushAttackPhase(player, () => this.run.enemyParty[this.run.enemyIdx], pMove, true);
@@ -4793,11 +5041,22 @@ window.PokeAbyss = window.PokeAbyss || {};
     _queueEnemyResponseOnly() {
       const player = this._getActivePlayer();
       const enemy = this.run.enemyParty[this.run.enemyIdx];
+      if (player) { player._flinched = false; player._actedThisTurn = true; }
+      if (enemy) { enemy._flinched = false; enemy._actedThisTurn = false; }
       const aiAct = chooseEnemyAction(this.run.enemyParty, this.run.enemyIdx, player, this.run.invertTypes);
       if (aiAct.type === "move") {
         this._pushAttackPhase(enemy, () => this._getActivePlayer(), aiAct.move, false);
       }
       this._pushEndOfTurnPhases();
+    }
+
+    _applyStageChange(mon, statKey, delta) {
+      if (!mon || !mon.stages || !delta) return 0;
+      const effDelta = hasTrait(mon, "Respondón") ? -delta : delta;
+      const before = mon.stages[statKey] || 0;
+      const after = Math.max(-6, Math.min(6, before + effDelta));
+      mon.stages[statKey] = after;
+      return after - before;
     }
 
     _pushAttackPhase(atkOrFn, defOrFn, move, attackerIsPlayer) {
@@ -4812,15 +5071,38 @@ window.PokeAbyss = window.PokeAbyss || {};
           }
 
           atk.firstTurnActive = false;
+          atk._actedThisTurn = true;
 
-          // Comprobar Parálisis / Sueño / Congelación
+          // Retroceso (Flinch)
+          if (atk._flinched) {
+            atk._flinched = false;
+            this._setDialog(`¡${atk.name} retrocedió y no pudo atacar!`);
+            setTimeout(done, 650);
+            return;
+          }
+
+          // Comprobar Sueño (contador 1-3 turnos) / Congelación / Parálisis
           if (atk.status === "slp") {
-            if (Math.random() < 0.35) { atk.status = null; this._setDialog(`¡${atk.name} se despertó!`); }
-            else { this._setDialog(`${atk.name} está profundamente dormido.`); setTimeout(done, 650); return; }
+            atk.sleepTurns = (typeof atk.sleepTurns === "number" && atk.sleepTurns > 0) ? atk.sleepTurns - 1 : 0;
+            if (atk.sleepTurns <= 0) {
+              atk.status = null;
+              atk.sleepTurns = 0;
+              this._setDialog(`¡${atk.name} se despertó!`);
+            } else {
+              this._setDialog(`${atk.name} está profundamente dormido.`);
+              setTimeout(done, 650);
+              return;
+            }
           }
           if (atk.status === "frz") {
-            if (Math.random() < 0.25) { atk.status = null; this._setDialog(`¡${atk.name} se descongeló!`); }
-            else { this._setDialog(`${atk.name} está congelado.`); setTimeout(done, 650); return; }
+            if (move.type === "Fuego" || Math.random() < 0.20) {
+              atk.status = null;
+              this._setDialog(`¡${atk.name} se descongeló!`);
+            } else {
+              this._setDialog(`${atk.name} está congelado.`);
+              setTimeout(done, 650);
+              return;
+            }
           }
           if (atk.status === "par" && Math.random() < 0.25) {
             this._setDialog(`¡${atk.name} está paralizado y no se puede mover!`);
@@ -4830,19 +5112,52 @@ window.PokeAbyss = window.PokeAbyss || {};
 
           if (move.pp > 0) move.pp--;
 
+          // Mutatipo / Líbero: cambia al tipo del movimiento usado
+          if (hasTrait(atk, ["Mutatipo", "Líbero"]) && move.type && !(atk.types.length === 1 && atk.types[0] === move.type)) {
+            atk.types = [move.type];
+          }
+
+          // Comprobación oficial de precisión/evasión (excepto auto-buffs/curas)
+          const isSelfMove = move.cat === "status" && !move.effect && !move.targetDrop;
+          if (!isSelfMove && !checkMoveAccuracy(atk, def, move)) {
+            this._beep(180, 0.08);
+            this._setDialog(`¡${atk.name} usó ${move.name}, pero falló!`);
+            updateBattleHUD(this.run, this.run.enemyParty[this.run.enemyIdx], this._getActivePlayer(), id => !!this.meta.unlocked[id]);
+            setTimeout(done, 650);
+            return;
+          }
+
           if (move.cat === "status") {
-            if (move.selfBoost) {
-              Object.entries(move.selfBoost).forEach(([k, v]) => {
-                atk.stages[k] = Math.max(-6, Math.min(6, (atk.stages[k] || 0) + v));
-              });
+            if (move.healPct) {
+              const amt = Math.max(1, Math.floor(atk.maxHp * move.healPct));
+              atk.hp = Math.min(atk.maxHp, atk.hp + amt);
+              this._playSfx("heal", { volume: 0.72 });
+              this._setDialog(`¡${atk.name} usó ${move.name} y recuperó ${amt} PS!`);
+            } else if (move.focusEnergy) {
+              atk.focusEnergy = true;
               this._playSfx("stat_up", { volume: 0.75 });
-              this._setDialog(`¡${atk.name} usó ${move.name} y aumentó sus características!`);
-            } else if (move.effect && !def.status) {
-              def.status = move.effect;
-              this._playSfx("stat_down", { volume: 0.70 });
-              this._setDialog(`¡${atk.name} usó ${move.name}! ${def.name} sufrió ${move.effect.toUpperCase()}.`);
+              this._setDialog(`¡${atk.name} usó ${move.name} y se concentra para dar críticos!`);
+            } else if (move.selfBoost) {
+              Object.entries(move.selfBoost).forEach(([k, v]) => this._applyStageChange(atk, k, v));
+              this._playSfx("stat_up", { volume: 0.75 });
+              this._setDialog(`¡${atk.name} usó ${move.name} y ajustó sus características!`);
+            } else if (move.targetDrop) {
+              Object.entries(move.targetDrop).forEach(([k, v]) => this._applyStageChange(def, k, v));
+              this._playSfx("stat_down", { volume: 0.68 });
+              this._setDialog(`¡${atk.name} usó ${move.name} y debilitó las defensas de ${def.name}!`);
+            } else if (move.effect) {
+              const chk = canInflictStatus(def, move.effect, move.type);
+              if (chk.ok) {
+                def.status = move.effect;
+                if (move.effect === "slp") def.sleepTurns = 1 + Math.floor(Math.random() * 3);
+                if (move.effect === "tox") def.toxCounter = 0;
+                this._playSfx("stat_down", { volume: 0.70 });
+                this._setDialog(`¡${atk.name} usó ${move.name}! ${def.name} sufrió ${move.effect.toUpperCase()}.`);
+              } else {
+                this._setDialog(`${atk.name} usó ${move.name}.`, chk.reason);
+              }
             } else {
-              this._setDialog(`${atk.name} usó ${move.name}, pero falló.`);
+              this._setDialog(`¡${atk.name} usó ${move.name}!`);
             }
             updateBattleHUD(this.run, this.run.enemyParty[this.run.enemyIdx], this._getActivePlayer(), id => !!this.meta.unlocked[id]);
             setTimeout(done, 700);
@@ -4858,6 +5173,20 @@ window.PokeAbyss = window.PokeAbyss || {};
           });
 
           this.renderer.triggerAttackFx(move.type, attackerIsPlayer);
+          if (res.abilityImmune) {
+            if (res.abilityImmune.boost) {
+              Object.entries(res.abilityImmune.boost).forEach(([k, v]) => this._applyStageChange(def, k, v));
+            }
+            if (res.abilityImmune.healPct) {
+              def.hp = Math.min(def.maxHp, def.hp + Math.max(1, Math.floor(def.maxHp * res.abilityImmune.healPct)));
+            }
+            this._beep(160, 0.10);
+            this._setDialog(`¡${atk.name} usó ${move.name}!`, res.abilityImmune.msg);
+            updateBattleHUD(this.run, this.run.enemyParty[this.run.enemyIdx], this._getActivePlayer(), id => !!this.meta.unlocked[id]);
+            setTimeout(done, 750);
+            return;
+          }
+
           if (res.effectiveness === 0) {
             this._beep(160, 0.10);
           } else if (res.effectiveness > 1 || res.crit) {
@@ -4869,27 +5198,90 @@ window.PokeAbyss = window.PokeAbyss || {};
           }
           def.hp = Math.max(0, def.hp - res.damage);
 
-          // Drenaje / Retroceso / Vidasfera
-          if (move.drain && res.damage > 0) {
-            atk.hp = Math.min(atk.maxHp, atk.hp + Math.max(1, Math.floor(res.damage * move.drain)));
-          }
-          if ((atk.heldItems || []).includes("life_orb") && res.damage > 0) {
-            atk.hp = Math.max(1, atk.hp - Math.floor(atk.maxHp * 0.1));
-          }
-          if (move.effect && !def.status && res.damage > 0 && Math.random() * 100 < (move.chance || 15)) {
-            def.status = move.effect;
+          // Descongelar al objetivo si recibe movimiento de tipo Fuego
+          if (res.damage > 0 && def.status === "frz" && move.type === "Fuego") {
+            def.status = null;
           }
 
-          // Mecánica exclusiva Anti-Arceus (Piso 300): Reflejo Inverso
-          if (!attackerIsPlayer === false && def.bossAura === "inverse_reflex" && res.damage > 0) {
-            const counterMap = { Fuego: ["Agua", "Dragón"], Agua: ["Planta", "Dragón"], Planta: ["Fuego", "Volador"], Tierra: ["Volador", "Hada"], Lucha: ["Fantasma", "Hada"] };
+          const extraNotes = [];
+          if (res.focusBandSaved) extraNotes.push("¡Resistió con Banda Focus!");
+
+          // Drenaje / Cascabel Concha / Robo Vital (Yveltal)
+          if (move.drain && res.damage > 0 && atk.hp > 0) {
+            const heal = Math.max(1, Math.floor(res.damage * move.drain));
+            atk.hp = Math.min(atk.maxHp, atk.hp + heal);
+            extraNotes.push(`+${heal} PS drenados`);
+          }
+          if (countHeld(atk, "shell_bell") > 0 && res.damage > 0 && atk.hp > 0) {
+            const heal = Math.max(1, Math.floor((res.damage / 8) * countHeld(atk, "shell_bell")));
+            atk.hp = Math.min(atk.maxHp, atk.hp + heal);
+          }
+          if (atk.bossAura === "dark_aura" && res.damage > 0 && atk.hp > 0) {
+            atk.hp = Math.min(atk.maxHp, atk.hp + Math.max(1, Math.floor(res.damage * 0.10)));
+          }
+
+          // Retroceso de movimiento / Vidasfera / Casco Dentado
+          if (move.recoil && res.damage > 0 && atk.hp > 0) {
+            const rDmg = Math.max(1, Math.floor(res.damage * move.recoil));
+            atk.hp = Math.max(0, atk.hp - rDmg);
+            extraNotes.push(`Retroceso -${rDmg} PS`);
+          }
+          if (countHeld(atk, "life_orb") > 0 && res.damage > 0 && atk.hp > 0 && !res.sheerForceApplied) {
+            atk.hp = Math.max(1, atk.hp - Math.floor(atk.maxHp * 0.1));
+          }
+          if (move.cat === "physical" && res.damage > 0 && countHeld(def, "rocky_helmet") > 0 && atk.hp > 0) {
+            const rh = Math.max(1, Math.floor(atk.maxHp / 6));
+            atk.hp = Math.max(0, atk.hp - rh);
+            extraNotes.push(`Casco Dentado -${rh} PS`);
+          }
+
+          // Efectos secundarios (anulados si Potencia Bruta los absorbió)
+          if (!res.sheerForceApplied && res.damage > 0 && def.hp > 0) {
+            if (move.effect && Math.random() * 100 < (move.chance || 15)) {
+              const chk = canInflictStatus(def, move.effect, move.type);
+              if (chk.ok) {
+                def.status = move.effect;
+                if (move.effect === "slp") def.sleepTurns = 1 + Math.floor(Math.random() * 3);
+                if (move.effect === "tox") def.toxCounter = 0;
+                extraNotes.push(`¡${def.name} sufrió ${move.effect.toUpperCase()}!`);
+              }
+            }
+            if (move.targetDrop && Math.random() * 100 < (move.dropChance || 100)) {
+              Object.entries(move.targetDrop).forEach(([k, v]) => this._applyStageChange(def, k, v));
+            }
+            if (move.selfBoost && Math.random() * 100 < (move.boostChance || 100)) {
+              Object.entries(move.selfBoost).forEach(([k, v]) => this._applyStageChange(atk, k, v));
+            }
+            const flinchBase = move.flinchChance || 0;
+            const kingsCount = countHeld(atk, "kings_rock");
+            const totalFlinch = Math.min(80, flinchBase + kingsCount * 12);
+            if (totalFlinch > 0 && !def._actedThisTurn && !hasTrait(def, "Foco Interno") && Math.random() * 100 < totalFlinch) {
+              def._flinched = true;
+            }
+          }
+          if (move.selfDrop && res.damage > 0) {
+            Object.entries(move.selfDrop).forEach(([k, v]) => this._applyStageChange(atk, k, v));
+          }
+
+          // Mecánica exclusiva Anti-Arceus (Piso 300): Reflejo Inverso (18 tipos)
+          if (attackerIsPlayer && def.bossAura === "inverse_reflex" && res.damage > 0 && def.hp > 0) {
+            const counterMap = {
+              Normal: ["Roca", "Fantasma"], Fuego: ["Agua", "Dragón"], Agua: ["Planta", "Dragón"],
+              Planta: ["Fuego", "Volador"], Eléctrico: ["Tierra", "Dragón"], Hielo: ["Acero", "Fuego"],
+              Lucha: ["Fantasma", "Hada"], Veneno: ["Acero", "Tierra"], Tierra: ["Volador", "Planta"],
+              Volador: ["Roca", "Acero"], Psíquico: ["Siniestro", "Acero"], Bicho: ["Fuego", "Volador"],
+              Roca: ["Acero", "Tierra"], Fantasma: ["Siniestro", "Normal"], Dragón: ["Hada", "Acero"],
+              Siniestro: ["Hada", "Lucha"], Acero: ["Fuego", "Agua"], Hada: ["Veneno", "Acero"]
+            };
             def.types = counterMap[move.type] || ["Hada", "Acero"];
+            extraNotes.push(`¡Reflejo Inverso cambió a ${def.types.join("/")}!`);
           }
 
           const effMsg = res.effectiveness === 0 ? "No afecta..."
             : res.effectiveness > 1 ? "¡Es muy eficaz!"
             : res.effectiveness < 1 ? "No es muy eficaz..." : "";
-          this._setDialog(`¡${atk.name} usó ${move.name}! (-${res.damage} PS)`, `${effMsg}${res.crit ? " ¡Golpe crítico!" : ""}`);
+          const subParts = [effMsg, res.crit ? "¡Golpe crítico!" : "", ...extraNotes].filter(Boolean);
+          this._setDialog(`¡${atk.name} usó ${move.name}! (-${res.damage} PS)`, subParts.join(" · "));
           updateBattleHUD(this.run, this.run.enemyParty[this.run.enemyIdx], this._getActivePlayer(), id => !!this.meta.unlocked[id]);
 
           setTimeout(done, 750);
@@ -4904,12 +5296,18 @@ window.PokeAbyss = window.PokeAbyss || {};
           const player = this.run.team[this.run.activeIdx];
           const enemy = this.run.enemyParty[this.run.enemyIdx];
 
-          // Bayas automáticas y Restos
+          // Bayas automáticas, Restos, Cura Lluvia, Impulso y daño residual
           [player, enemy].forEach(mon => {
             if (!mon || mon.hp <= 0) return;
-            const leftovers = (mon.heldItems || []).filter(h => h === "leftovers").length;
+            const leftovers = countHeld(mon, "leftovers");
             if (leftovers > 0 && mon.hp < mon.maxHp) {
               mon.hp = Math.min(mon.maxHp, mon.hp + Math.max(1, Math.floor((mon.maxHp / 16) * leftovers)));
+            }
+            if (hasTrait(mon, "Cura Lluvia") && mon.hp < mon.maxHp) {
+              mon.hp = Math.min(mon.maxHp, mon.hp + Math.max(1, Math.floor(mon.maxHp / 16)));
+            }
+            if (hasTrait(mon, "Impulso")) {
+              this._applyStageChange(mon, "spe", 1);
             }
             const sitrusIdx = (mon.heldItems || []).indexOf("sitrus_berry");
             if (sitrusIdx !== -1 && mon.hp < mon.maxHp * 0.5) {
@@ -4920,20 +5318,36 @@ window.PokeAbyss = window.PokeAbyss || {};
             if (lumIdx !== -1 && mon.status) {
               mon.heldItems.splice(lumIdx, 1);
               mon.status = null;
+              mon.sleepTurns = 0;
             }
-            // Daño residual por estado
-            if (mon.status === "brn" || mon.status === "psn") {
+            // Daño residual oficial por estado (Gen 7+: quemadura 1/16, veneno 1/8, tóxico creciente 1/16)
+            if (mon.status === "brn") {
+              mon.hp = Math.max(0, mon.hp - Math.max(1, Math.floor(mon.maxHp / 16)));
+            } else if (mon.status === "psn") {
               mon.hp = Math.max(0, mon.hp - Math.max(1, Math.floor(mon.maxHp / 8)));
             } else if (mon.status === "tox") {
-              mon.toxCounter = (mon.toxCounter || 1) + 1;
+              mon.toxCounter = (mon.toxCounter || 0) + 1;
               mon.hp = Math.max(0, mon.hp - Math.max(1, Math.floor((mon.maxHp / 16) * mon.toxCounter)));
             }
           });
+
+          // Agujero Negro Mini (roba energía/objeto)
+          if (player && enemy && player.hp > 0 && enemy.hp > 0 && countHeld(player, "black_hole") > 0) {
+            const steal = Math.max(1, Math.floor(enemy.maxHp * 0.05));
+            enemy.hp = Math.max(0, enemy.hp - steal);
+            player.hp = Math.min(player.maxHp, player.hp + steal);
+            if (enemy.heldItems && enemy.heldItems.length > 0 && Math.random() < 0.25) {
+              player.heldItems.push(enemy.heldItems.shift());
+            }
+          }
 
           updateBattleHUD(this.run, enemy, player, id => !!this.meta.unlocked[id]);
 
           // Comprobar debilitamientos
           if (enemy && enemy.hp <= 0) {
+            if (player && player.hp > 0 && hasTrait(player, "Autoestima")) {
+              this._applyStageChange(player, "atk", 1);
+            }
             this.renderer.animState.enemyAlpha = 0;
             this._beep(260, 0.14);
             this._grantVictoryExpAndGold(enemy);
@@ -4942,6 +5356,9 @@ window.PokeAbyss = window.PokeAbyss || {};
             if (nextAlive !== -1) {
               this.run.enemyIdx = nextAlive;
               const nextEn = this.run.enemyParty[nextAlive];
+              if (player && hasTrait(nextEn, "Intimidación")) {
+                this._applyStageChange(player, "atk", -1);
+              }
               this.renderer.setBattleSprites(player, nextEn);
               updateBattleHUD(this.run, nextEn, player, id => !!this.meta.unlocked[id]);
               this._setDialog(`¡${enemy.name} cayó! El rival envía a ${nextEn.name}.`);
@@ -4985,33 +5402,51 @@ window.PokeAbyss = window.PokeAbyss || {};
     }
 
     _grantVictoryExpAndGold(enemy) {
-      let gold = 120 + this.run.floor * 18 + (enemy.isBoss ? 500 : 0);
+      const f = this.run.floor;
+      let gold;
+      if (f === 100 || f === 200 || f === 300) gold = 1200 + f * 25;
+      else if (enemy.isBoss) gold = 280 + f * 32;
+      else if (enemy.isTrainer) gold = 120 + f * 22;
+      else gold = 55 + f * 14;
       const coinCount = (this.run.relics || []).filter(r => r === "amulet_coin").length;
       if (coinCount > 0) gold = Math.floor(gold * (1 + 0.25 * coinCount));
       if (this.run.relics.includes("cafetera_rota")) gold *= 2;
       this.run.money += gold;
 
-      const xpGain = 18 + enemy.level * 9;
+      const prof = getFloorLevelProfile(f);
+      const isMajorBoss = f === 100 || f === 200 || f === 300;
+      const evKeyOrder = ["atk", "spa", "spe", "def", "spd", "hp"];
+      const eBs = enemy.baseStats || { hp: 50, atk: 50, def: 50, spa: 50, spd: 50, spe: 50 };
+      const bestEvStat = evKeyOrder.reduce((best, k) => (eBs[k] || 0) > (eBs[best] || 0) ? k : best, "hp");
+
       let anyLevelUp = false;
       this.run.team.forEach((m, idx) => {
         if (m.hp <= 0) return;
-        const share = idx === this.run.activeIdx ? xpGain : Math.floor(xpGain * 0.5);
+        const share = calculateBattleExp(m, enemy, idx === this.run.activeIdx, prof.biomeCap, prof.wildLevel);
         m.xp += share;
+        if (!m.evs) m.evs = { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
+        const totalEv = Object.values(m.evs).reduce((a, b) => a + (b || 0), 0);
+        if (totalEv < 510 && (m.evs[bestEvStat] || 0) < 252) {
+          m.evs[bestEvStat] = Math.min(252, (m.evs[bestEvStat] || 0) + Math.min(2, 510 - totalEv));
+        }
+
         while (m.xp >= m.nextXp) {
           anyLevelUp = true;
           m.xp -= m.nextXp;
           m.level++;
-          m.nextXp = m.level * 28;
+          m.nextXp = getXpForNextLevel(m.level);
           const prevMax = m.maxHp;
-          const newStats = computeStats(m, m.level, m.ivs, m.nature, m.shinyTier, this.run.relics);
+          const newStats = computeStats(m, m.level, m.ivs, m.nature, m.shinyTier, this.run.relics, m.evs);
           m.stats = newStats;
           m.maxHp = newStats.maxHp;
           m.hp = Math.min(m.maxHp, m.hp + (m.maxHp - prevMax));
           m._evoCheckPending = true;
         }
-        // Caramelos de Maestría ocasionales
-        if (this.meta.unlocked[m.id] && Math.random() < 0.25) {
-          this.meta.unlocked[m.id].candies++;
+        // Caramelos de Maestría garantizados en jefes, ocasionales en combates normales
+        if (this.meta.unlocked[m.id]) {
+          if (isMajorBoss) this.meta.unlocked[m.id].candies += 2;
+          else if (enemy.isBoss) this.meta.unlocked[m.id].candies += 1;
+          else if (Math.random() < 0.20) this.meta.unlocked[m.id].candies++;
         }
       });
       if (anyLevelUp) {
