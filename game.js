@@ -4759,7 +4759,12 @@ window.PokeAbyss = window.PokeAbyss || {};
     }
 
     _setDialog(main, sub = "") {
-      document.getElementById("dialog-text").textContent = main;
+      const dt = document.getElementById("dialog-text");
+      const len = String(main || "").length;
+      dt.textContent = main;
+      dt.classList.toggle("is-long", len > 40 && len <= 78);
+      dt.classList.toggle("is-xlong", len > 78);
+      dt.title = len > 40 ? String(main) : "";
       document.getElementById("dialog-sub").textContent = sub;
     }
 

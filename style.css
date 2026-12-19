@@ -3022,3 +3022,206 @@ body {
 
 
 
+
+/* =====================================================================
+   PULIDO ESTÉTICO v5
+   - Recompensas: la placa del rival derrotado ya no queda tapada a medias.
+   - Consola: mensajes largos en 2 líneas en vez de cortarse con "...".
+   - Capa general: botones, tarjetas, modales, barras de desplazamiento,
+     foco de teclado y animaciones de entrada coherentes.
+   ===================================================================== */
+:root {
+  --ui-glass: rgba(10, 8, 22, 0.78);
+  --ui-glass-strong: rgba(9, 7, 20, 0.92);
+  --ui-line: rgba(167, 139, 250, 0.26);
+  --ui-line-strong: rgba(196, 181, 253, 0.5);
+  --ui-gold: #fbbf24;
+  --ui-radius: 10px;
+  --ui-shadow: 0 10px 28px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --ui-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+::selection { background: rgba(251, 191, 36, 0.35); color: #fff; }
+
+/* Barras de desplazamiento discretas */
+* { scrollbar-width: thin; scrollbar-color: rgba(167, 139, 250, 0.45) rgba(10, 8, 22, 0.5); }
+*::-webkit-scrollbar { width: 8px; height: 8px; }
+*::-webkit-scrollbar-track { background: rgba(10, 8, 22, 0.5); border-radius: 8px; }
+*::-webkit-scrollbar-thumb { background: rgba(167, 139, 250, 0.42); border-radius: 8px; border: 2px solid rgba(10, 8, 22, 0.5); }
+*::-webkit-scrollbar-thumb:hover { background: rgba(251, 191, 36, 0.6); }
+
+/* --- 1. Recompensas: ocultar placas de combate bajo la capa --- */
+#screen-run:has(.arena-overlay.mode-rewards:not([style*="none"])) .battle-plate {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.2s ease, visibility 0s linear 0.2s;
+}
+.arena-overlay.mode-rewards {
+  top: 64px;
+}
+.arena-overlay.mode-rewards .overlay-header {
+  box-shadow: var(--ui-shadow);
+}
+
+/* --- 2. Consola: mensajes completos --- */
+#dialog-text {
+  font-size: 14px;
+  line-height: 1.32;
+  white-space: normal;
+  text-overflow: clip;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  word-break: normal;
+  overflow-wrap: anywhere;
+  max-height: calc(1.32em * 2);
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.55);
+  flex-shrink: 0;
+}
+#dialog-text.is-long { font-size: 12px; }
+#dialog-text.is-xlong { font-size: 10px; line-height: 1.45; max-height: calc(1.45em * 2); }
+#dialog-sub { flex-shrink: 0; }
+.combat-log-mini { flex: 1 1 auto; min-height: 0; }
+.console-dialog {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.025), rgba(255, 255, 255, 0) 40%);
+}
+
+/* --- 3. Botones: profundidad y foco accesible --- */
+.px-btn {
+  border-radius: 6px;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transition: transform 0.12s var(--ui-ease), background 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+.px-btn:hover:not(:disabled) {
+  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+.px-btn:active:not(:disabled) {
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.45), inset 0 2px 4px rgba(0, 0, 0, 0.35);
+}
+.px-btn:focus-visible,
+.action-btn:focus-visible,
+.reward-card:focus-visible,
+.console-mini-btn:focus-visible {
+  outline: 2px solid var(--ui-gold);
+  outline-offset: 2px;
+}
+.action-btn:active:not(:disabled) { transform: translateY(1px); }
+.action-btn:disabled { filter: saturate(0.4); }
+
+/* --- 4. Tarjetas de recompensa / tienda / puertas --- */
+.reward-card {
+  position: relative;
+  overflow: hidden;
+  gap: 6px;
+  box-shadow: var(--ui-shadow);
+  transition: transform 0.18s var(--ui-ease), border-color 0.15s ease, box-shadow 0.18s ease, background 0.18s ease;
+  animation: uiCardIn 0.38s var(--ui-ease) backwards;
+}
+.cards-grid > .reward-card:nth-child(2) { animation-delay: 0.05s; }
+.cards-grid > .reward-card:nth-child(3) { animation-delay: 0.10s; }
+.cards-grid > .reward-card:nth-child(4) { animation-delay: 0.15s; }
+.cards-grid > .reward-card:nth-child(5) { animation-delay: 0.20s; }
+.cards-grid > .reward-card:nth-child(n+6) { animation-delay: 0.25s; }
+.reward-card::before {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; top: 0;
+  height: 3px;
+  background: var(--tier-color, #94a3b8);
+  opacity: 0.9;
+}
+.reward-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.10) 50%, transparent 65%);
+  transform: translateX(-120%);
+  transition: transform 0.6s var(--ui-ease);
+  pointer-events: none;
+}
+.reward-card:hover::after { transform: translateX(120%); }
+.reward-card:hover {
+  transform: translateY(-5px);
+  background: linear-gradient(180deg, rgba(24, 19, 46, 0.78), rgba(10, 8, 22, 0.9));
+  box-shadow: 0 16px 30px rgba(0, 0, 0, 0.55), inset 0 0 0 1px var(--tier-color, rgba(255, 255, 255, 0.15));
+}
+.reward-card img {
+  filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.55));
+  transition: transform 0.2s var(--ui-ease);
+}
+.reward-card:hover img { transform: scale(1.12) translateY(-2px); }
+.reward-card.tier-comun   { --tier-color: #94a3b8; }
+.reward-card.tier-raro    { --tier-color: #38bdf8; }
+.reward-card.tier-epico   { --tier-color: #c084fc; }
+.reward-card.tier-rogue   { --tier-color: #f43f5e; }
+.reward-card.tier-maestro { --tier-color: #fbbf24; }
+.reward-card.tier-maestro::before {
+  background: linear-gradient(90deg, #f59e0b, #fde68a, #f59e0b);
+  background-size: 200% 100%;
+  animation: uiTierShimmer 2.4s linear infinite;
+}
+
+/* --- 5. Cabeceras y franja informativa de las salas --- */
+.overlay-header {
+  border-radius: var(--ui-radius);
+  border-color: var(--ui-line);
+  letter-spacing: 0.6px;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.6);
+  animation: uiFadeDown 0.3s var(--ui-ease) backwards;
+}
+.overlay-header .btn-row { display: flex; align-items: center; gap: 8px; }
+.overlay-header .gold-text {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(251, 191, 36, 0.12);
+  border: 1px solid rgba(251, 191, 36, 0.35);
+}
+.arena-overlay > div:last-child:not(.cards-grid):not(.overlay-header) {
+  border-radius: 999px;
+  padding: 4px 16px;
+  animation: uiFadeUp 0.35s var(--ui-ease) 0.12s backwards;
+}
+
+/* --- 6. Placas de combate y HUD --- */
+.battle-plate {
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transition: opacity 0.2s ease;
+}
+
+/* --- 7. Modales y paneles flotantes --- */
+.options-modal,
+.move-learn-card,
+.combat-log-drawer {
+  animation: uiPopIn 0.28s var(--ui-ease) backwards;
+}
+.combat-log-drawer { border-color: var(--ui-line-strong); z-index: 32; }
+
+/* --- 8. Accesibilidad: respetar reducción de movimiento --- */
+@media (prefers-reduced-motion: reduce) {
+  .reward-card, .overlay-header, .options-modal, .move-learn-card, .combat-log-drawer,
+  .arena-overlay > div:last-child:not(.cards-grid):not(.overlay-header) { animation: none !important; }
+  .reward-card::after, .reward-card.tier-maestro::before { animation: none !important; transition: none !important; }
+}
+
+@keyframes uiCardIn {
+  from { opacity: 0; transform: translateY(14px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes uiFadeDown {
+  from { opacity: 0; transform: translateY(-8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes uiFadeUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes uiPopIn {
+  from { opacity: 0; transform: scale(0.96); }
+  to   { opacity: 1; transform: scale(1); }
+}
+@keyframes uiTierShimmer {
+  from { background-position: 0% 0; }
+  to   { background-position: 200% 0; }
+}
