@@ -1099,7 +1099,7 @@ window.PokeAbyss = window.PokeAbyss || {};
 window.PokeAbyss = window.PokeAbyss || {};
 
 (function (ns) {
-  const { TYPE_CHART, NATURES, getInferredBaseStats } = ns.Catalog;
+  const { TYPE_CHART, NATURES, getInferredBaseStats, inferCatchRate } = ns.Catalog;
 
   const STAGE_MULTS = {
     "-6": 2 / 8, "-5": 2 / 7, "-4": 2 / 6, "-3": 2 / 5, "-2": 2 / 4, "-1": 2 / 3,
@@ -1433,39 +1433,64 @@ window.PokeAbyss = window.PokeAbyss || {};
     return { damage: finalDmg, effectiveness: eff, crit, stab: hasStab, sheerForceApplied, focusBandSaved };
   }
 
-  // Fórmula de Captura equilibrada (escala bien con PS restantes, estado, BST y tipo de Ball)
-  function getCaptureChance(enemy, ballType, dexUnlockedCount = 27) {
-    const ballMultMap = { pokeball: 1.0, greatball: 1.75, ultraball: 2.5, rogueball: 3.5, masterball: -1 };
-    const ballMult = ballMultMap[ballType] ?? 1.0;
-    if (ballMult === -1) return 1.0;
+  const BALL_MULT_MAP = { pokeball: 1.0, greatball: 1.5, ultraball: 2.0, rogueball: 3.0, masterball: -1 };
 
-    const baseRate = enemy.isBoss ? 45 : Math.max(60, 255 - Math.floor((enemy.bst || 320) * 0.28));
-    const statusMult = (enemy.status === "slp" || enemy.status === "frz") ? 2.5
-      : (enemy.status ? 1.5 : 1.0);
-    const maxHp = Math.max(1, enemy.maxHp || 1);
-    const curHp = Math.max(0, enemy.hp || 0);
+  function _getCaptureParams(enemy, ballType, dexUnlockedCount = 27) {
+    const ballMult = BALL_MULT_MAP[ballType] ?? 1.0;
+    if (ballMult === -1) return { guaranteed: true, a: 255, p: 1, critProb: 0 };
+
+    const catchRate = Number.isFinite(enemy?.catchRate)
+      ? Math.max(3, Math.min(255, enemy.catchRate))
+      : inferCatchRate(enemy?.id || 0, enemy?.cost || 3, enemy?.stage || 1);
+    const statusMult = (enemy?.status === "slp" || enemy?.status === "frz") ? 2.5
+      : (enemy?.status ? 1.5 : 1.0);
+    const maxHp = Math.max(1, enemy?.maxHp || 1);
+    const curHp = Math.max(0, Math.min(maxHp, enemy?.hp ?? maxHp));
     const hpFactor = (3 * maxHp - 2 * curHp) / (3 * maxHp);
 
-    // Ratio directo: de ~20-40% con Poké Ball a PS llenos hasta 100% con PS bajos / estado / Ultra o Rogue Ball
-    const modCatchRate = Math.min(255, Math.max(1, Math.round(hpFactor * baseRate * ballMult * statusMult)));
-    if (modCatchRate >= 255) return 1.0;
+    const a = hpFactor * catchRate * ballMult * statusMult;
+    if (a >= 255) return { guaranteed: true, a, p: 1, critProb: 0 };
 
-    const shakeProb = Math.min(1, 1 / Math.pow(255 / modCatchRate, 0.1875));
-    const dexMult = dexUnlockedCount > 600 ? 2 : (dexUnlockedCount > 200 ? 1 : 0.75);
-    const critChance = Math.min(0.5, (dexMult * modCatchRate) / 512);
-    const fullProb = critChance * shakeProb + (1 - critChance) * Math.pow(shakeProb, 3);
-    return Math.max(0.05, Math.min(0.99, fullProb));
+    const b = Math.floor(65536 / Math.pow(255 / Math.max(0.5, a), 0.1875));
+    const p = Math.min(1, b / 65536);
+    const dexMult = dexUnlockedCount > 600 ? 2.5
+      : dexUnlockedCount > 450 ? 2.0
+      : dexUnlockedCount > 300 ? 1.5
+      : dexUnlockedCount > 150 ? 1.0
+      : dexUnlockedCount >= 30 ? 0.5 : 0;
+    const critProb = Math.min(0.35, (a * dexMult) / (6 * 255));
+    return { guaranteed: false, a, p, critProb };
+  }
+
+  // Fórmula oficial Gen 6–9 (PS máx/actual, catchRate real, bola, estado, 4 sacudidas + captura crítica)
+  function getCaptureChance(enemy, ballType, dexUnlockedCount = 27) {
+    const { guaranteed, p, critProb } = _getCaptureParams(enemy, ballType, dexUnlockedCount);
+    if (guaranteed) return 1.0;
+    const fullProb = critProb * p + (1 - critProb) * Math.pow(p, 4);
+    return Math.max(0.01, Math.min(0.999, fullProb));
   }
 
   function computePokeRogueCapture(enemy, ballType, dexUnlockedCount = 27) {
-    if (ballType === "masterball") return { caught: true, shakes: 3, critical: true, chancePct: 100 };
+    if (ballType === "masterball") {
+      return { caught: true, shakes: 3, critical: true, chancePct: 100 };
+    }
+    const { guaranteed, p, critProb } = _getCaptureParams(enemy, ballType, dexUnlockedCount);
+    const chancePct = guaranteed ? 100 : Math.round(getCaptureChance(enemy, ballType, dexUnlockedCount) * 100);
+    if (guaranteed) return { caught: true, shakes: 3, critical: false, chancePct: 100 };
 
-    const chance = getCaptureChance(enemy, ballType, dexUnlockedCount);
-    const roll = Math.random();
-    const caught = roll < chance;
-    const isCritical = caught && Math.random() < Math.min(0.35, chance * 0.35);
-    const shakes = caught ? 3 : Math.min(2, Math.floor((roll / Math.max(0.01, 1 - chance)) * 3));
-    return { caught, shakes, critical: isCritical, chancePct: Math.round(chance * 100) };
+    const isCritical = Math.random() < critProb;
+    if (isCritical) {
+      const caught = Math.random() < p;
+      return { caught, shakes: caught ? 1 : 0, critical: true, chancePct };
+    }
+
+    let passed = 0;
+    for (let i = 0; i < 4; i++) {
+      if (Math.random() < p) passed++;
+      else break;
+    }
+    const caught = passed === 4;
+    return { caught, shakes: caught ? 3 : Math.min(3, passed), critical: false, chancePct };
   }
 
   ns.BattleMath = {
@@ -3190,7 +3215,7 @@ window.PokeAbyss = window.PokeAbyss || {};
 
 (function (ns) {
   const { TYPE_COLORS, BIOMES, ITEMS, RELICS, STARTER_IDS, SEED_POKEMON, NATURES, getSpriteUrl, buildDefaultMoves, loadFullPokedex, isBaseSpecies, getSpecialMoves, getEvolutionInfo, fetchSpeciesById, getEffectiveCost, getLearnsetForSpecies } = ns.Catalog;
-  const { computeStats, calculateDamage, computePokeRogueCapture, getFloorLevelProfile, getXpForNextLevel, calculateBattleExp, canInflictStatus, checkMoveAccuracy, hasTrait, countHeld, getAbilityImmunityEffect } = ns.BattleMath;
+  const { computeStats, calculateDamage, computePokeRogueCapture, getCaptureChance, getFloorLevelProfile, getXpForNextLevel, calculateBattleExp, canInflictStatus, checkMoveAccuracy, hasTrait, countHeld, getAbilityImmunityEffect } = ns.BattleMath;
   const { PhaseManager } = ns.PhaseManager ? ns : { PhaseManager: ns.PhaseManager };
   const { chooseEnemyAction, getLuckInfo, rollRewardChoices, generateThreeDoors, generateNextBiomeDoors } = ns.AIRewards;
   const { BattleRenderer, updateBattleHUD, renderMoveButtons } = ns.BattleHUD;
@@ -4673,6 +4698,17 @@ window.PokeAbyss = window.PokeAbyss || {};
       document.querySelectorAll("#console-actions button").forEach(b => { b.disabled = locked; });
     }
 
+    _canCaptureEnemy(enemy) {
+      if (!enemy || enemy.isTrainer) return { ok: false, reason: "Combate de entrenador" };
+      if (enemy.isBoss && enemy.bossSegments > 1) {
+        const lastThreshold = Math.ceil(enemy.maxHp / enemy.bossSegments);
+        if (enemy.hp > lastThreshold) {
+          return { ok: false, reason: "Rompe escudos (último tramo)" };
+        }
+      }
+      return { ok: true, reason: "" };
+    }
+
     _showMainCommands() {
       const player = this._getActivePlayer();
       const enemy = this.run.enemyParty[this.run.enemyIdx];
@@ -4683,11 +4719,13 @@ window.PokeAbyss = window.PokeAbyss || {};
       this._consoleSubmenu = "main";
       updateBattleHUD(this.run, enemy, player, id => !!this.meta.unlocked[id]);
       const box = document.getElementById("console-actions");
+      box.className = "console-actions";
+      const cap = this._canCaptureEnemy(enemy);
       box.innerHTML = `
         <button class="action-btn" onclick="game.openMovesMenu()"><div>⚔ LUCHAR</div><div class="move-meta">Elegir ataque</div></button>
-        <button class="action-btn" onclick="game.openBagMenu()"><div>🎒 MOCHILA</div><div class="move-meta">Pociones y Balls</div></button>
+        <button class="action-btn" onclick="game.openBagMenu()"><div>🎒 MOCHILA</div><div class="move-meta">Pociones y objetos</div></button>
         <button class="action-btn" onclick="game.openPartyMenu()"><div>◉ POKÉMON</div><div class="move-meta">Cambiar aliado</div></button>
-        <button class="action-btn" onclick="game.throwDefaultBall()" ${enemy?.isTrainer ? "disabled" : ""}><div>◓ CAPTURAR</div><div class="move-meta">${enemy?.isTrainer ? "Combate entrenador" : "Lanzar Poké Ball"}</div></button>
+        <button class="action-btn" onclick="game.openBallsMenu()" ${enemy?.isTrainer ? "disabled" : ""}><div>◓ CAPTURAR</div><div class="move-meta">${cap.ok ? "Elegir Poké Ball" : cap.reason}</div></button>
       `;
     }
 
@@ -4697,6 +4735,7 @@ window.PokeAbyss = window.PokeAbyss || {};
       const player = this._getActivePlayer();
       const enemy = this.run.enemyParty[this.run.enemyIdx];
       const box = document.getElementById("console-actions");
+      box.className = "console-actions";
       renderMoveButtons(box, player, enemy, this.run.invertTypes, moveIdx => {
         this._queueTurnWithPlayerMove(moveIdx);
       }, () => this._showMainCommands());
@@ -5229,46 +5268,105 @@ window.PokeAbyss = window.PokeAbyss || {};
       }
     }
 
-    throwDefaultBall() {
-      const order = ["rogueball", "ultraball", "greatball", "pokeball", "masterball"];
-      const avail = order.find(k => (this.run.bag[k] || 0) > 0);
-      if (!avail) {
+    openBallsMenu() {
+      if (this._consoleLocked) return;
+      const enemy = this.run.enemyParty[this.run.enemyIdx];
+      const cap = this._canCaptureEnemy(enemy);
+      if (!cap.ok) {
+        this._setDialog(`No puedes capturar a ${enemy?.name || "este objetivo"}.`, cap.reason);
+        this._logBattle(`Captura bloqueada: ${cap.reason}.`, "minor");
+        return;
+      }
+      this._consoleSubmenu = "balls";
+      const box = document.getElementById("console-actions");
+      box.className = "console-actions grid-balls";
+      const dexCount = Object.keys(this.meta.unlocked || {}).length;
+      const ballDefs = [
+        { key: "pokeball", name: "Poké Ball", mult: "x1.0" },
+        { key: "greatball", name: "Super Ball", mult: "x1.5" },
+        { key: "ultraball", name: "Ultra Ball", mult: "x2.0" },
+        { key: "rogueball", name: "Rogue Ball", mult: "x3.0" },
+        { key: "masterball", name: "Master Ball", mult: "100%" }
+      ];
+      const avail = ballDefs.filter(b => (this.run.bag[b.key] || 0) > 0);
+      if (avail.length === 0) {
+        box.innerHTML = `<button class="action-btn" disabled><div>SIN POKÉ BALLS</div><div class="move-meta">Compra en la tienda</div></button>` +
+          `<button class="action-btn" onclick="game._showMainCommands()"><div>↩ VOLVER</div></button>`;
         this._setDialog("¡No te quedan Poké Balls en la mochila!");
         return;
       }
-      this.attemptCapture(avail);
+      box.innerHTML = avail.map(b => {
+        const pct = Math.round(getCaptureChance(enemy, b.key, dexCount) * 100);
+        const qty = this.run.bag[b.key] || 0;
+        return `<button class="action-btn" onclick="game.attemptCapture('${b.key}')"><div>◓ ${b.name} (${qty})</div><div class="move-meta">${b.mult} · ~${pct}%</div></button>`;
+      }).join("") + `<button class="action-btn" onclick="game._showMainCommands()"><div>↩ VOLVER</div><div class="move-meta">Cancelar</div></button>`;
+      this._setDialog(`Elige una Poké Ball para ${enemy.name}.`, `PS: ${enemy.hp}/${enemy.maxHp}${enemy.status ? " · Estado: " + enemy.status.toUpperCase() : ""}`);
+      this._refreshKbFocus();
+    }
+
+    throwDefaultBall() {
+      this.openBallsMenu();
     }
 
     attemptCapture(ballType) {
       const enemy = this.run.enemyParty[this.run.enemyIdx];
-      if (!enemy || enemy.isTrainer) return;
-      if ((this.run.bag[ballType] || 0) <= 0) return;
-
+      const cap = this._canCaptureEnemy(enemy);
+      if (!cap.ok) {
+        this._setDialog(`No puedes capturar a ${enemy?.name || "este objetivo"}.`, cap.reason);
+        return;
+      }
+      if ((this.run.bag[ballType] || 0) <= 0) {
+        this._setDialog("No tienes ese tipo de Poké Ball.");
+        return;
+      }
+      const ballLabels = {
+        pokeball: "Poké Ball", greatball: "Super Ball", ultraball: "Ultra Ball",
+        rogueball: "Rogue Ball", masterball: "Master Ball"
+      };
+      const ballName = ballLabels[ballType] || ballType.toUpperCase();
       this.run.bag[ballType]--;
+
       this.phases.push({
         name: "CapturePhase",
         start: done => {
           const res = computePokeRogueCapture(enemy, ballType, Object.keys(this.meta.unlocked).length);
-          this._setDialog(`¡Lanzaste una ${ballType.toUpperCase()}! (${res.chancePct}% ratio)`, `Sacudidas: ${res.shakes}/3${res.critical ? " · ¡Captura Crítica!" : ""}`);
+          const throwMsg = `¡Lanzaste una ${ballName}! (${res.chancePct}% prob.)`;
+          this._setDialog(throwMsg, res.critical ? "¡Lanzamiento crítico!" : "...");
+          this._logBattle(throwMsg + (res.critical ? " [Crítica]" : ""), "capture");
           this._playSfx("ding", { volume: 0.50, rate: 1.15 });
-          setTimeout(() => {
+
+          let step = 0;
+          const totalShakes = res.critical ? (res.caught ? 1 : 0) : (res.caught ? 3 : Math.min(3, res.shakes));
+          const doShake = () => {
+            if (step < totalShakes) {
+              step++;
+              this._playSfx("ding", { volume: 0.34, rate: 0.9 + step * 0.08 });
+              this._setDialog(`¡${ballName} se mueve... (${step})`, res.critical ? "¡Captura crítica en curso!" : "...");
+              setTimeout(doShake, this._delay(440));
+              return;
+            }
             if (res.caught) {
               this._playSfx("caught", { volume: 0.90, duckBgm: 0.16, duckMs: 3600 });
               this._registerCaughtPokemon(enemy);
-              this._setDialog(`¡${enemy.name} ha sido capturado!`);
+              const okMsg = `¡${enemy.name} ha sido capturado con ${ballName}!`;
+              this._setDialog(okMsg);
+              this._logBattle(okMsg, "capture");
               setTimeout(() => {
                 done();
                 this._onBattleVictory(true);
-              }, 750);
+              }, this._delay(800));
             } else {
               this._playSfx("stat_down", { volume: 0.50, rate: 1.12 });
-              this._setDialog(`¡Oh no! ${enemy.name} se ha liberado.`);
+              const failMsg = `¡Oh no! ${enemy.name} se ha liberado (${totalShakes} sacudida${totalShakes === 1 ? "" : "s"}).`;
+              this._setDialog(failMsg);
+              this._logBattle(failMsg, "capture");
               setTimeout(() => {
                 done();
                 this._queueEnemyResponseOnly();
-              }, 700);
+              }, this._delay(650));
             }
-          }, 800);
+          };
+          setTimeout(doShake, this._delay(440));
         }
       });
     }
@@ -5337,8 +5435,10 @@ window.PokeAbyss = window.PokeAbyss || {};
             const nextEn = this.run.enemyParty[this.run.enemyIdx];
             this.renderer.setBattleSprites(player, nextEn);
             updateBattleHUD(this.run, nextEn, player, id => !!this.meta.unlocked[id]);
-            this._setDialog(`¡El rival retiró a su Pokémon y envió a ${nextEn.name}!`);
-            setTimeout(done, 700);
+            const swMsg = `¡El rival retiró a su Pokémon y envió a ${nextEn.name}!`;
+            this._setDialog(swMsg);
+            this._logBattle(swMsg, "action");
+            setTimeout(done, this._delay(700));
           }
         });
         this._pushAttackPhase(player, () => this.run.enemyParty[this.run.enemyIdx], pMove, true);
@@ -6814,7 +6914,9 @@ window.PokeAbyss = window.PokeAbyss || {};
           mon.moves.push({ ...mv, pp: mv.maxPp });
           learnedNow.push(mv.name);
           this._playSfx("ding", { volume: 0.50 });
-          this._setDialog(`¡${mon.name} aprendió ${mv.name}!`);
+          const lm = `¡${mon.name} aprendió ${mv.name}!`;
+          this._setDialog(lm);
+          this._logBattle(lm, "levelup");
         } else {
           const dup = this._pendingMoveLearns.some(p => p.mon.uid === mon.uid && p.move.name === mv.name);
           if (!dup) {
@@ -6842,7 +6944,9 @@ window.PokeAbyss = window.PokeAbyss || {};
         if (entry.mon.moves.length < 4) {
           entry.mon.moves.push({ ...entry.move, pp: entry.move.maxPp });
           this._playSfx("ding", { volume: 0.50 });
-          this._setDialog(`¡${entry.mon.name} aprendió ${entry.move.name}!`);
+          const lm = `¡${entry.mon.name} aprendió ${entry.move.name}!`;
+          this._setDialog(lm);
+          this._logBattle(lm, "levelup");
           continue;
         }
         this._openMoveLearnModal(entry, () => this._runPendingMoveLearns(finish));
