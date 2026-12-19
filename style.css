@@ -3430,3 +3430,14 @@ img.shiny-t3 { filter: hue-rotate(305deg) saturate(1.4); }
 @media (prefers-reduced-motion: reduce) {
   .soul-cell.all-moves { animation: none !important; }
 }
+
+/* Navegación compacta dentro del menú desplegable (ESC) */
+.options-nav-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.options-nav-grid .px-btn {
+  width: 100%;
+  text-align: center;
+}

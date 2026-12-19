@@ -49,12 +49,7 @@
       <span id="top-user-badge" class="user-pill" style="display:none;" title="Cuenta conectada"></span>
     </div>
     <nav class="controls">
-      <button class="px-btn sm" onclick="game.goTitle()">MENÚ</button>
-      <button class="px-btn sm" onclick="game.openHub()">ALMAS / EQUIPO</button>
-      <button class="px-btn sm gold" onclick="game.openTcg()">SOBRES TCG (<span id="top-pack-count">0</span>)</button>
-      <button class="px-btn sm" id="btn-sound" onclick="game.toggleSound()">SONIDO: ON</button>
-      <button class="px-btn sm" id="btn-options" onclick="game.toggleOptionsMenu()" title="Opciones (ESC)">⚙ OPCIONES</button>
-      <button class="px-btn sm crimson" onclick="game.toggleSandbox()">⚙ SANDBOX</button>
+      <button class="px-btn sm" id="btn-options" onclick="game.toggleOptionsMenu()" title="Menú y opciones (ESC)">⚙ MENÚ [ESC]</button>
     </nav>
   </header>
 
@@ -496,6 +491,16 @@
       </div>
 
       <div class="options-section">
+        <div class="options-sec-label">NAVEGACIÓN</div>
+        <div class="options-nav-grid">
+          <button class="px-btn sm opt-kb-item" id="opt-go-title-btn" onclick="game.closeOptionsMenu(); game.goTitle();">MENÚ</button>
+          <button class="px-btn sm opt-kb-item" id="opt-open-hub-btn" onclick="game.closeOptionsMenu(); game.openHub();">ALMAS / EQUIPO</button>
+          <button class="px-btn sm gold opt-kb-item" id="opt-open-tcg-btn" onclick="game.closeOptionsMenu(); game.openTcg();">SOBRES TCG (<span id="top-pack-count">0</span>)</button>
+          <button class="px-btn sm crimson opt-kb-item" id="opt-sandbox-btn" style="display:none;" onclick="game.toggleSandbox(); game.closeOptionsMenu();">⚙ SANDBOX</button>
+        </div>
+      </div>
+
+      <div class="options-section">
         <div class="options-sec-label">AUDIO</div>
         <div class="options-row">
           <span>Sonido y música</span>
@@ -538,7 +543,6 @@
       </div>
 
       <div class="options-section options-actions">
-        <button class="px-btn opt-kb-item" id="opt-go-title-btn" onclick="game.closeOptionsMenu(); game.goTitle();">IR AL MENÚ PRINCIPAL</button>
         <button class="px-btn crimson opt-kb-item" id="opt-logout-btn" onclick="game.requestLogout()">CERRAR SESIÓN</button>
 
         <div id="opt-logout-confirm" class="options-confirm-box" style="display:none;">

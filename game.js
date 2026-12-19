@@ -4322,8 +4322,30 @@ window.PokeAbyss = window.PokeAbyss || {};
       }
       this._updateBootAudioHint();
       this._refreshTopBar();
+      this._syncSandboxAccess();
       this._switchScreen("screen-title");
       this.renderer.renderTitle(document.getElementById("title-canvas"));
+    }
+
+    _isSandboxAllowed() {
+      if (!this.currentSession) return false;
+      const key = String(this.currentSession.key || this.currentSession.username || "").trim().toLowerCase();
+      return key === "hugo";
+    }
+
+    _syncSandboxAccess() {
+      const allowed = this._isSandboxAllowed();
+      const sbBar = document.getElementById("sandbox-bar");
+      const sbBtn = document.getElementById("opt-sandbox-btn");
+      if (!allowed && sbBar && sbBar.classList.contains("open")) {
+        sbBar.classList.remove("open");
+        applyFixedStageScale();
+      }
+      if (sbBtn) {
+        sbBtn.style.display = allowed ? "" : "none";
+        const isOpen = !!(sbBar && sbBar.classList.contains("open"));
+        sbBtn.textContent = isOpen ? "⚙ SANDBOX: ON" : "⚙ SANDBOX";
+      }
     }
 
     openOptionsMenu() {
@@ -4338,21 +4360,29 @@ window.PokeAbyss = window.PokeAbyss || {};
       const optFloor = document.getElementById("opt-max-floor");
       const optSouls = document.getElementById("opt-souls");
       const optPacks = document.getElementById("opt-packs");
+      const topPack = document.getElementById("top-pack-count");
       const optLogoutUser = document.getElementById("opt-logout-user");
       const optGoTitle = document.getElementById("opt-go-title-btn");
+      const optOpenHub = document.getElementById("opt-open-hub-btn");
+      const optOpenTcg = document.getElementById("opt-open-tcg-btn");
       if (optUser) optUser.textContent = this.currentSession.username;
       if (optLogoutUser) optLogoutUser.textContent = this.currentSession.username;
       if (optFloor) optFloor.textContent = String(this.meta.maxFloor || 1);
       if (optSouls) optSouls.textContent = `${unlockedCount} / ${this.pokedex.length}`;
       if (optPacks) optPacks.textContent = String(this.meta.packs || 0);
-      if (optGoTitle) {
-        const onTitle = document.getElementById("screen-title")?.classList.contains("active");
-        optGoTitle.style.display = onTitle ? "none" : "";
-      }
+      if (topPack) topPack.textContent = String(this.meta.packs || 0);
+
+      const onTitle = !!document.getElementById("screen-title")?.classList.contains("active");
+      const onHub = !!document.getElementById("screen-hub")?.classList.contains("active");
+      const onTcg = !!document.getElementById("screen-tcg")?.classList.contains("active");
+      if (optGoTitle) optGoTitle.disabled = onTitle;
+      if (optOpenHub) optOpenHub.disabled = onHub;
+      if (optOpenTcg) optOpenTcg.disabled = onTcg;
 
       this.cancelLogout();
       this._syncSoundUI();
       this._syncCombatPrefsUI();
+      this._syncSandboxAccess();
       overlay.style.display = "flex";
       this._refreshKbFocus();
     }
@@ -4440,6 +4470,7 @@ window.PokeAbyss = window.PokeAbyss || {};
       this.selectedTeamIds = [];
 
       document.getElementById("sandbox-bar")?.classList.remove("open");
+      this._syncSandboxAccess();
       applyFixedStageScale();
 
       const badge = document.getElementById("top-user-badge");
@@ -4481,8 +4512,10 @@ window.PokeAbyss = window.PokeAbyss || {};
 
     _refreshTopBar() {
       const unlockedCount = Object.keys(this.meta.unlocked).length;
-      document.getElementById("top-pack-count").textContent = this.meta.packs;
-      document.getElementById("menu-pack-badge").textContent = this.meta.packs;
+      const topPack = document.getElementById("top-pack-count");
+      if (topPack) topPack.textContent = String(this.meta.packs || 0);
+      const menuPack = document.getElementById("menu-pack-badge");
+      if (menuPack) menuPack.textContent = String(this.meta.packs || 0);
       const statsPill = document.getElementById("title-stats-pill");
       if (statsPill) {
         statsPill.innerHTML = `PISO MÁXIMO: ${this.meta.maxFloor} / 300<br />ALMAS: ${unlockedCount} / ${this.pokedex.length}<br />SOBRES TCG: ${this.meta.packs}`;
@@ -4621,8 +4654,9 @@ window.PokeAbyss = window.PokeAbyss || {};
     }
 
     toggleSandbox() {
-      if (!this.currentSession) return;
+      if (!this.currentSession || !this._isSandboxAllowed()) return;
       document.getElementById("sandbox-bar").classList.toggle("open");
+      this._syncSandboxAccess();
       applyFixedStageScale();
     }
 
@@ -8390,6 +8424,7 @@ window.PokeAbyss = window.PokeAbyss || {};
         const items = Array.from(document.querySelectorAll("#arena-overlay .reward-card:not(.sold), #arena-overlay button:not(:disabled)"));
         if (key === "Escape") {
           if (this.sceneMode === "shop") this._finishSpecialRoom();
+          else this.openOptionsMenu();
           return;
         }
         if (!items.length) return;
