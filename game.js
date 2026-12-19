@@ -9190,8 +9190,8 @@ window.addEventListener('keydown', unlockMenuAudio);
         const prevLevel = m.level || 1;
         const prevMaxHp = m.maxHp || 1;
         m.level = setExact
-          ? Math.max(1, Math.min(100, amount))
-          : Math.min(100, prevLevel + amount);
+          ? Math.max(1, Math.min(200, amount))
+          : Math.min(200, prevLevel + amount);
         m.nextXp = (ns.BattleMath && ns.BattleMath.getXpForNextLevel) ? ns.BattleMath.getXpForNextLevel(m.level) : (m.level * 28);
         if (m.level !== prevLevel) {
           m._evoCancelledAtLevel = null;
