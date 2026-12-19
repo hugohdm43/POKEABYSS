@@ -3441,3 +3441,38 @@ img.shiny-t3 { filter: hue-rotate(305deg) saturate(1.4); }
   width: 100%;
   text-align: center;
 }
+
+/* Portada animada en vídeo (#screen-title) con fallback a #title-canvas */
+#screen-title {
+  position: relative;
+  overflow: hidden;
+}
+#title-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  z-index: 0;
+  pointer-events: none;
+  image-rendering: auto;
+}
+#title-canvas {
+  z-index: 0;
+}
+.title-vignette {
+  z-index: 1;
+}
+.title-hud-top,
+.title-logo-banner,
+.title-lore-footer,
+.title-menu-box {
+  z-index: 2;
+}
+#screen-title.has-title-video #title-canvas {
+  display: none;
+}
+#screen-title.title-video-error #title-video {
+  display: none;
+}

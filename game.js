@@ -4480,6 +4480,7 @@ window.PokeAbyss = window.PokeAbyss || {};
       }
 
       document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+      if (window.syncTitleVideo) window.syncTitleVideo("screen-auth");
       this._refreshTopBar();
       this._showAuthScreen("login");
     }
@@ -4604,6 +4605,7 @@ window.PokeAbyss = window.PokeAbyss || {};
       else if (screenId === "screen-run") this._syncAmbientBackdrop("battle", this.run?.biome, this.run?.floor || 0);
       else this._syncAmbientBackdrop("hub");
       if (window.MENU_MUSIC) window.MENU_MUSIC.syncScreen(screenId);
+      if (window.syncTitleVideo) window.syncTitleVideo(screenId);
     }
 
     _clearEvolutionState() {
@@ -8484,7 +8486,110 @@ window.PokeAbyss = window.PokeAbyss || {};
     }
   }
 
+  function initTitleVideo() {
+    const screen = document.getElementById("screen-title");
+    const video = document.getElementById("title-video");
+    if (!screen || !video) return;
+
+    const pauseSafe = () => {
+      try {
+        if (typeof video.pause === "function") video.pause();
+      } catch (_) {}
+    };
+
+    const reducedMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    if (reducedMotion) {
+      screen.classList.remove("has-title-video");
+      screen.classList.add("title-video-error");
+      pauseSafe();
+      window.syncTitleVideo = function () { pauseSafe(); };
+      return;
+    }
+
+    video.muted = true;
+    video.defaultMuted = true;
+
+    const markError = () => {
+      screen.classList.remove("has-title-video");
+      screen.classList.add("title-video-error");
+      pauseSafe();
+    };
+
+    video.addEventListener("error", markError);
+    video.addEventListener("playing", () => {
+      if (screen.classList.contains("title-video-error")) {
+        screen.classList.remove("title-video-error");
+      }
+      screen.classList.add("has-title-video");
+    });
+
+    if (video.error) {
+      markError();
+    }
+
+    let retryArmed = false;
+    const armRetry = () => {
+      if (retryArmed) return;
+      retryArmed = true;
+      const onGesture = () => {
+        retryArmed = false;
+        window.removeEventListener("pointerdown", onGesture);
+        window.removeEventListener("keydown", onGesture);
+        if (screen.classList.contains("active") && !screen.classList.contains("title-video-error") && !document.hidden) {
+          tryPlay();
+        }
+      };
+      window.addEventListener("pointerdown", onGesture, { once: true });
+      window.addEventListener("keydown", onGesture, { once: true });
+    };
+
+    const tryPlay = () => {
+      if (!screen.classList.contains("active") || screen.classList.contains("title-video-error") || document.hidden) {
+        return;
+      }
+      video.muted = true;
+      video.defaultMuted = true;
+      if (typeof video.play !== "function") return;
+      let playPromise;
+      try {
+        playPromise = video.play();
+      } catch (err) {
+        if (!err || err.name !== "AbortError") armRetry();
+        return;
+      }
+      if (playPromise && typeof playPromise.catch === "function") {
+        playPromise.catch(err => {
+          if (err && err.name === "AbortError") return;
+          armRetry();
+        });
+      }
+    };
+
+    window.syncTitleVideo = function (screenId) {
+      if (screenId === "screen-title") {
+        tryPlay();
+      } else {
+        pauseSafe();
+      }
+    };
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        pauseSafe();
+      } else if (screen.classList.contains("active")) {
+        tryPlay();
+      }
+    });
+
+    if (screen.classList.contains("active")) {
+      tryPlay();
+    } else {
+      pauseSafe();
+    }
+  }
+
   window.addEventListener("DOMContentLoaded", () => {
+    initTitleVideo();
     window.game = new PokeAbyssGame();
     window.addEventListener("keydown", e => window.game.handleKeyDown(e));
   });
