@@ -3360,7 +3360,7 @@ window.PokeAbyss = window.PokeAbyss || {};
         if (raw) {
           const parsed = JSON.parse(raw);
           const merged = { ...fallback, ...parsed, unlocked: { ...fallback.unlocked, ...(parsed.unlocked || {}) } };
-          if (!merged.packsByTier) {
+          if (!parsed.packsByTier) {
             const existing = Math.max(0, Number(parsed.packs) || 0);
             merged.packsByTier = { basico: existing, elite: 0, maestro: 0 };
           }
