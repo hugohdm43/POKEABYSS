@@ -123,44 +123,60 @@ window.PokeAbyss = window.PokeAbyss || {};
 
   const ITEMS = [
     // TIER 1: COMÚN
-    { id: "pokeball_x5", name: "Poké Ball x5", tier: "comun", price: 250, kind: "ball", ballType: "pokeball", qty: 5, sprite: ITEM_SPRITE_BASE + "poke-ball.png", desc: "5 Poké Balls estándar." },
-    { id: "potion", name: "Poción", tier: "comun", price: 180, kind: "heal", healPct: 0.25, sprite: ITEM_SPRITE_BASE + "potion.png", desc: "Restaura 25% PS a un Pokémon." },
-    { id: "superpotion", name: "Superpoción", tier: "comun", price: 320, kind: "heal", healPct: 0.50, sprite: ITEM_SPRITE_BASE + "super-potion.png", desc: "Restaura 50% PS a un Pokémon." },
-    { id: "ether", name: "Éter", tier: "comun", price: 260, kind: "pp", ppAmt: 10, sprite: ITEM_SPRITE_BASE + "ether.png", desc: "Restaura 10 PP a todos los ataques." },
-    { id: "revive", name: "Revivir", tier: "comun", price: 450, kind: "revive", healPct: 0.50, sprite: ITEM_SPRITE_BASE + "revive.png", desc: "Revive a un aliado con 50% PS." },
-    { id: "sitrus_berry", name: "Baya Zidra", tier: "comun", price: 220, kind: "held", heldId: "sitrus_berry", sprite: ITEM_SPRITE_BASE + "sitrus-berry.png", desc: "Equipable: cura 25% PS al bajar del 50%." },
-    { id: "lum_berry", name: "Baya Ziuela", tier: "comun", price: 240, kind: "held", heldId: "lum_berry", sprite: ITEM_SPRITE_BASE + "lum-berry.png", desc: "Equipable: cura cualquier estado alterado." },
-    { id: "nugget", name: "Pepita", tier: "comun", price: 0, kind: "money", moneyAmt: 650, sprite: ITEM_SPRITE_BASE + "nugget.png", desc: "Otorga 650 P al instante." },
+    { id: "pokeball_x5", name: "Poké Ball x5", tier: "comun", price: 240, kind: "ball", ballType: "pokeball", qty: 5, sprite: ITEM_SPRITE_BASE + "poke-ball.png", desc: "5 Poké Balls estándar (x1.0)." },
+    { id: "potion", name: "Poción", tier: "comun", price: 150, kind: "heal", bagKey: "potion", healPct: 0.25, sprite: ITEM_SPRITE_BASE + "potion.png", desc: "Restaura 25% PS a un Pokémon." },
+    { id: "superpotion", name: "Superpoción", tier: "comun", price: 280, kind: "heal", bagKey: "superpotion", healPct: 0.50, sprite: ITEM_SPRITE_BASE + "super-potion.png", desc: "Restaura 50% PS a un Pokémon." },
+    { id: "ether", name: "Éter", tier: "comun", price: 230, kind: "pp", bagKey: "ether", ppAmt: 10, sprite: ITEM_SPRITE_BASE + "ether.png", desc: "Restaura 10 PP a todos los ataques." },
+    { id: "revive", name: "Revivir", tier: "comun", price: 420, kind: "revive", bagKey: "revive", healPct: 0.50, sprite: ITEM_SPRITE_BASE + "revive.png", desc: "Revive a un aliado con 50% PS." },
+    { id: "fullheal", name: "Cura Total", tier: "comun", price: 220, kind: "status", bagKey: "fullheal", sprite: ITEM_SPRITE_BASE + "full-heal.png", desc: "Cura problemas de estado del equipo." },
+    { id: "x_attack", name: "Ataque X", tier: "comun", price: 260, kind: "bag_item", bagKey: "x_attack", qty: 1, sprite: ITEM_SPRITE_BASE + "x-attack.png", desc: "Mochila: +2 Atq/At.Esp en combate." },
+    { id: "x_defense", name: "Defensa X", tier: "comun", price: 260, kind: "bag_item", bagKey: "x_defense", qty: 1, sprite: ITEM_SPRITE_BASE + "x-defense.png", desc: "Mochila: +2 Def/Def.Esp en combate." },
+    { id: "x_speed", name: "Velocidad X", tier: "comun", price: 260, kind: "bag_item", bagKey: "x_speed", qty: 1, sprite: ITEM_SPRITE_BASE + "x-speed.png", desc: "Mochila: +2 Velocidad en combate." },
+    { id: "sitrus_berry", name: "Baya Zidra", tier: "comun", price: 210, kind: "held", heldId: "sitrus_berry", sprite: ITEM_SPRITE_BASE + "sitrus-berry.png", desc: "Equipable: cura 25% PS al bajar del 50%." },
+    { id: "lum_berry", name: "Baya Ziuela", tier: "comun", price: 230, kind: "held", heldId: "lum_berry", sprite: ITEM_SPRITE_BASE + "lum-berry.png", desc: "Equipable: cura cualquier estado alterado." },
+    { id: "nugget", name: "Pepita", tier: "comun", price: 0, kind: "money", moneyBase: 320, moneyPerFloor: 18, sprite: ITEM_SPRITE_BASE + "nugget.png", desc: "Oro instantáneo (escala con el piso)." },
 
     // TIER 2: RARO
-    { id: "greatball_x3", name: "Super Ball x3", tier: "raro", price: 420, kind: "ball", ballType: "greatball", qty: 3, sprite: ITEM_SPRITE_BASE + "great-ball.png", desc: "3 Super Balls (ratio x1.5)." },
-    { id: "hyperpotion", name: "Hiperpoción", tier: "raro", price: 520, kind: "heal", healPct: 0.75, sprite: ITEM_SPRITE_BASE + "hyper-potion.png", desc: "Restaura 75% PS a un Pokémon." },
-    { id: "fullheal", name: "Cura Total", tier: "raro", price: 300, kind: "status", sprite: ITEM_SPRITE_BASE + "full-heal.png", desc: "Cura problemas de estado del equipo." },
+    { id: "greatball_x3", name: "Super Ball x3", tier: "raro", price: 400, kind: "ball", ballType: "greatball", qty: 3, sprite: ITEM_SPRITE_BASE + "great-ball.png", desc: "3 Super Balls (ratio x1.5)." },
+    { id: "hyperpotion", name: "Hiperpoción", tier: "raro", price: 480, kind: "heal", bagKey: "hyperpotion", healPct: 0.75, sprite: ITEM_SPRITE_BASE + "hyper-potion.png", desc: "Restaura 75% PS a un Pokémon." },
+    { id: "elixir", name: "Elixir", tier: "raro", price: 460, kind: "pp", bagKey: "elixir", ppAmt: 99, sprite: ITEM_SPRITE_BASE + "elixir.png", desc: "Restaura todos los PP de un Pokémon." },
     { id: "linking_cord", name: "Cordón Unión / Piedra", tier: "raro", price: 650, kind: "evolve", sprite: ITEM_SPRITE_BASE + "oval-stone.png", desc: "Evoluciona un Pokémon compatible del equipo." },
-    { id: "charcoal", name: "Potenciador Elemental", tier: "raro", price: 580, kind: "held", heldId: "type_boost", sprite: ITEM_SPRITE_BASE + "charcoal.png", desc: "Equipable: +20% potencia en ataques STAB (acumulable)." },
-    { id: "protein", name: "Vitamina Ofensiva", tier: "raro", price: 600, kind: "vitamin", stat: "atk", sprite: ITEM_SPRITE_BASE + "protein.png", desc: "+10% permanente en Ataque/At.Esp en esta run." },
-    { id: "tcg_basic", name: "Sobre del Abismo", tier: "raro", price: 750, kind: "pack", packTier: "basic", sprite: ITEM_SPRITE_BASE + "premier-ball.png", desc: "Añade 1 Sobre TCG Básico a tu cuenta." },
+    { id: "charcoal", name: "Potenciador Elemental", tier: "raro", price: 560, kind: "held", heldId: "type_boost", sprite: ITEM_SPRITE_BASE + "charcoal.png", desc: "Equipable: +20% potencia en ataques STAB." },
+    { id: "wide_lens", name: "Lupa", tier: "raro", price: 540, kind: "held", heldId: "wide_lens", sprite: ITEM_SPRITE_BASE + "wide-lens.png", desc: "Equipable: +10% precisión (acumulable)." },
+    { id: "shell_bell", name: "Campana Concha", tier: "raro", price: 620, kind: "held", heldId: "shell_bell", sprite: ITEM_SPRITE_BASE + "shell-bell.png", desc: "Equipable: recupera 1/8 del daño infligido." },
+    { id: "rocky_helmet", name: "Casco Dentado", tier: "raro", price: 600, kind: "held", heldId: "rocky_helmet", sprite: ITEM_SPRITE_BASE + "rocky-helmet.png", desc: "Equipable: daña 1/6 PS ante golpes físicos." },
+    { id: "protein", name: "Proteína / Calcio", tier: "raro", price: 550, kind: "vitamin", stats: ["atk", "spa"], evAmt: 32, sprite: ITEM_SPRITE_BASE + "protein.png", desc: "+32 EV en Ataque y At.Esp (máx. 252/510)." },
+    { id: "iron", name: "Hierro / Zinc", tier: "raro", price: 550, kind: "vitamin", stats: ["def", "spd"], evAmt: 32, sprite: ITEM_SPRITE_BASE + "iron.png", desc: "+32 EV en Defensa y Def.Esp (máx. 252/510)." },
+    { id: "carbos", name: "Carburante", tier: "raro", price: 520, kind: "vitamin", stats: ["spe"], evAmt: 32, sprite: ITEM_SPRITE_BASE + "carbos.png", desc: "+32 EV en Velocidad (máx. 252/510)." },
+    { id: "big_nugget", name: "Maxipepita", tier: "raro", price: 0, kind: "money", moneyBase: 700, moneyPerFloor: 32, sprite: ITEM_SPRITE_BASE + "big-nugget.png", desc: "Gran botín de oro (escala con el piso)." },
+    { id: "tcg_basic", name: "Sobre del Abismo", tier: "raro", price: 780, kind: "pack", packTier: "basic", sprite: ITEM_SPRITE_BASE + "premier-ball.png", desc: "Añade 1 Sobre TCG Negro a tu cuenta." },
 
     // TIER 3: ÉPICO
-    { id: "ultraball_x3", name: "Ultra Ball x3", tier: "epico", price: 780, kind: "ball", ballType: "ultraball", qty: 3, sprite: ITEM_SPRITE_BASE + "ultra-ball.png", desc: "3 Ultra Balls (ratio x2.0)." },
-    { id: "maxpotion", name: "Poción Máxima", tier: "epico", price: 820, kind: "heal", healPct: 1.0, sprite: ITEM_SPRITE_BASE + "max-potion.png", desc: "Restaura el 100% de PS." },
+    { id: "ultraball_x3", name: "Ultra Ball x3", tier: "epico", price: 750, kind: "ball", ballType: "ultraball", qty: 3, sprite: ITEM_SPRITE_BASE + "ultra-ball.png", desc: "3 Ultra Balls (ratio x2.0)." },
+    { id: "maxpotion", name: "Poción Máxima", tier: "epico", price: 780, kind: "heal", bagKey: "maxpotion", healPct: 1.0, sprite: ITEM_SPRITE_BASE + "max-potion.png", desc: "Restaura el 100% de PS." },
+    { id: "maxrevive", name: "Revivir Máximo", tier: "epico", price: 920, kind: "revive", bagKey: "maxrevive", healPct: 1.0, sprite: ITEM_SPRITE_BASE + "max-revive.png", desc: "Revive a un aliado con 100% PS." },
     { id: "rarecandy", name: "Caramelo Raro", tier: "epico", price: 700, kind: "candy", lvlAmt: 1, sprite: ITEM_SPRITE_BASE + "rare-candy.png", desc: "+1 Nivel a un Pokémon del equipo." },
-    { id: "silver_cap", name: "Chapa Plateada", tier: "epico", price: 1100, kind: "iv_cap", capMode: "single", sprite: ITEM_SPRITE_BASE + "bottle-cap.png", desc: "Sube un IV a 31 en la run y lo guarda en el Hub." },
-    { id: "life_orb", name: "Vidasfera", tier: "epico", price: 950, kind: "held", heldId: "life_orb", sprite: ITEM_SPRITE_BASE + "life-orb.png", desc: "Equipable: +30% daño a cambio de 10% PS por ataque." },
-    { id: "amulet_coin", name: "Amuleto Moneda", tier: "epico", price: 900, kind: "relic", relicId: "amulet_coin", sprite: ITEM_SPRITE_BASE + "amulet-coin.png", desc: "Inventario jugador: +25% dinero ganado tras combatir." },
+    { id: "silver_cap", name: "Chapa Plateada", tier: "epico", price: 1100, kind: "iv_cap", capMode: "single", sprite: ITEM_SPRITE_BASE + "bottle-cap.png", desc: "Sube un IV a 31 en la run y en el Hub." },
+    { id: "life_orb", name: "Vidasfera", tier: "epico", price: 950, kind: "held", heldId: "life_orb", sprite: ITEM_SPRITE_BASE + "life-orb.png", desc: "Equipable: +30% daño por 10% PS al atacar." },
+    { id: "scope_lens", name: "Periscopio", tier: "epico", price: 880, kind: "held", heldId: "scope_lens", sprite: ITEM_SPRITE_BASE + "scope-lens.png", desc: "Equipable: +1 etapa de golpe crítico." },
+    { id: "choice_band", name: "Cinta Elegida", tier: "epico", price: 980, kind: "held", heldId: "choice_band", sprite: ITEM_SPRITE_BASE + "choice-band.png", desc: "Equipable: +35% potencia en ataques físicos." },
+    { id: "choice_specs", name: "Gafas Elegidas", tier: "epico", price: 980, kind: "held", heldId: "choice_specs", sprite: ITEM_SPRITE_BASE + "choice-specs.png", desc: "Equipable: +35% potencia en ataques esp." },
+    { id: "lucky_egg", name: "Huevo Suerte", tier: "epico", price: 860, kind: "held", heldId: "lucky_egg", sprite: ITEM_SPRITE_BASE + "lucky-egg.png", desc: "Equipable: +30% EXP ganada (acumulable)." },
+    { id: "amulet_coin", name: "Amuleto Moneda", tier: "epico", price: 900, kind: "relic", relicId: "amulet_coin", sprite: ITEM_SPRITE_BASE + "amulet-coin.png", desc: "Reliquia: +25% dinero tras combatir (acum.)." },
 
     // TIER 4: ROGUE
-    { id: "rogueball_x3", name: "Rogue Ball x3", tier: "rogue", price: 1200, kind: "ball", ballType: "rogueball", qty: 3, sprite: ITEM_SPRITE_BASE + "luxury-ball.png", desc: "3 Rogue Balls (ratio x3.0)." },
-    { id: "leftovers", name: "Restos", tier: "rogue", price: 1150, kind: "held", heldId: "leftovers", sprite: ITEM_SPRITE_BASE + "leftovers.png", desc: "Equipable: cura 1/16 PS cada turno (acumulable)." },
-    { id: "kings_rock", name: "Roca del Rey", tier: "rogue", price: 1100, kind: "held", heldId: "kings_rock", sprite: ITEM_SPRITE_BASE + "kings-rock.png", desc: "Equipable: +12% probabilidad de hacer retroceder." },
-    { id: "focus_band", name: "Banda Focus", tier: "rogue", price: 1150, kind: "held", heldId: "focus_band", sprite: ITEM_SPRITE_BASE + "focus-band.png", desc: "Equipable: +15% probabilidad de resistir a 1 PS." },
-    { id: "tcg_elite", name: "Sobre Espectral", tier: "rogue", price: 1450, kind: "pack", packTier: "elite", sprite: ITEM_SPRITE_BASE + "cherish-ball.png", desc: "Añade 1 Sobre TCG Élite a tu cuenta." },
+    { id: "rogueball_x3", name: "Rogue Ball x3", tier: "rogue", price: 1180, kind: "ball", ballType: "rogueball", qty: 3, sprite: ITEM_SPRITE_BASE + "luxury-ball.png", desc: "3 Rogue Balls (ratio x3.0)." },
+    { id: "leftovers", name: "Restos", tier: "rogue", price: 1150, kind: "held", heldId: "leftovers", sprite: ITEM_SPRITE_BASE + "leftovers.png", desc: "Equipable: cura 1/16 PS cada turno." },
+    { id: "kings_rock", name: "Roca del Rey", tier: "rogue", price: 1100, kind: "held", heldId: "kings_rock", sprite: ITEM_SPRITE_BASE + "kings-rock.png", desc: "Equipable: +12% prob. de hacer retroceder." },
+    { id: "focus_band", name: "Banda Focus", tier: "rogue", price: 1150, kind: "held", heldId: "focus_band", sprite: ITEM_SPRITE_BASE + "focus-band.png", desc: "Equipable: +15% prob. de resistir a 1 PS." },
+    { id: "rarecandy_xl", name: "Caramelo Tarro", tier: "rogue", price: 1380, kind: "candy_all", lvlAmt: 1, sprite: ITEM_SPRITE_BASE + "rare-candy.png", desc: "+1 Nivel a todo el equipo vivo." },
+    { id: "tcg_elite", name: "Sobre Espectral", tier: "rogue", price: 1480, kind: "pack", packTier: "elite", sprite: ITEM_SPRITE_BASE + "cherish-ball.png", desc: "Añade 1 Sobre TCG Gris/Élite a tu cuenta." },
 
     // TIER 5: MAESTRO
-    { id: "masterball", name: "Master Ball", tier: "maestro", price: 2500, kind: "ball", ballType: "masterball", qty: 1, sprite: ITEM_SPRITE_BASE + "master-ball.png", desc: "Captura garantizada al 100%." },
-    { id: "gold_cap", name: "Chapa Dorada", tier: "maestro", price: 2400, kind: "iv_cap", capMode: "all", sprite: ITEM_SPRITE_BASE + "gold-bottle-cap.png", desc: "Sube los 6 IVs a 31 y los guarda en el Hub." },
-    { id: "multi_lens", name: "Lente Múltiple", tier: "maestro", price: 2200, kind: "held", heldId: "multi_lens", sprite: ITEM_SPRITE_BASE + "scope-lens.png", desc: "Equipable: los ataques golpean 2 veces (2º golpe al 35%)." },
-    { id: "black_hole", name: "Agujero Negro Mini", tier: "maestro", price: 2350, kind: "held", heldId: "black_hole", sprite: ITEM_SPRITE_BASE + "dusk-stone.png", desc: "Equipable: roba objetos o energía del rival cada turno." }
+    { id: "masterball", name: "Master Ball", tier: "maestro", price: 2450, kind: "ball", ballType: "masterball", qty: 1, sprite: ITEM_SPRITE_BASE + "master-ball.png", desc: "Captura garantizada al 100%." },
+    { id: "gold_cap", name: "Chapa Dorada", tier: "maestro", price: 2350, kind: "iv_cap", capMode: "all", sprite: ITEM_SPRITE_BASE + "gold-bottle-cap.png", desc: "Sube los 6 IVs a 31 y los guarda en el Hub." },
+    { id: "multi_lens", name: "Lente Múltiple", tier: "maestro", price: 2200, kind: "held", heldId: "multi_lens", sprite: ITEM_SPRITE_BASE + "zoom-lens.png", desc: "Equipable: golpea 2 veces (2º al 35%)." },
+    { id: "black_hole", name: "Agujero Negro Mini", tier: "maestro", price: 2350, kind: "held", heldId: "black_hole", sprite: ITEM_SPRITE_BASE + "dusk-stone.png", desc: "Equipable: roba objetos o energía cada turno." }
   ];
 
   // 9 Reliquias Exclusivas de Run
@@ -1671,26 +1687,50 @@ window.PokeAbyss = window.PokeAbyss || {};
   }
 
   function getLuckInfo(team) {
-    const pts = (team || []).reduce((acc, m) => acc + (m.shinyTier || 0), 0);
+    const pts = (team || []).reduce((acc, m) => acc + (m?.shinyTier || 0), 0);
     let rank = "D";
-    if (pts >= 14) rank = "SSS";
-    else if (pts >= 11) rank = "SS";
-    else if (pts >= 9) rank = "S";
+    if (pts >= 15) rank = "SSS";
+    else if (pts >= 13) rank = "SS";
+    else if (pts >= 11) rank = "S";
+    else if (pts >= 9) rank = "A+";
     else if (pts >= 7) rank = "A";
-    else if (pts >= 5) rank = "B";
-    else if (pts >= 2) rank = "C";
-    return { points: pts, rank, upgradeChance: Math.min(0.55, 0.05 + pts * 0.035) };
+    else if (pts >= 6) rank = "B+";
+    else if (pts >= 4) rank = "B";
+    else if (pts >= 3) rank = "C+";
+    else if (pts >= 1) rank = "C";
+    const upgradeChance = pts === 0 ? 0.03 : Math.min(0.48, 0.07 + pts * 0.028);
+    const shopDiscount = Math.min(0.15, pts * 0.01);
+    return { points: pts, rank, upgradeChance, shopDiscount };
   }
 
   function rollRewardChoices(runState, count = 3) {
-    const team = runState.team || [];
-    const injuredCount = team.filter(m => m.hp > 0 && m.hp < m.maxHp * 0.65).length;
-    const faintedCount = team.filter(m => m.hp <= 0).length;
-    const hasEvolvable = team.some(m => m && (m._canItemEvolve || m.evolvesTo));
+    const team = runState?.team || [];
+    const bag = runState?.bag || {};
+    const ownedRelics = new Set(runState?.relics || []);
+    const injuredCount = team.filter(m => m && m.hp > 0 && m.hp < m.maxHp * 0.65).length;
+    const faintedCount = team.filter(m => m && m.hp <= 0).length;
+    const statusCount = team.filter(m => m && m.hp > 0 && !!m.status).length;
+    const lowPpCount = team.filter(m => m && m.hp > 0 && (m.moves || []).some(mv => mv.pp < mv.maxPp * 0.5)).length;
+    const totalBalls = ["pokeball", "greatball", "ultraball", "rogueball", "masterball"].reduce((a, k) => a + (bag[k] || 0), 0);
+    const hasItemEvolvable = team.some(m => m && m._canItemEvolve);
     const luck = getLuckInfo(team);
 
+    const relicItems = RELICS
+      .filter(r => r.id !== "amulet_coin" && !ownedRelics.has(r.id))
+      .map(r => ({
+        id: "relic_" + r.id,
+        relicId: r.id,
+        name: r.name,
+        tier: r.tier,
+        price: r.tier === "maestro" ? 2100 : r.tier === "rogue" ? 1350 : 950,
+        kind: "relic",
+        glyph: r.glyph,
+        desc: `Reliquia: ${r.desc}`
+      }));
+    const fullCatalog = ITEMS.concat(relicItems);
+
     const tierOrder = ["comun", "raro", "epico", "rogue", "maestro"];
-    const baseWeights = { comun: 54, raro: 28, epico: 12, rogue: 4.5, maestro: 1.5 };
+    const baseWeights = { comun: 52, raro: 29, epico: 13, rogue: 4.5, maestro: 1.5 };
 
     const pickTier = () => {
       const r = Math.random() * 100;
@@ -1700,29 +1740,37 @@ window.PokeAbyss = window.PokeAbyss || {};
         acc += baseWeights[tierOrder[i]];
         if (r <= acc) { chosenIdx = i; break; }
       }
-      let upgraded = false;
+      let upgradedSteps = 0;
       if (chosenIdx < tierOrder.length - 1 && Math.random() < luck.upgradeChance) {
         chosenIdx++;
-        upgraded = true;
+        upgradedSteps++;
+        if (chosenIdx < tierOrder.length - 1 && Math.random() < luck.upgradeChance * 0.45) {
+          chosenIdx++;
+          upgradedSteps++;
+        }
       }
-      return { tier: tierOrder[chosenIdx], upgraded };
+      return { tier: tierOrder[chosenIdx], upgradedSteps };
     };
 
     const chosen = [];
     const usedIds = new Set();
     let guard = 0;
-    while (chosen.length < count && guard < 60) {
+    while (chosen.length < count && guard < 80) {
       guard++;
-      const { tier, upgraded } = pickTier();
-      const pool = ITEMS.filter(it => it.tier === tier && !usedIds.has(it.id));
+      const { tier, upgradedSteps } = pickTier();
+      const pool = fullCatalog.filter(it => it.tier === tier && !usedIds.has(it.id));
       if (pool.length === 0) continue;
 
       const weighted = pool.map(it => {
         let w = 10;
-        if (it.kind === "heal" && injuredCount > 0) w += injuredCount * 14;
-        if (it.kind === "revive" && faintedCount > 0) w += faintedCount * 22;
-        if (it.kind === "evolve") w = hasEvolvable ? 88 : 0;
-        if (it.kind === "pack") w = Math.random() < 0.12 ? 2 : 0;
+        if (it.kind === "heal") w = injuredCount > 0 ? 10 + injuredCount * 12 : 7;
+        else if (it.kind === "revive") w = faintedCount > 0 ? 10 + faintedCount * 20 : 4;
+        else if (it.kind === "status") w = statusCount > 0 ? 10 + statusCount * 14 : 5;
+        else if (it.kind === "pp") w = lowPpCount > 0 ? 8 + lowPpCount * 12 : 6;
+        else if (it.kind === "ball") w = totalBalls < 3 ? 28 : 10;
+        else if (it.kind === "evolve") w = hasItemEvolvable ? 28 : 0;
+        else if (it.kind === "relic") w = 8;
+        else if (it.kind === "pack") w = Math.random() < 0.14 ? 3 : 0;
         return { item: it, w };
       }).filter(x => x.w > 0);
 
@@ -1735,7 +1783,11 @@ window.PokeAbyss = window.PokeAbyss || {};
         if (roll <= 0) { picked = entry.item; break; }
       }
       usedIds.add(picked.id);
-      chosen.push({ ...picked, upgradedByLuck: upgraded });
+      chosen.push({
+        ...picked,
+        upgradedSteps,
+        upgradedByLuck: upgradedSteps > 0
+      });
     }
     return chosen;
   }
@@ -2716,7 +2768,14 @@ window.PokeAbyss = window.PokeAbyss || {};
     slotsEl.innerHTML = html;
     document.getElementById("hub-points-used").textContent = usedPts;
     const luckInfo = ns.AIRewards.getLuckInfo(game.selectedTeamIds.map(id => ({ shinyTier: game.meta.unlocked[id]?.shinyTier || 0 })));
-    document.getElementById("hub-luck-label").textContent = `SUERTE: ${luckInfo.rank} (${totalLuck})`;
+    const hubLuckEl = document.getElementById("hub-luck-label");
+    if (hubLuckEl) {
+      hubLuckEl.textContent = `SUERTE: ${luckInfo.rank} (${totalLuck})`;
+      const upPct = Math.round((luckInfo.upgradeChance || 0) * 100);
+      const discPct = Math.round((luckInfo.shopDiscount || 0) * 100);
+      const shinyPct = Math.min(10, 3 + luckInfo.points * 0.4).toFixed(1);
+      hubLuckEl.title = `Suerte Shiny ${luckInfo.rank} (${luckInfo.points} pts): ${upPct}% mejora de rareza · -${discPct}% tienda · ${shinyPct}% salvaje shiny`;
+    }
     document.getElementById("btn-start-run").disabled = game.selectedTeamIds.length === 0;
   }
 
@@ -3893,7 +3952,14 @@ window.PokeAbyss = window.PokeAbyss || {};
         statsPill.innerHTML = `PISO MÁXIMO: ${this.meta.maxFloor} / 300<br />ALMAS: ${unlockedCount} / ${this.pokedex.length}<br />SOBRES TCG: ${this.meta.packs}`;
       }
       const luck = getLuckInfo(this.selectedTeamIds.map(id => ({ shinyTier: this.meta.unlocked[id]?.shinyTier || 0 })));
-      document.getElementById("top-luck-badge").textContent = `SUERTE: ${luck.rank} (${luck.points})`;
+      const luckBadge = document.getElementById("top-luck-badge");
+      if (luckBadge) {
+        luckBadge.textContent = `SUERTE: ${luck.rank} (${luck.points})`;
+        const upPct = Math.round((luck.upgradeChance || 0) * 100);
+        const discPct = Math.round((luck.shopDiscount || 0) * 100);
+        const shinyPct = Math.min(10, 3 + luck.points * 0.4).toFixed(1);
+        luckBadge.title = `Suerte Shiny ${luck.rank} (${luck.points} pts): ${upPct}% mejora de rareza · -${discPct}% tienda · ${shinyPct}% salvaje shiny`;
+      }
       document.getElementById("btn-continue").disabled = !this.run;
     }
 
@@ -4520,15 +4586,19 @@ window.PokeAbyss = window.PokeAbyss || {};
       const startBiome = BIOMES[0];
       this.run = {
         floor: 1,
-        money: 1000,
+        money: 650,
         biome: startBiome,
         relics: [],
         bag: {
           pokeball: 5, greatball: 0, ultraball: 0, rogueball: 0, masterball: 0,
-          potion: 2, superpotion: 0, hyperpotion: 0, maxpotion: 0, ether: 1, revive: 0, fullheal: 0
+          potion: 3, superpotion: 0, hyperpotion: 0, maxpotion: 0,
+          ether: 1, elixir: 0, revive: 0, maxrevive: 0, fullheal: 1,
+          x_attack: 0, x_defense: 0, x_speed: 0
         },
         bagPotionCharges: 2,
         bagPotionMax: 2,
+        rewardRerollCount: 0,
+        campActionsLeft: 1,
         shopStock: null,
         shopFloor: -1,
         shopRestockCount: 0,
@@ -4749,33 +4819,139 @@ window.PokeAbyss = window.PokeAbyss || {};
       return { key: "potion", name: "Poción", pct: 0.25 };
     }
 
-    openBagMenu() {
+    openBagMenu(tab = "root") {
       if (this._consoleLocked) return;
       this._consoleSubmenu = "bag";
       const box = document.getElementById("console-actions");
-      const bag = this.run.bag;
+      const bag = this.run.bag || {};
       const pInfo = this._getScaledPotionInfo();
       const charges = this.run.bagPotionCharges ?? 0;
       const maxCharges = this.run.bagPotionMax ?? 2;
-      const entries = [];
-      if (charges > 0) {
-        entries.push({ label: `${pInfo.name} (${charges}/${maxCharges})`, fn: () => this.useScaledBagPotion() });
+
+      const healKeys = ["potion", "superpotion", "hyperpotion", "maxpotion", "revive", "maxrevive", "fullheal"];
+      const battleKeys = ["ether", "elixir", "x_attack", "x_defense", "x_speed"];
+      const ballKeys = ["pokeball", "greatball", "ultraball", "rogueball", "masterball"];
+
+      const countOf = keys => keys.reduce((acc, k) => acc + (bag[k] || 0), 0);
+
+      if (tab === "root") {
+        box.className = "console-actions";
+        const healTotal = charges + countOf(healKeys);
+        const battleTotal = countOf(battleKeys);
+        const ballTotal = countOf(ballKeys);
+        box.innerHTML = `
+          <button class="action-btn" onclick="game.openBagMenu('heal')"><div>🧪 CURACIÓN</div><div class="move-meta">${healTotal} disp.</div></button>
+          <button class="action-btn" onclick="game.openBagMenu('battle')"><div>⚡ PP / COMBATE</div><div class="move-meta">${battleTotal} disp.</div></button>
+          <button class="action-btn" onclick="game.openBallsMenu()"><div>◓ POKÉ BALLS</div><div class="move-meta">${ballTotal} disp.</div></button>
+          <button class="action-btn" onclick="game._showMainCommands()"><div>↩ VOLVER</div></button>
+        `;
+        return;
       }
-      if (bag.ether > 0) entries.push({ label: `Éter (${bag.ether})`, fn: () => this.useEtherItem() });
-      ["pokeball", "greatball", "ultraball", "rogueball", "masterball"].forEach(k => {
-        if (bag[k] > 0) {
-          const names = { pokeball: "Poké Ball", greatball: "Super Ball", ultraball: "Ultra Ball", rogueball: "Rogue Ball", masterball: "Master Ball" };
-          entries.push({ label: `${names[k]} (${bag[k]})`, fn: () => this.attemptCapture(k) });
+
+      const defs = {
+        potion:      { name: "Poción",          meta: "25% PS",       fn: () => this.useBagConsumable("potion") },
+        superpotion: { name: "Superpoción",     meta: "50% PS",       fn: () => this.useBagConsumable("superpotion") },
+        hyperpotion: { name: "Hiperpoción",     meta: "75% PS",       fn: () => this.useBagConsumable("hyperpotion") },
+        maxpotion:   { name: "Poción Máxima",   meta: "100% PS",      fn: () => this.useBagConsumable("maxpotion") },
+        revive:      { name: "Revivir",         meta: "Revive 50%",   fn: () => this.useBagConsumable("revive") },
+        maxrevive:   { name: "Revivir Máx.",    meta: "Revive 100%",  fn: () => this.useBagConsumable("maxrevive") },
+        fullheal:    { name: "Cura Total",      meta: "Cura estado",  fn: () => this.useBagConsumable("fullheal") },
+        ether:       { name: "Éter",            meta: "+10 PP",       fn: () => this.useBagConsumable("ether") },
+        elixir:      { name: "Elixir",          meta: "PP al 100%",   fn: () => this.useBagConsumable("elixir") },
+        x_attack:    { name: "Ataque X",        meta: "+2 Atq/At.E",  fn: () => this.useXItem("x_attack") },
+        x_defense:   { name: "Defensa X",       meta: "+2 Def/Df.E",  fn: () => this.useXItem("x_defense") },
+        x_speed:     { name: "Velocidad X",     meta: "+2 Vel",       fn: () => this.useXItem("x_speed") }
+      };
+
+      const entries = [];
+      if (tab === "heal") {
+        if (charges > 0) {
+          entries.push({ label: pInfo.name, meta: `Frasco ${charges}/${maxCharges}`, fn: () => this.useScaledBagPotion() });
+        }
+        healKeys.forEach(k => {
+          if ((bag[k] || 0) > 0 && defs[k]) {
+            entries.push({ label: `${defs[k].name} x${bag[k]}`, meta: defs[k].meta, fn: defs[k].fn });
+          }
+        });
+      } else if (tab === "battle") {
+        battleKeys.forEach(k => {
+          if ((bag[k] || 0) > 0 && defs[k]) {
+            entries.push({ label: `${defs[k].name} x${bag[k]}`, meta: defs[k].meta, fn: defs[k].fn });
+          }
+        });
+      }
+
+      box.className = "console-actions grid-bag";
+      const emptyMsg = entries.length === 0
+        ? `<div class="action-btn" style="opacity:0.6; pointer-events:none;"><div>Sin objetos</div><div class="move-meta">Vacío</div></div>`
+        : "";
+      box.innerHTML = entries.map((e, idx) =>
+        `<button class="action-btn" id="bag-act-${idx}"><div>${e.label}</div><div class="move-meta">${e.meta}</div></button>`
+      ).join("") + emptyMsg + `<button class="action-btn" onclick="game.openBagMenu('root')"><div>↩ VOLVER</div></button>`;
+
+      entries.forEach((e, idx) => {
+        const el = document.getElementById(`bag-act-${idx}`);
+        if (el) el.onclick = e.fn;
+      });
+    }
+
+    useBagConsumable(bagKey) {
+      if (this._consoleLocked) return;
+      if ((this.run.bag[bagKey] || 0) <= 0) {
+        this._setDialog("No te quedan unidades de ese objeto.");
+        return;
+      }
+      const map = {
+        potion:      { kind: "bag_heal",   bagKey, name: "Poción",         healPct: 0.25 },
+        superpotion: { kind: "bag_heal",   bagKey, name: "Superpoción",    healPct: 0.50 },
+        hyperpotion: { kind: "bag_heal",   bagKey, name: "Hiperpoción",    healPct: 0.75 },
+        maxpotion:   { kind: "bag_heal",   bagKey, name: "Poción Máxima",  healPct: 1.0 },
+        revive:      { kind: "bag_revive", bagKey, name: "Revivir",        healPct: 0.50 },
+        maxrevive:   { kind: "bag_revive", bagKey, name: "Revivir Máximo", healPct: 1.0 },
+        fullheal:    { kind: "bag_status", bagKey, name: "Cura Total" },
+        ether:       { kind: "bag_ether",  bagKey, name: "Éter",           ppAmt: 10 },
+        elixir:      { kind: "bag_elixir", bagKey, name: "Elixir",         ppAmt: 99 }
+      };
+      const item = map[bagKey];
+      if (!item) return;
+      this.openPartyMenu(false, {
+        item,
+        isBagAction: true,
+        onDone: () => this._showMainCommands()
+      });
+    }
+
+    useXItem(bagKey) {
+      if (this._consoleLocked) return;
+      if ((this.run.bag[bagKey] || 0) <= 0) {
+        this._setDialog("No te quedan unidades de ese objeto.");
+        return;
+      }
+      const player = this._getActivePlayer();
+      if (!player || player.hp <= 0) return;
+      const spec = {
+        x_attack:  { name: "Ataque X",    stats: ["atk", "spa"], label: "Ataque y At.Esp" },
+        x_defense: { name: "Defensa X",   stats: ["def", "spd"], label: "Defensa y Def.Esp" },
+        x_speed:   { name: "Velocidad X", stats: ["spe"],        label: "Velocidad" }
+      }[bagKey];
+      if (!spec) return;
+
+      this.run.bag[bagKey]--;
+      this._showMainCommands();
+      this._consoleLocked = true;
+      this.phases.push({
+        name: "PlayerItemPhase",
+        start: done => {
+          spec.stats.forEach(sk => this._applyStageChange(player, sk, 2));
+          this._playSfx("ding", { volume: 0.65 });
+          const msg = `¡Usaste ${spec.name} en ${player.name}! Subió mucho su ${spec.label}.`;
+          this._setDialog(msg);
+          this._logBattle(msg, "item");
+          updateBattleHUD(this.run, this.run.enemyParty[this.run.enemyIdx], this._getActivePlayer(), id => !!this.meta.unlocked[id]);
+          setTimeout(done, this._delay(900));
         }
       });
-
-      box.innerHTML = entries.slice(0, 3).map((e, idx) =>
-        `<button class="action-btn" id="bag-act-${idx}"><div>${e.label}</div></button>`
-      ).join("") + `<button class="action-btn" onclick="game._showMainCommands()"><div>↩ VOLVER</div></button>`;
-
-      entries.slice(0, 3).forEach((e, idx) => {
-        document.getElementById(`bag-act-${idx}`).onclick = e.fn;
-      });
+      this._queueEnemyResponseOnly();
     }
 
     openPartyMenu(forced = false, itemMode = null) {
@@ -4800,8 +4976,9 @@ window.PokeAbyss = window.PokeAbyss || {};
         const isActive = i === this.run.activeIdx && !isFainted;
         const barColor = isFainted ? "red" : pct <= 25 ? "orange" : pct <= 50 ? "yellow" : "";
 
+        const isReviveMode = itemMode && (itemMode.item.kind === "revive" || itemMode.item.kind === "bag_revive");
         const badgeText = itemMode
-          ? (isFainted ? (itemMode.item.kind === "revive" ? "DEBILITADO (REVIVIR)" : "DEBILITADO") : (m.heldItems?.length ? `${m.heldItems.length} obj.` : ""))
+          ? (isFainted ? (isReviveMode ? "DEBILITADO (REVIVIR)" : "DEBILITADO") : (m.status ? `ESTADO: ${m.status.toUpperCase()}` : (m.heldItems?.length ? `${m.heldItems.length} obj.` : "")))
           : (isFainted ? "DEBILITADO" : isActive ? "EN COMBATE" : "");
 
         slotsHtml += `
@@ -4834,11 +5011,15 @@ window.PokeAbyss = window.PokeAbyss || {};
           ? "¡Debes elegir otro Pokémon para continuar! (Flechas · Espacio)"
           : "Elige un Pokémon. (Flechas · Espacio · Esc)";
       const exitDisabled = forced && !itemMode;
-      const exitLabel = itemMode ? "OMITIR" : "SALIR";
+      const exitLabel = itemMode ? (itemMode.isBagAction ? "VOLVER" : "OMITIR") : "SALIR";
+      const storeBtn = (itemMode && !itemMode.isBagAction && itemMode.item.bagKey)
+        ? `<button class="hgss-store-btn" onclick="game.storeActiveItemInBag()">🎒 GUARDAR EN MOCHILA</button>`
+        : "";
       overlay.innerHTML = `
         <div class="hgss-party-grid">${slotsHtml}</div>
         <div class="hgss-footer">
           <div class="hgss-dialog">${msg}</div>
+          ${storeBtn}
           <button class="hgss-exit-btn" ${exitDisabled ? "disabled" : ""} onclick="game.closePartyMenu()">${exitLabel}</button>
         </div>
         <div id="party-action-menu" class="party-action-menu" style="display:none;"></div>
@@ -4860,15 +5041,25 @@ window.PokeAbyss = window.PokeAbyss || {};
       let primaryAction = `game.confirmPartyAction(${teamIdx})`;
 
       if (itemMode) {
-        const isRevive = itemMode.item.kind === "revive";
-        const isBagPotion = itemMode.item.kind === "bag_potion";
-        const isBagEther = itemMode.item.kind === "bag_ether";
-        primaryLabel = itemMode.item.kind === "evolve" ? "EVOLUCIONAR" : "DAR OBJETO";
+        const k = itemMode.item.kind;
+        const isRevive = k === "revive" || k === "bag_revive";
+        const isHeal = k === "bag_potion" || k === "bag_heal" || k === "heal";
+        const isStatus = k === "bag_status" || k === "status";
+        const isPp = k === "bag_ether" || k === "bag_elixir" || k === "pp";
+        if (k === "evolve") primaryLabel = "EVOLUCIONAR";
+        else if (isRevive) primaryLabel = "REVIVIR";
+        else if (isHeal) primaryLabel = "CURAR";
+        else if (isStatus) primaryLabel = "CURAR ESTADO";
+        else if (isPp) primaryLabel = "RESTAURAR PP";
+        else primaryLabel = "DAR OBJETO";
+
         if (isRevive) {
           primaryDisabled = !isFainted;
-        } else if (isBagPotion) {
+        } else if (isHeal) {
           primaryDisabled = isFainted || m.hp >= m.maxHp;
-        } else if (isBagEther) {
+        } else if (isStatus) {
+          primaryDisabled = isFainted || !m.status;
+        } else if (isPp) {
           primaryDisabled = isFainted || !(m.moves || []).some(mv => mv.pp < mv.maxPp);
         } else {
           primaryDisabled = isFainted;
@@ -4911,83 +5102,117 @@ window.PokeAbyss = window.PokeAbyss || {};
       const target = this.run.team[targetIdx];
       if (!target) return;
 
-      if (ctx.item.kind === "bag_potion") {
-        if (target.hp <= 0) {
-          this._setDialog(`${target.name} está debilitado y no puede usar una poción.`);
-          return;
-        }
-        if (target.hp >= target.maxHp) {
-          this._setDialog(`${target.name} ya tiene todos sus PS.`);
-          return;
-        }
-        if ((this.run.bagPotionCharges ?? 0) <= 0) {
-          this._setDialog("No te quedan cargas de poción.");
-          this.closePartyMenu();
-          return;
-        }
+      const k = ctx.item.kind;
+      const finishBagItem = (fn) => {
+        this._activeItemPick = null;
+        const overlay = document.getElementById("party-screen-overlay");
+        if (overlay) overlay.style.display = "none";
+        this._consoleLocked = true;
+        this.phases.push({
+          name: "PlayerItemPhase",
+          start: done => {
+            fn();
+            updateBattleHUD(this.run, this.run.enemyParty[this.run.enemyIdx], this._getActivePlayer(), id => !!this.meta.unlocked[id]);
+            setTimeout(done, this._delay(950));
+          }
+        });
+        this._queueEnemyResponseOnly();
+      };
+
+      if (k === "bag_potion") {
+        if (target.hp <= 0) { this._setDialog(`${target.name} está debilitado y no puede usar una poción.`); return; }
+        if (target.hp >= target.maxHp) { this._setDialog(`${target.name} ya tiene todos sus PS.`); return; }
+        if ((this.run.bagPotionCharges ?? 0) <= 0) { this._setDialog("No te quedan cargas de poción."); this.closePartyMenu(); return; }
         const pInfo = this._getScaledPotionInfo();
         const keepChance = this.run.relics.includes("frasco_alquimista") ? 0.30 : 0;
         const savedCharge = Math.random() < keepChance;
         if (!savedCharge) this.run.bagPotionCharges--;
-
         let healMult = this.run.relics.includes("frasco_alquimista") ? 1.5 : 1.0;
         if (this.run.floor === 100) healMult *= 0.75;
         const amount = Math.max(1, Math.floor(target.maxHp * pInfo.pct * healMult));
-
-        this._activeItemPick = null;
-        const overlay = document.getElementById("party-screen-overlay");
-        if (overlay) overlay.style.display = "none";
-
-        this.phases.push({
-          name: "PlayerItemPhase",
-          start: done => {
-            target.hp = Math.min(target.maxHp, target.hp + amount);
-            this._playSfx("heal", { volume: 0.80 });
-            const msg = `¡Usaste ${pInfo.name} en ${target.name}! Recuperó ${amount} PS (${this.run.bagPotionCharges}/${this.run.bagPotionMax}).`;
-            this._setDialog(msg, savedCharge ? "¡Frasco de Alquimista conservó la carga!" : "");
-            this._logBattle(msg, "item");
-            updateBattleHUD(this.run, this.run.enemyParty[this.run.enemyIdx], this._getActivePlayer(), id => !!this.meta.unlocked[id]);
-            setTimeout(done, this._delay(950));
-          }
+        finishBagItem(() => {
+          target.hp = Math.min(target.maxHp, target.hp + amount);
+          this._playSfx("heal", { volume: 0.80 });
+          const msg = `¡Usaste ${pInfo.name} en ${target.name}! Recuperó ${amount} PS (${this.run.bagPotionCharges}/${this.run.bagPotionMax}).`;
+          this._setDialog(msg, savedCharge ? "¡Frasco de Alquimista conservó la carga!" : "");
+          this._logBattle(msg, "item");
         });
-        this._queueEnemyResponseOnly();
         return;
       }
 
-      if (ctx.item.kind === "bag_ether") {
-        if (target.hp <= 0) {
-          this._setDialog(`${target.name} está debilitado.`);
-          return;
-        }
-        const needsPp = (target.moves || []).some(m => m.pp < m.maxPp);
-        if (!needsPp) {
-          this._setDialog(`${target.name} ya tiene todos sus PP al máximo.`);
-          return;
-        }
-        if ((this.run.bag.ether || 0) <= 0) {
-          this._setDialog("No te quedan Éteres.");
-          this.closePartyMenu();
-          return;
-        }
-        this.run.bag.ether--;
-
-        this._activeItemPick = null;
-        const overlay = document.getElementById("party-screen-overlay");
-        if (overlay) overlay.style.display = "none";
-
-        this.phases.push({
-          name: "PlayerItemPhase",
-          start: done => {
-            target.moves.forEach(m => { m.pp = Math.min(m.maxPp, m.pp + 10); });
-            this._playSfx("heal", { volume: 0.80 });
-            const msg = `¡Usaste Éter en ${target.name}! Sus PP fueron restaurados.`;
-            this._setDialog(msg);
-            this._logBattle(msg, "item");
-            updateBattleHUD(this.run, this.run.enemyParty[this.run.enemyIdx], this._getActivePlayer(), id => !!this.meta.unlocked[id]);
-            setTimeout(done, this._delay(950));
-          }
+      if (k === "bag_heal") {
+        const bk = ctx.item.bagKey;
+        if (target.hp <= 0) { this._setDialog(`${target.name} está debilitado.`); return; }
+        if (target.hp >= target.maxHp) { this._setDialog(`${target.name} ya tiene todos sus PS.`); return; }
+        if ((this.run.bag[bk] || 0) <= 0) { this._setDialog(`No te quedan unidades de ${ctx.item.name}.`); this.closePartyMenu(); return; }
+        const keepChance = this.run.relics.includes("frasco_alquimista") ? 0.30 : 0;
+        const saved = Math.random() < keepChance;
+        if (!saved) this.run.bag[bk]--;
+        let healMult = this.run.relics.includes("frasco_alquimista") ? 1.5 : 1.0;
+        if (this.run.floor === 100) healMult *= 0.75;
+        const amount = Math.max(1, Math.floor(target.maxHp * (ctx.item.healPct || 0.25) * healMult));
+        finishBagItem(() => {
+          target.hp = Math.min(target.maxHp, target.hp + amount);
+          this._playSfx("heal", { volume: 0.80 });
+          const msg = `¡Usaste ${ctx.item.name} en ${target.name}! Recuperó ${amount} PS (quedan ${this.run.bag[bk]}).`;
+          this._setDialog(msg, saved ? "¡Frasco de Alquimista conservó el objeto!" : "");
+          this._logBattle(msg, "item");
         });
-        this._queueEnemyResponseOnly();
+        return;
+      }
+
+      if (k === "bag_revive") {
+        const bk = ctx.item.bagKey;
+        if (target.hp > 0) { this._setDialog(`${target.name} no está debilitado.`); return; }
+        if ((this.run.bag[bk] || 0) <= 0) { this._setDialog(`No te quedan unidades de ${ctx.item.name}.`); this.closePartyMenu(); return; }
+        this.run.bag[bk]--;
+        const amt = Math.max(1, Math.floor(target.maxHp * (ctx.item.healPct || 0.5)));
+        finishBagItem(() => {
+          target.hp = amt;
+          target.status = null;
+          target.sleepTurns = 0;
+          this._playSfx("heal", { volume: 0.85 });
+          const msg = `¡Usaste ${ctx.item.name} en ${target.name}! Revivió con ${amt} PS (quedan ${this.run.bag[bk]}).`;
+          this._setDialog(msg);
+          this._logBattle(msg, "item");
+        });
+        return;
+      }
+
+      if (k === "bag_status") {
+        const bk = ctx.item.bagKey;
+        if (target.hp <= 0) { this._setDialog(`${target.name} está debilitado.`); return; }
+        if (!target.status) { this._setDialog(`${target.name} no sufre ningún problema de estado.`); return; }
+        if ((this.run.bag[bk] || 0) <= 0) { this._setDialog(`No te quedan unidades de ${ctx.item.name}.`); this.closePartyMenu(); return; }
+        this.run.bag[bk]--;
+        finishBagItem(() => {
+          target.status = null;
+          target.sleepTurns = 0;
+          this._playSfx("heal", { volume: 0.80 });
+          const msg = `¡Usaste ${ctx.item.name} en ${target.name}! Se curó su estado (quedan ${this.run.bag[bk]}).`;
+          this._setDialog(msg);
+          this._logBattle(msg, "item");
+        });
+        return;
+      }
+
+      if (k === "bag_ether" || k === "bag_elixir") {
+        const bk = ctx.item.bagKey || (k === "bag_elixir" ? "elixir" : "ether");
+        if (target.hp <= 0) { this._setDialog(`${target.name} está debilitado.`); return; }
+        const needsPp = (target.moves || []).some(m => m.pp < m.maxPp);
+        if (!needsPp) { this._setDialog(`${target.name} ya tiene todos sus PP al máximo.`); return; }
+        if ((this.run.bag[bk] || 0) <= 0) { this._setDialog(`No te quedan unidades de ${ctx.item.name}.`); this.closePartyMenu(); return; }
+        const keepChance = this.run.relics.includes("frasco_alquimista") ? 0.30 : 0;
+        const saved = Math.random() < keepChance;
+        if (!saved) this.run.bag[bk]--;
+        const ppAmt = k === "bag_elixir" ? 99 : Math.round((ctx.item.ppAmt || 10) * (this.run.relics.includes("frasco_alquimista") ? 1.5 : 1.0));
+        finishBagItem(() => {
+          target.moves.forEach(m => { m.pp = Math.min(m.maxPp, m.pp + ppAmt); });
+          this._playSfx("heal", { volume: 0.80 });
+          const msg = `¡Usaste ${ctx.item.name} en ${target.name}! Sus PP fueron restaurados (quedan ${this.run.bag[bk]}).`;
+          this._setDialog(msg, saved ? "¡Frasco de Alquimista conservó el objeto!" : "");
+          this._logBattle(msg, "item");
+        });
         return;
       }
 
@@ -4995,7 +5220,7 @@ window.PokeAbyss = window.PokeAbyss || {};
       const overlay = document.getElementById("party-screen-overlay");
       if (overlay) overlay.style.display = "none";
 
-      if (ctx.item.kind === "evolve") {
+      if (k === "evolve") {
         this._playSfx("ding", { volume: 0.48 });
         this._triggerItemEvolution(target, ctx.item, () => {
           if (ctx.onDone) ctx.onDone();
@@ -5004,10 +5229,10 @@ window.PokeAbyss = window.PokeAbyss || {};
       }
 
       this._applyPickedItem(ctx.item, target);
-      if (!["status", "heal", "pp", "revive", "candy"].includes(ctx.item.kind)) {
+      if (!["status", "heal", "pp", "revive", "candy", "candy_all"].includes(k)) {
         this._playSfx("ding", { volume: 0.42 });
       }
-      if (ctx.item.kind === "candy") {
+      if (k === "candy") {
         target._evoChainDepth = 0;
         this._runPostLevelProgression(() => {
           if (ctx.onDone) ctx.onDone();
@@ -6015,13 +6240,17 @@ window.PokeAbyss = window.PokeAbyss || {};
 
       // Hitos de Jefe Final (100, 200, 300)
       if (this.run.floor === 100 || this.run.floor === 200 || this.run.floor === 300) {
-        this.run.team.forEach(m => { m.hp = m.maxHp; m.status = null; m.moves.forEach(mv => { mv.pp = mv.maxPp; }); });
-        const relic = RELICS[Math.floor(Math.random() * RELICS.length)];
-        if (!this.run.relics.includes(relic.id)) this.run.relics.push(relic.id);
+        this.run.team.forEach(m => { m.hp = m.maxHp; m.status = null; m.sleepTurns = 0; m.moves.forEach(mv => { mv.pp = mv.maxPp; }); });
+        const unownedRelics = RELICS.filter(r => !this.run.relics.includes(r.id));
+        const pool = unownedRelics.length ? unownedRelics : RELICS;
+        const relic = pool[Math.floor(Math.random() * pool.length)];
+        if (!this.run.relics.includes(relic.id) || relic.id === "amulet_coin") this.run.relics.push(relic.id);
         this._playSfx("recovery", { volume: 0.88, duckBgm: 0.18, duckMs: 3800 });
-        this._setDialog(`¡HITO PISO ${this.run.floor} SUPERADO! Equipo curado al 100%, +1 ${earnedPackInfo ? earnedPackInfo.label : "Sobre TCG"} y Reliquia: ${relic.name}.`);
+        const msg = `¡HITO PISO ${this.run.floor} SUPERADO! Equipo curado al 100%, +1 ${earnedPackInfo ? earnedPackInfo.label : "Sobre TCG"} y Reliquia: ${relic.name}.`;
+        this._setDialog(msg);
+        this._logBattle(msg, "item");
         this._runPostLevelProgression(() => {
-          setTimeout(() => this._afterRewardFlow(), 1000);
+          setTimeout(() => this._afterRewardFlow(), this._delay(1000));
         });
         return;
       }
@@ -6032,36 +6261,102 @@ window.PokeAbyss = window.PokeAbyss || {};
       }
 
       this._runPostLevelProgression(() => {
-      // Mostrar fila de 3 recompensas post-combate estilo PokéRogue
-      const choices = rollRewardChoices(this.run, 3);
+        this.run.rewardRerollCount = 0;
+        const choices = rollRewardChoices(this.run, 3);
+        this._renderRewardOverlay(choices);
+      });
+    }
+
+    _getRewardRerollCost() {
+      const f = this.run?.floor || 1;
+      const rc = this.run?.rewardRerollCount || 0;
+      return Math.round((110 + f * 12) * Math.pow(2, rc));
+    }
+
+    _renderRewardOverlay(choices) {
       const overlay = document.getElementById("arena-overlay");
       this._setArenaOverlayMode("mode-rewards");
       overlay.style.display = "flex";
       this._overlayKbIdx = 0;
+      const rerollCost = this._getRewardRerollCost();
+      const luck = getLuckInfo(this.run?.team || []);
+      const luckPct = Math.round((luck.upgradeChance || 0) * 100);
       overlay.innerHTML = `
         <div class="overlay-header">
           <span>ELIGE UNA RECOMPENSA DE SALA</span>
-          <button class="px-btn sm" onclick="game._afterRewardFlow()">SALTAR ➔</button>
+          <div class="btn-row">
+            <span class="gold-text">${this.run.money} P</span>
+            <button class="px-btn sm" onclick="game.rerollRewards()">↻ REROLL (${rerollCost} P)</button>
+            <button class="px-btn sm" onclick="game._afterRewardFlow()">SALTAR ➔</button>
+          </div>
         </div>
         <div class="cards-grid">
           ${choices.map((c, idx) => `
             <div class="reward-card tier-${c.tier}" onclick="game.claimReward(${idx})">
-              <span class="tier-label">${c.tier}${c.upgradedByLuck ? " ★ SUERTE" : ""}</span>
-              <img src="${c.sprite}" alt="${c.name}" />
+              ${this._formatLuckBadge(c)}
+              ${c.sprite ? `<img src="${c.sprite}" alt="${c.name}" />` : `<div style="font-size:34px; line-height:1.1;">${c.glyph || "◈"}</div>`}
               <div style="font-family:var(--font-pixel); font-size:8px;">${c.name}</div>
               <div style="font-size:16px; color:#cbd5e1;">${c.desc}</div>
             </div>
           `).join("")}
         </div>
-        <div style="font-size:16px; color:#93c5fd; text-align:center;">Los objetos equipables se acumulan automáticamente en tu Pokémon activo.</div>
+        <div style="font-size:16px; color:#93c5fd; text-align:center;">Suerte ${luck.rank} (${luck.points}) · Prob. de mejora por rareza: ${luckPct}%. Los consumibles sin usar se guardan en la Mochila.</div>
       `;
       this._pendingRewards = choices;
-      });
+    }
+
+    rerollRewards() {
+      const cost = this._getRewardRerollCost();
+      if (this.run.money < cost) {
+        this._setDialog(`Necesitas ${cost} P para renovar las recompensas.`);
+        return;
+      }
+      this.run.money -= cost;
+      this.run.rewardRerollCount = (this.run.rewardRerollCount || 0) + 1;
+      this._playSfx("ding", { volume: 0.42 });
+      this._logBattle(`Recompensas renovadas por ${cost} P.`, "item");
+      const choices = rollRewardChoices(this.run, 3);
+      updateBattleHUD(this.run, this.run.enemyParty[this.run.enemyIdx], this._getActivePlayer(), id => !!this.meta.unlocked[id]);
+      this._renderRewardOverlay(choices);
     }
 
     _itemNeedsTarget(item) {
-      if (item.kind === "relic" || item.id === "amulet_coin") return false;
+      if (!item) return false;
+      if (["relic", "candy_all", "bag_item", "status", "ball", "money", "pack"].includes(item.kind) || item.id === "amulet_coin") return false;
       return ["held", "candy", "evolve", "iv_cap", "vitamin", "heal", "pp", "revive"].includes(item.kind);
+    }
+
+    _tryAutoStoreConsumable(item) {
+      if (!item || !item.bagKey || !["heal", "revive", "status", "pp"].includes(item.kind)) return false;
+      const team = this.run.team || [];
+      let someoneNeedsIt = false;
+      if (item.kind === "heal") someoneNeedsIt = team.some(m => m && m.hp > 0 && m.hp < m.maxHp);
+      else if (item.kind === "revive") someoneNeedsIt = team.some(m => m && m.hp <= 0);
+      else if (item.kind === "status") someoneNeedsIt = team.some(m => m && m.hp > 0 && !!m.status);
+      else if (item.kind === "pp") someoneNeedsIt = team.some(m => m && m.hp > 0 && (m.moves || []).some(mv => mv.pp < mv.maxPp));
+
+      if (!someoneNeedsIt) {
+        this.run.bag[item.bagKey] = (this.run.bag[item.bagKey] || 0) + 1;
+        const msg = `${item.name} guardado en la Mochila (ningún Pokémon lo necesitaba ahora).`;
+        this._setDialog(msg);
+        this._logBattle(msg, "item");
+        return true;
+      }
+      return false;
+    }
+
+    storeActiveItemInBag() {
+      const ctx = this._activeItemPick;
+      if (!ctx || !ctx.item || !ctx.item.bagKey) return;
+      const it = ctx.item;
+      this.run.bag[it.bagKey] = (this.run.bag[it.bagKey] || 0) + 1;
+      const msg = `${it.name} guardado en la Mochila (x${this.run.bag[it.bagKey]}).`;
+      this._setDialog(msg);
+      this._logBattle(msg, "item");
+      this._activeItemPick = null;
+      const overlay = document.getElementById("party-screen-overlay");
+      if (overlay) overlay.style.display = "none";
+      if (ctx.onDone) ctx.onDone();
     }
 
     claimReward(idx) {
@@ -6071,14 +6366,22 @@ window.PokeAbyss = window.PokeAbyss || {};
       const isHeal = ["heal", "revive", "status", "pp"].includes(item.kind);
       if (isMajor) {
         this._playSfx("item_major", { volume: 0.85, duckBgm: 0.30, duckMs: 2600 });
-      } else if (!isHeal && item.kind !== "candy") {
+      } else if (!isHeal && item.kind !== "candy" && item.kind !== "candy_all") {
         this._playSfx("item_found", { volume: 0.80, duckBgm: 0.45, duckMs: 1600 });
+      }
+      if (this._tryAutoStoreConsumable(item)) {
+        this._afterRewardFlow();
+        return;
       }
       if (this._itemNeedsTarget(item)) {
         this.openPartyMenu(false, { item, onDone: () => this._afterRewardFlow() });
         return;
       }
       this._applyPickedItem(item);
+      if (item.kind === "candy_all") {
+        this._runPostLevelProgression(() => this._afterRewardFlow());
+        return;
+      }
       this._afterRewardFlow();
     }
 
@@ -6135,6 +6438,7 @@ window.PokeAbyss = window.PokeAbyss || {};
       document.getElementById("enemy-plate").style.display = "none";
       document.getElementById("player-plate").style.display = "none";
 
+      const hasSaco = this.run.relics.includes("saco_lujo");
       const overlay = document.getElementById("arena-overlay");
       this._setArenaOverlayMode("mode-post-biome");
       overlay.style.display = "flex";
@@ -6153,7 +6457,7 @@ window.PokeAbyss = window.PokeAbyss || {};
           <div class="reward-card tier-raro" onclick="game.pickPostBiomeOption('camp')">
             <div style="font-size:34px;">🔥</div>
             <div style="font-family:var(--font-pixel); font-size:8.5px; color:#fde68a;">CAMPAMENTO</div>
-            <div style="font-size:16px; color:#cbd5e1;">Descansar: cura 100% PS y PP al equipo</div>
+            <div style="font-size:16px; color:#cbd5e1;">${hasSaco ? "2 acciones (Saco de Lujo): Descansar y/o Entrenar" : "Descansar: cura 100% PS, PP y recarga Frasco"}</div>
           </div>
           <div class="reward-card tier-epico" onclick="game.pickPostBiomeOption('train')">
             <div style="font-size:34px;">⚔</div>
@@ -6170,18 +6474,25 @@ window.PokeAbyss = window.PokeAbyss || {};
       this._playSfx("ding", { volume: 0.42 });
       this.run.inPostBiomeSpecial = true;
       if (kind === "camp") {
+        if (this.run.relics.includes("saco_lujo")) {
+          this.sceneMode = "camp";
+          this._openCampfireRoom();
+          return;
+        }
         this.run.bagPotionCharges = this.run.bagPotionMax ?? 2;
         if (!this.run.relics.includes("cafetera_rota")) {
           this.run.team.forEach(m => {
             if (m.hp > 0) {
               m.hp = m.maxHp;
               m.status = null;
+              m.sleepTurns = 0;
               m.moves.forEach(mv => { mv.pp = mv.maxPp; });
             }
           });
           this._playSfx("recovery", { volume: 0.88, duckBgm: 0.18, duckMs: 3800 });
         }
-        this._setDialog("Has descansado en el campamento. ¡Equipo y pociones de mochila recargados!");
+        this._setDialog("Has descansado en el campamento. ¡Equipo y Frasco recargados!");
+        this._logBattle("Campamento post-bioma: equipo curado y Frasco recargado.", "item");
         this._finishSpecialRoom();
       } else if (kind === "train") {
         this.run.team.forEach(m => {
@@ -6197,6 +6508,7 @@ window.PokeAbyss = window.PokeAbyss || {};
         });
         this._playSfx("levelup", { volume: 0.85, duckBgm: 0.28, duckMs: 2200 });
         this._setDialog("¡Sesión de entrenamiento completada! Todo el equipo sube +2 niveles.");
+        this._logBattle("Entrenamiento post-bioma: todo el equipo subió +2 niveles.", "levelup");
         this._runPostLevelProgression(() => this._finishSpecialRoom());
       } else {
         const pool = ["shop", "shrine", "shiny_room"];
@@ -6249,37 +6561,76 @@ window.PokeAbyss = window.PokeAbyss || {};
       const target = targetMon || this._getActivePlayer();
       if (item.kind === "ball") {
         this.run.bag[item.ballType] = (this.run.bag[item.ballType] || 0) + item.qty;
+        this._logBattle(`Obtenido: ${item.name} (total: ${this.run.bag[item.ballType]}).`, "item");
+      } else if (item.kind === "bag_item" && item.bagKey) {
+        const qty = item.qty || 1;
+        this.run.bag[item.bagKey] = (this.run.bag[item.bagKey] || 0) + qty;
+        this._logBattle(`Guardado en Mochila: ${item.name} (x${this.run.bag[item.bagKey]}).`, "item");
       } else if (item.kind === "status") {
-        this.run.team.forEach(m => { m.status = null; });
+        this.run.team.forEach(m => { m.status = null; m.sleepTurns = 0; });
         this._playSfx("heal", { volume: 0.80 });
+        this._logBattle(`¡${item.name} curó los problemas de estado del equipo!`, "item");
       } else if (item.kind === "heal" && target) {
-        const amt = Math.max(1, Math.floor(target.maxHp * (item.healPct || 0.25)));
+        const mult = this.run.relics.includes("frasco_alquimista") ? 1.5 : 1.0;
+        const amt = Math.max(1, Math.floor(target.maxHp * (item.healPct || 0.25) * mult));
         target.hp = Math.min(target.maxHp, target.hp + amt);
         this._playSfx("heal", { volume: 0.80 });
+        this._logBattle(`${item.name}: ${target.name} recuperó ${amt} PS.`, "item");
       } else if (item.kind === "pp" && target) {
-        (target.moves || []).forEach(mv => { mv.pp = Math.min(mv.maxPp, mv.pp + (item.ppAmt || 10)); });
+        const ppAmt = item.ppAmt || 10;
+        (target.moves || []).forEach(mv => { mv.pp = Math.min(mv.maxPp, mv.pp + ppAmt); });
         this._playSfx("heal", { volume: 0.80 });
+        this._logBattle(`${item.name}: ${target.name} restauró PP.`, "item");
       } else if (item.kind === "revive" && target) {
         target.hp = Math.max(1, Math.floor(target.maxHp * (item.healPct || 0.5)));
         target.status = null;
+        target.sleepTurns = 0;
         this._playSfx("heal", { volume: 0.85 });
+        this._logBattle(`${item.name}: ¡${target.name} revivió!`, "item");
       } else if (item.kind === "vitamin" && target) {
-        target.heldItems.push("type_boost");
+        if (!target.evs) target.evs = { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
+        const stats = item.stats || [item.stat || "atk"];
+        const evAmt = item.evAmt || 32;
+        const totalEvs = () => Object.values(target.evs).reduce((a, b) => a + (b || 0), 0);
+        stats.forEach(sk => {
+          const remainTotal = Math.max(0, 510 - totalEvs());
+          const remainStat = Math.max(0, 252 - (target.evs[sk] || 0));
+          const add = Math.min(evAmt, remainTotal, remainStat);
+          target.evs[sk] = (target.evs[sk] || 0) + add;
+        });
+        const prevMax = target.maxHp;
+        const st = computeStats(target, target.level, target.ivs, target.nature, target.shinyTier, this.run.relics, target.evs);
+        target.stats = st; target.maxHp = st.maxHp;
+        if (target.hp > 0) target.hp = Math.min(target.maxHp, target.hp + Math.max(0, target.maxHp - prevMax));
+        this._logBattle(`${item.name}: EVs aumentados para ${target.name}.`, "item");
       } else if (item.kind === "money") {
-        this.run.money += item.moneyAmt;
+        const amt = Number.isFinite(item.moneyBase)
+          ? Math.round(item.moneyBase + (this.run.floor || 1) * (item.moneyPerFloor || 0))
+          : (item.moneyAmt || 0);
+        this.run.money += amt;
+        this._logBattle(`${item.name}: +${amt} P.`, "item");
       } else if (item.kind === "pack") {
-        this.meta.packs += 1;
+        const tier = item.packTier === "elite" ? "elite" : item.packTier === "maestro" ? "maestro" : "basico";
+        if (!this.meta.packsByTier) this.meta.packsByTier = { basico: 0, elite: 0, maestro: 0 };
+        this.meta.packsByTier[tier] = (this.meta.packsByTier[tier] || 0) + 1;
         this._saveMeta();
+        const label = tier === "elite" ? "Sobre Espectral" : tier === "maestro" ? "Sobre Maestro" : "Sobre del Abismo";
+        this._showPackToast(`¡Has recibido +1 ${label}!`, tier);
+        this._logBattle(`¡Obtenido +1 ${label}!`, "item");
       } else if (item.kind === "relic") {
         const rid = item.relicId || item.id;
-        this.run.relics.push(rid);
+        if (!this.run.relics.includes(rid) || rid === "amulet_coin") {
+          this.run.relics.push(rid);
+        }
         this._setDialog(`¡${item.name} guardado en el inventario del jugador!`);
+        this._logBattle(`Reliquia obtenida: ${item.name}.`, "item");
       } else if (item.kind === "held" && target) {
         target.heldItems.push(item.heldId);
+        this._logBattle(`${target.name} equipó ${item.name}.`, "item");
       } else if (item.kind === "candy" && target) {
         const prevLevel = target.level;
         const prevMax = target.maxHp;
-        target.level += item.lvlAmt;
+        target.level += item.lvlAmt || 1;
         target.nextXp = getXpForNextLevel(target.level);
         const st = computeStats(target, target.level, target.ivs, target.nature, target.shinyTier, this.run.relics, target.evs);
         target.stats = st; target.maxHp = st.maxHp;
@@ -6287,6 +6638,23 @@ window.PokeAbyss = window.PokeAbyss || {};
         target._evoCheckPending = true;
         this._collectLevelUpMoves(target, prevLevel, target.level, false);
         this._playSfx("levelup", { volume: 0.85, duckBgm: 0.28, duckMs: 2200 });
+        this._logBattle(`${target.name} subió a Nv.${target.level} con ${item.name}.`, "levelup");
+      } else if (item.kind === "candy_all") {
+        const lvlAmt = item.lvlAmt || 1;
+        this.run.team.forEach(m => {
+          if (!m || m.hp <= 0) return;
+          const prevLevel = m.level;
+          const prevMax = m.maxHp;
+          m.level += lvlAmt;
+          m.nextXp = getXpForNextLevel(m.level);
+          const st = computeStats(m, m.level, m.ivs, m.nature, m.shinyTier, this.run.relics, m.evs);
+          m.stats = st; m.maxHp = st.maxHp;
+          m.hp = Math.min(m.maxHp, m.hp + Math.max(0, m.maxHp - prevMax));
+          m._evoCheckPending = true;
+          this._collectLevelUpMoves(m, prevLevel, m.level, false);
+        });
+        this._playSfx("levelup", { volume: 0.85, duckBgm: 0.28, duckMs: 2200 });
+        this._logBattle(`${item.name}: todo el equipo vivo subió +${lvlAmt} Nv.`, "levelup");
       } else if (item.kind === "evolve" && target) {
         this._triggerItemEvolution(target, item);
         return;
@@ -6298,10 +6666,15 @@ window.PokeAbyss = window.PokeAbyss || {};
           const k = keys.find(key => target.ivs[key] < 31) || "atk";
           target.ivs[k] = 31;
         }
+        const prevMax = target.maxHp;
+        const st = computeStats(target, target.level, target.ivs, target.nature, target.shinyTier, this.run.relics, target.evs);
+        target.stats = st; target.maxHp = st.maxHp;
+        if (target.hp > 0) target.hp = Math.min(target.maxHp, target.hp + Math.max(0, target.maxHp - prevMax));
         if (this.meta.unlocked[target.id]) {
           this.meta.unlocked[target.id].ivs = { ...target.ivs };
           this._saveMeta();
         }
+        this._logBattle(`${item.name}: IVs mejorados para ${target.name}.`, "item");
       }
       if (target) {
         const enemy = this.run.enemyParty ? this.run.enemyParty[this.run.enemyIdx] : null;
@@ -6370,23 +6743,43 @@ window.PokeAbyss = window.PokeAbyss || {};
       return 200 * ((this.run.shopRestockCount || 0) + 1);
     }
 
+    _getScaledItemPrice(item) {
+      const f = this.run?.floor || 1;
+      const luck = getLuckInfo(this.run?.team || []);
+      const base = item?.price || 350;
+      return Math.max(50, Math.round(base * (1 + f * 0.008) * (1 - (luck.shopDiscount || 0))));
+    }
+
+    _formatLuckBadge(item) {
+      const steps = Number(item?.upgradedSteps || (item?.upgradedByLuck ? 1 : 0));
+      if (steps >= 2) return `<span class="tier-label luck-boost-2">${item.tier} ★★ SUERTE ↑↑</span>`;
+      if (steps === 1) return `<span class="tier-label">${item.tier} ★ SUERTE ↑</span>`;
+      return `<span class="tier-label">${item.tier}</span>`;
+    }
+
     _openVisualShop(forceNewStock = false) {
       this.sceneMode = "shop";
       this._syncAmbientBackdrop("battle", { sky: "#381c10", ground: "#1c0e24" }, 0);
       if (forceNewStock || !this.run.shopStock || this.run.shopFloor !== this.run.floor) {
-        this.run.shopStock = rollRewardChoices(this.run, 4).map(it => ({ ...it, sold: false }));
+        this.run.shopStock = rollRewardChoices(this.run, 4).map(it => ({
+          ...it,
+          finalPrice: this._getScaledItemPrice(it),
+          sold: false
+        }));
         this.run.shopFloor = this.run.floor;
         if (!forceNewStock) this.run.shopRestockCount = 0;
       }
       const stock = this.run.shopStock;
       const restockCost = this._getShopRestockCost();
+      const luck = getLuckInfo(this.run?.team || []);
+      const discText = luck.shopDiscount > 0 ? ` · Dto. Suerte -${Math.round(luck.shopDiscount * 100)}%` : "";
       const overlay = document.getElementById("arena-overlay");
       this._setArenaOverlayMode("mode-shop");
       overlay.style.display = "flex";
       this._overlayKbIdx = 0;
       overlay.innerHTML = `
         <div class="overlay-header">
-          <span>MERCADER ABISAL (PISO ${this.run.floor})</span>
+          <span>MERCADER ABISAL (PISO ${this.run.floor}${discText})</span>
           <div class="btn-row">
             <span class="gold-text">${this.run.money} P</span>
             <button class="px-btn sm" onclick="game.restockShop()">↻ RESTOCK (${restockCost} P)</button>
@@ -6394,14 +6787,17 @@ window.PokeAbyss = window.PokeAbyss || {};
           </div>
         </div>
         <div class="cards-grid">
-          ${stock.map((it, idx) => `
+          ${stock.map((it, idx) => {
+            const p = Number.isFinite(it.finalPrice) ? it.finalPrice : this._getScaledItemPrice(it);
+            return `
             <div class="reward-card tier-${it.tier} ${it.sold ? "sold" : ""}" style="${it.sold ? "opacity:0.4; pointer-events:none;" : ""}" onclick="game.buyShopItem(${idx})">
-              <img src="${it.sprite}" alt="${it.name}" />
+              ${this._formatLuckBadge(it)}
+              ${it.sprite ? `<img src="${it.sprite}" alt="${it.name}" />` : `<div style="font-size:34px; line-height:1.1;">${it.glyph || "◈"}</div>`}
               <div style="font-family:var(--font-pixel); font-size:8px;">${it.name}</div>
               <div style="font-size:15px; color:#cbd5e1;">${it.desc}</div>
-              <div class="gold-text" style="font-family:var(--font-pixel); font-size:8px;">${it.sold ? "AGOTADO" : (it.price || 350) + " P"}</div>
-            </div>
-          `).join("")}
+              <div class="gold-text" style="font-family:var(--font-pixel); font-size:8px;">${it.sold ? "AGOTADO" : p + " P"}</div>
+            </div>`;
+          }).join("")}
         </div>
       `;
     }
@@ -6423,7 +6819,7 @@ window.PokeAbyss = window.PokeAbyss || {};
     buyShopItem(idx) {
       const it = this.run.shopStock && this.run.shopStock[idx];
       if (!it || it.sold) return;
-      const cost = it?.price || 350;
+      const cost = Number.isFinite(it.finalPrice) ? it.finalPrice : this._getScaledItemPrice(it);
       if (this.run.money < cost) {
         this._setDialog("No tienes suficientes monedas para ese artículo.");
         return;
@@ -6431,8 +6827,13 @@ window.PokeAbyss = window.PokeAbyss || {};
       this.run.money -= cost;
       it.sold = true;
       const isHeal = ["heal", "revive", "status", "pp"].includes(it.kind);
-      if (!isHeal && it.kind !== "candy") {
+      if (!isHeal && it.kind !== "candy" && it.kind !== "candy_all") {
         this._playSfx("item_found", { volume: 0.80, duckBgm: 0.45, duckMs: 1600 });
+      }
+      if (this._tryAutoStoreConsumable(it)) {
+        updateBattleHUD(this.run, this.run.enemyParty[this.run.enemyIdx], this._getActivePlayer(), id => !!this.meta.unlocked[id]);
+        this._openVisualShop(false);
+        return;
       }
       if (this._itemNeedsTarget(it)) {
         const itemWithRef = { ...it, _shopRef: it, price: cost };
@@ -6440,12 +6841,23 @@ window.PokeAbyss = window.PokeAbyss || {};
         return;
       }
       this._applyPickedItem(it);
+      if (it.kind === "candy_all") {
+        this._runPostLevelProgression(() => {
+          updateBattleHUD(this.run, this.run.enemyParty[this.run.enemyIdx], this._getActivePlayer(), id => !!this.meta.unlocked[id]);
+          this._openVisualShop(false);
+        });
+        return;
+      }
       updateBattleHUD(this.run, this.run.enemyParty[this.run.enemyIdx], this._getActivePlayer(), id => !!this.meta.unlocked[id]);
       this._openVisualShop(false);
     }
 
-    _openCampfireRoom() {
+    _openCampfireRoom(isSecondAction = false) {
       this._syncAmbientBackdrop("battle", { sky: "#1a2238", ground: "#3b1d0c" }, 0);
+      if (!isSecondAction) {
+        this.run.campActionsLeft = this.run.relics.includes("saco_lujo") ? 2 : 1;
+      }
+      const left = this.run.campActionsLeft || 1;
       const noRest = this.run.relics.includes("cafetera_rota");
       const overlay = document.getElementById("arena-overlay");
       this._setArenaOverlayMode("mode-camp");
@@ -6454,13 +6866,13 @@ window.PokeAbyss = window.PokeAbyss || {};
       overlay.innerHTML = `
         <div class="overlay-header">
           <span>CAMPAMENTO DE RUTA (PISO ${this.run.floor})</span>
-          <span>Elige una acción</span>
+          <span class="gold-text">${left > 1 ? `Te quedan ${left} acciones (Saco de Lujo)` : "Elige una acción"}</span>
         </div>
         <div class="cards-grid">
           <div class="reward-card tier-raro" onclick="game.campAction('rest')">
             <div style="font-size:32px;">🔥</div>
             <div style="font-family:var(--font-pixel); font-size:8px;">DESCANSAR</div>
-            <div style="font-size:16px;">${noRest ? "Desactivado por Cafetera Rota" : "Cura 100% de PS y PP al equipo"}</div>
+            <div style="font-size:16px;">${noRest ? "Desactivado por Cafetera Rota" : "Cura 100% PS/PP y recarga Frasco"}</div>
           </div>
           <div class="reward-card tier-epico" onclick="game.campAction('train')">
             <div style="font-size:32px;">⚔</div>
@@ -6472,17 +6884,28 @@ window.PokeAbyss = window.PokeAbyss || {};
     }
 
     campAction(kind) {
+      if (kind === "rest" && this.run.relics.includes("cafetera_rota")) return;
+      const finishOne = () => {
+        this.run.campActionsLeft = Math.max(0, (this.run.campActionsLeft || 1) - 1);
+        if (this.run.campActionsLeft > 0) {
+          this._openCampfireRoom(true);
+        } else {
+          this._finishSpecialRoom();
+        }
+      };
       if (kind === "rest") {
-        if (this.run.relics.includes("cafetera_rota")) return;
         this.run.bagPotionCharges = this.run.bagPotionMax ?? 2;
         this.run.team.forEach(m => {
           if (m.hp > 0) {
             m.hp = m.maxHp;
             m.status = null;
+            m.sleepTurns = 0;
             m.moves.forEach(mv => { mv.pp = mv.maxPp; });
           }
         });
         this._playSfx("recovery", { volume: 0.88, duckBgm: 0.18, duckMs: 3800 });
+        this._logBattle("Campamento: equipo curado y Frasco recargado.", "item");
+        finishOne();
       } else {
         this.run.team.forEach(m => {
           const prevLevel = m.level;
@@ -6496,8 +6919,9 @@ window.PokeAbyss = window.PokeAbyss || {};
           this._collectLevelUpMoves(m, prevLevel, m.level, false);
         });
         this._playSfx("levelup", { volume: 0.85, duckBgm: 0.28, duckMs: 2200 });
+        this._logBattle("Campamento: todo el equipo subió +2 niveles.", "levelup");
+        this._runPostLevelProgression(finishOne);
       }
-      this._runPostLevelProgression(() => this._finishSpecialRoom());
     }
 
     _openAscensionShrine() {
