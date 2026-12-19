@@ -286,50 +286,106 @@ window.PokeAbyss = window.PokeAbyss || {};
   ];
 
   const SEED_POKEMON = [
-    { id: 1, name: "Bulbasaur", types: ["Planta", "Veneno"], bst: 318, cost: 3, gen: 1, stage: 1, evolvesTo: 2, evolveLevel: 16, evolveTrigger: "level-up", biome: "Bosque", ability: "Espesura", passive: "Clorofila", eggMove: "Tierra Viva" },
-    { id: 2, name: "Ivysaur", types: ["Planta", "Veneno"], bst: 405, cost: 4, gen: 1, stage: 2, evolvesTo: 3, evolveLevel: 32, evolveTrigger: "level-up", biome: "Bosque", ability: "Espesura", passive: "Clorofila", eggMove: "Tierra Viva" },
-    { id: 3, name: "Venusaur", types: ["Planta", "Veneno"], bst: 525, cost: 5, gen: 1, stage: 3, biome: "Jungla", ability: "Espesura", passive: "Sebo", eggMove: "Tierra Viva" },
-    { id: 4, name: "Charmander", types: ["Fuego"], bst: 309, cost: 3, gen: 1, stage: 1, evolvesTo: 5, evolveLevel: 16, evolveTrigger: "level-up", biome: "Volcán", ability: "Mar Llamas", passive: "Poder Solar", eggMove: "Pulso Dragón" },
-    { id: 5, name: "Charmeleon", types: ["Fuego"], bst: 405, cost: 4, gen: 1, stage: 2, evolvesTo: 6, evolveLevel: 36, evolveTrigger: "level-up", biome: "Volcán", ability: "Mar Llamas", passive: "Poder Solar", eggMove: "Pulso Dragón" },
-    { id: 6, name: "Charizard", types: ["Fuego", "Volador"], bst: 534, cost: 5, gen: 1, stage: 3, biome: "Montaña", ability: "Mar Llamas", passive: "Sequía", eggMove: "Tajo Aéreo" },
-    { id: 7, name: "Squirtle", types: ["Agua"], bst: 314, cost: 3, gen: 1, stage: 1, evolvesTo: 8, evolveLevel: 16, evolveTrigger: "level-up", biome: "Playa", ability: "Torrente", passive: "Cura Lluvia", eggMove: "Rayo Hielo" },
-    { id: 8, name: "Wartortle", types: ["Agua"], bst: 405, cost: 4, gen: 1, stage: 2, evolvesTo: 9, evolveLevel: 36, evolveTrigger: "level-up", biome: "Lago", ability: "Torrente", passive: "Cura Lluvia", eggMove: "Rayo Hielo" },
-    { id: 9, name: "Blastoise", types: ["Agua"], bst: 530, cost: 5, gen: 1, stage: 3, biome: "Mar Abierto", ability: "Torrente", passive: "Megadisparador", eggMove: "Foco Resplandor" },
-    { id: 25, name: "Pikachu", types: ["Eléctrico"], bst: 320, cost: 3, gen: 1, stage: 1, evolvesTo: 26, evolveLevel: null, evolveTrigger: "use-item", biome: "Bosque", ability: "Elec. Estática", passive: "Pararrayos", eggMove: "Surf" },
-    { id: 26, name: "Raichu", types: ["Eléctrico"], bst: 485, cost: 4, gen: 1, stage: 3, biome: "Central Eléctrica", ability: "Elec. Estática", passive: "Electrogenerador", eggMove: "Energibola" },
-    { id: 92, name: "Gastly", types: ["Fantasma", "Veneno"], bst: 310, cost: 2, gen: 1, stage: 1, evolvesTo: 93, evolveLevel: 25, evolveTrigger: "level-up", biome: "Cementerio", ability: "Levitación", passive: "Sombra Trampa", eggMove: "Energibola" },
-    { id: 93, name: "Haunter", types: ["Fantasma", "Veneno"], bst: 405, cost: 3, gen: 1, stage: 2, evolvesTo: 94, evolveLevel: null, evolveTrigger: "trade", biome: "Cementerio", ability: "Levitación", passive: "Sombra Trampa", eggMove: "Energibola" },
-    { id: 94, name: "Gengar", types: ["Fantasma", "Veneno"], bst: 500, cost: 4, gen: 1, stage: 3, biome: "Abismo", ability: "Cuerpo Maldito", passive: "Levitación", eggMove: "Fuerza Lunar" },
-    { id: 152, name: "Chikorita", types: ["Planta"], bst: 318, cost: 3, gen: 2, stage: 1, evolvesTo: 153, evolveLevel: 16, evolveTrigger: "level-up", biome: "Prado Florido", ability: "Espesura", passive: "Hervíboro", eggMove: "Fuerza Lunar" },
-    { id: 155, name: "Cyndaquil", types: ["Fuego"], bst: 309, cost: 3, gen: 2, stage: 1, evolvesTo: 156, evolveLevel: 14, evolveTrigger: "level-up", biome: "Volcán", ability: "Mar Llamas", passive: "Absorbe Fuego", eggMove: "Tierra Viva" },
-    { id: 158, name: "Totodile", types: ["Agua"], bst: 314, cost: 3, gen: 2, stage: 1, evolvesTo: 159, evolveLevel: 18, evolveTrigger: "level-up", biome: "Río", ability: "Torrente", passive: "Potencia Bruta", eggMove: "Garra Dragón" },
-    { id: 252, name: "Treecko", types: ["Planta"], bst: 310, cost: 3, gen: 3, stage: 1, evolvesTo: 253, evolveLevel: 16, evolveTrigger: "level-up", biome: "Jungla", ability: "Espesura", passive: "Liviano", eggMove: "Pulso Dragón" },
-    { id: 255, name: "Torchic", types: ["Fuego"], bst: 310, cost: 3, gen: 3, stage: 1, evolvesTo: 256, evolveLevel: 16, evolveTrigger: "level-up", biome: "Pradera", ability: "Mar Llamas", passive: "Impulso", eggMove: "A Bocajarro" },
-    { id: 258, name: "Mudkip", types: ["Agua"], bst: 310, cost: 3, gen: 3, stage: 1, evolvesTo: 259, evolveLevel: 16, evolveTrigger: "level-up", biome: "Pantano", ability: "Torrente", passive: "Humedad", eggMove: "Terremoto" },
-    { id: 387, name: "Turtwig", types: ["Planta"], bst: 318, cost: 3, gen: 4, stage: 1, evolvesTo: 388, evolveLevel: 18, evolveTrigger: "level-up", biome: "Bosque", ability: "Espesura", passive: "Caparazón", eggMove: "Terremoto" },
-    { id: 390, name: "Chimchar", types: ["Fuego"], bst: 309, cost: 3, gen: 4, stage: 1, evolvesTo: 391, evolveLevel: 14, evolveTrigger: "level-up", biome: "Montaña", ability: "Mar Llamas", passive: "Puño Férreo", eggMove: "A Bocajarro" },
-    { id: 393, name: "Piplup", types: ["Agua"], bst: 314, cost: 3, gen: 4, stage: 1, evolvesTo: 394, evolveLevel: 16, evolveTrigger: "level-up", biome: "Bosque Nevado", ability: "Torrente", passive: "Tenacidad", eggMove: "Rayo Hielo" },
-    { id: 447, name: "Riolu", types: ["Lucha"], bst: 285, cost: 2, gen: 4, stage: 1, evolvesTo: 448, evolveLevel: 25, evolveTrigger: "happiness", biome: "Dojo", ability: "Foco Interno", passive: "Justiciero", eggMove: "Puño Bala" },
-    { id: 448, name: "Lucario", types: ["Lucha", "Acero"], bst: 525, cost: 5, gen: 4, stage: 3, biome: "Dojo", ability: "Foco Interno", passive: "Adaptable", eggMove: "Psíquico" },
-    { id: 495, name: "Snivy", types: ["Planta"], bst: 308, cost: 3, gen: 5, stage: 1, evolvesTo: 496, evolveLevel: 17, evolveTrigger: "level-up", biome: "Jungla", ability: "Espesura", passive: "Respondón", eggMove: "Pulso Dragón" },
-    { id: 498, name: "Tepig", types: ["Fuego"], bst: 308, cost: 3, gen: 5, stage: 1, evolvesTo: 499, evolveLevel: 17, evolveTrigger: "level-up", biome: "Tierras Baldías", ability: "Mar Llamas", passive: "Sebo", eggMove: "Terremoto" },
-    { id: 501, name: "Oshawott", types: ["Agua"], bst: 308, cost: 3, gen: 5, stage: 1, evolvesTo: 502, evolveLevel: 17, evolveTrigger: "level-up", biome: "Playa", ability: "Torrente", passive: "Cortante", eggMove: "Tijera X" },
-    { id: 650, name: "Chespin", types: ["Planta"], bst: 313, cost: 3, gen: 6, stage: 1, evolvesTo: 651, evolveLevel: 16, evolveTrigger: "level-up", biome: "Bosque", ability: "Espesura", passive: "Antibalas", eggMove: "Demolición" },
-    { id: 653, name: "Fennekin", types: ["Fuego"], bst: 307, cost: 3, gen: 6, stage: 1, evolvesTo: 654, evolveLevel: 16, evolveTrigger: "level-up", biome: "Templo", ability: "Mar Llamas", passive: "Prestidigitador", eggMove: "Psíquico" },
-    { id: 656, name: "Froakie", types: ["Agua"], bst: 314, cost: 3, gen: 6, stage: 1, evolvesTo: 657, evolveLevel: 16, evolveTrigger: "level-up", biome: "Lago", ability: "Torrente", passive: "Mutatipo", eggMove: "Rayo Hielo" },
-    { id: 722, name: "Rowlet", types: ["Planta", "Volador"], bst: 320, cost: 3, gen: 7, stage: 1, evolvesTo: 723, evolveLevel: 17, evolveTrigger: "level-up", biome: "Bosque", ability: "Espesura", passive: "Remoto", eggMove: "Bola Sombra" },
-    { id: 725, name: "Litten", types: ["Fuego"], bst: 320, cost: 3, gen: 7, stage: 1, evolvesTo: 726, evolveLevel: 17, evolveTrigger: "level-up", biome: "Suburbios", ability: "Mar Llamas", passive: "Intimidación", eggMove: "Triturar" },
-    { id: 728, name: "Popplio", types: ["Agua"], bst: 320, cost: 3, gen: 7, stage: 1, evolvesTo: 729, evolveLevel: 17, evolveTrigger: "level-up", biome: "Playa", ability: "Torrente", passive: "Voz Fluida", eggMove: "Fuerza Lunar" },
-    { id: 810, name: "Grookey", types: ["Planta"], bst: 310, cost: 3, gen: 8, stage: 1, evolvesTo: 811, evolveLevel: 16, evolveTrigger: "level-up", biome: "Jungla", ability: "Espesura", passive: "Herbogénesis", eggMove: "Terremoto" },
-    { id: 813, name: "Scorbunny", types: ["Fuego"], bst: 310, cost: 3, gen: 8, stage: 1, evolvesTo: 814, evolveLevel: 16, evolveTrigger: "level-up", biome: "Metrópolis", ability: "Mar Llamas", passive: "Líbero", eggMove: "A Bocajarro" },
-    { id: 816, name: "Sobble", types: ["Agua"], bst: 310, cost: 3, gen: 8, stage: 1, evolvesTo: 817, evolveLevel: 16, evolveTrigger: "level-up", biome: "Río", ability: "Torrente", passive: "Francotirador", eggMove: "Rayo Hielo" },
-    { id: 906, name: "Sprigatito", types: ["Planta"], bst: 310, cost: 3, gen: 9, stage: 1, evolvesTo: 907, evolveLevel: 16, evolveTrigger: "level-up", biome: "Prado Florido", ability: "Espesura", passive: "Mutatipo", eggMove: "Carantoña" },
-    { id: 909, name: "Fuecoco", types: ["Fuego"], bst: 310, cost: 3, gen: 9, stage: 1, evolvesTo: 910, evolveLevel: 16, evolveTrigger: "level-up", biome: "Volcán", ability: "Mar Llamas", passive: "Ignorante", eggMove: "Bola Sombra" },
-    { id: 912, name: "Quaxly", types: ["Agua"], bst: 310, cost: 3, gen: 9, stage: 1, evolvesTo: 913, evolveLevel: 16, evolveTrigger: "level-up", biome: "Playa", ability: "Torrente", passive: "Autoestima", eggMove: "Pájaro Osado" },
-    { id: 717, name: "Yveltal", types: ["Siniestro", "Volador"], bst: 680, cost: 8, gen: 6, stage: 3, biome: "Abismo", ability: "Aura Oscura", passive: "Robo Vital", eggMove: "Onda Certera" },
-    { id: 800, name: "Necrozma", types: ["Psíquico", "Dragón"], bst: 680, cost: 8, gen: 7, stage: 3, biome: "Espacio Exterior", ability: "Armadura Prisma", passive: "Neurofuerza", eggMove: "Lanzallamas" },
-    { id: 493, name: "Arceus", types: ["Normal"], bst: 720, cost: 9, gen: 4, stage: 3, biome: "Núcleo Cristalino", ability: "Multitipo", passive: "Reflejo Inverso", eggMove: "Fuerza Lunar" }
+    { id: 1, name: "Bulbasaur", types: ["Planta", "Veneno"], bst: 318, baseStats: { hp: 45, atk: 49, def: 49, spa: 65, spd: 65, spe: 45 }, catchRate: 45, cost: 3, gen: 1, stage: 1, evolvesTo: 2, evolveLevel: 16, evolveTrigger: "level-up", biome: "Bosque", ability: "Espesura", passive: "Clorofila", eggMove: "Tierra Viva" },
+    { id: 2, name: "Ivysaur", types: ["Planta", "Veneno"], bst: 405, baseStats: { hp: 60, atk: 62, def: 63, spa: 80, spd: 80, spe: 60 }, catchRate: 45, cost: 4, gen: 1, stage: 2, evolvesTo: 3, evolveLevel: 32, evolveTrigger: "level-up", biome: "Bosque", ability: "Espesura", passive: "Clorofila", eggMove: "Tierra Viva" },
+    { id: 3, name: "Venusaur", types: ["Planta", "Veneno"], bst: 525, baseStats: { hp: 80, atk: 82, def: 83, spa: 100, spd: 100, spe: 80 }, catchRate: 45, cost: 5, gen: 1, stage: 3, biome: "Jungla", ability: "Espesura", passive: "Sebo", eggMove: "Tierra Viva" },
+    { id: 4, name: "Charmander", types: ["Fuego"], bst: 309, baseStats: { hp: 39, atk: 52, def: 43, spa: 60, spd: 50, spe: 65 }, catchRate: 45, cost: 3, gen: 1, stage: 1, evolvesTo: 5, evolveLevel: 16, evolveTrigger: "level-up", biome: "Volcán", ability: "Mar Llamas", passive: "Poder Solar", eggMove: "Pulso Dragón" },
+    { id: 5, name: "Charmeleon", types: ["Fuego"], bst: 405, baseStats: { hp: 58, atk: 64, def: 58, spa: 80, spd: 65, spe: 80 }, catchRate: 45, cost: 4, gen: 1, stage: 2, evolvesTo: 6, evolveLevel: 36, evolveTrigger: "level-up", biome: "Volcán", ability: "Mar Llamas", passive: "Poder Solar", eggMove: "Pulso Dragón" },
+    { id: 6, name: "Charizard", types: ["Fuego", "Volador"], bst: 534, baseStats: { hp: 78, atk: 84, def: 78, spa: 109, spd: 85, spe: 100 }, catchRate: 45, cost: 5, gen: 1, stage: 3, biome: "Montaña", ability: "Mar Llamas", passive: "Sequía", eggMove: "Tajo Aéreo" },
+    { id: 7, name: "Squirtle", types: ["Agua"], bst: 314, baseStats: { hp: 44, atk: 48, def: 65, spa: 50, spd: 64, spe: 43 }, catchRate: 45, cost: 3, gen: 1, stage: 1, evolvesTo: 8, evolveLevel: 16, evolveTrigger: "level-up", biome: "Playa", ability: "Torrente", passive: "Cura Lluvia", eggMove: "Rayo Hielo" },
+    { id: 8, name: "Wartortle", types: ["Agua"], bst: 405, baseStats: { hp: 59, atk: 63, def: 80, spa: 65, spd: 80, spe: 58 }, catchRate: 45, cost: 4, gen: 1, stage: 2, evolvesTo: 9, evolveLevel: 36, evolveTrigger: "level-up", biome: "Lago", ability: "Torrente", passive: "Cura Lluvia", eggMove: "Rayo Hielo" },
+    { id: 9, name: "Blastoise", types: ["Agua"], bst: 530, baseStats: { hp: 79, atk: 83, def: 100, spa: 85, spd: 105, spe: 78 }, catchRate: 45, cost: 5, gen: 1, stage: 3, biome: "Mar Abierto", ability: "Torrente", passive: "Megadisparador", eggMove: "Foco Resplandor" },
+    { id: 25, name: "Pikachu", types: ["Eléctrico"], bst: 320, baseStats: { hp: 35, atk: 55, def: 40, spa: 50, spd: 50, spe: 90 }, catchRate: 190, cost: 3, gen: 1, stage: 1, evolvesTo: 26, evolveLevel: null, evolveTrigger: "use-item", biome: "Bosque", ability: "Elec. Estática", passive: "Pararrayos", eggMove: "Surf" },
+    { id: 26, name: "Raichu", types: ["Eléctrico"], bst: 485, baseStats: { hp: 60, atk: 90, def: 55, spa: 90, spd: 80, spe: 110 }, catchRate: 75, cost: 4, gen: 1, stage: 3, biome: "Central Eléctrica", ability: "Elec. Estática", passive: "Electrogenerador", eggMove: "Energibola" },
+    { id: 92, name: "Gastly", types: ["Fantasma", "Veneno"], bst: 310, baseStats: { hp: 30, atk: 35, def: 30, spa: 100, spd: 35, spe: 80 }, catchRate: 190, cost: 3, gen: 1, stage: 1, evolvesTo: 93, evolveLevel: 25, evolveTrigger: "level-up", biome: "Cementerio", ability: "Levitación", passive: "Sombra Trampa", eggMove: "Energibola" },
+    { id: 93, name: "Haunter", types: ["Fantasma", "Veneno"], bst: 405, baseStats: { hp: 45, atk: 50, def: 45, spa: 115, spd: 55, spe: 95 }, catchRate: 90, cost: 4, gen: 1, stage: 2, evolvesTo: 94, evolveLevel: null, evolveTrigger: "trade", biome: "Cementerio", ability: "Levitación", passive: "Sombra Trampa", eggMove: "Energibola" },
+    { id: 94, name: "Gengar", types: ["Fantasma", "Veneno"], bst: 500, baseStats: { hp: 60, atk: 65, def: 60, spa: 130, spd: 75, spe: 110 }, catchRate: 45, cost: 5, gen: 1, stage: 3, biome: "Abismo", ability: "Cuerpo Maldito", passive: "Levitación", eggMove: "Fuerza Lunar" },
+    { id: 152, name: "Chikorita", types: ["Planta"], bst: 318, baseStats: { hp: 45, atk: 49, def: 65, spa: 49, spd: 65, spe: 45 }, catchRate: 45, cost: 3, gen: 2, stage: 1, evolvesTo: 153, evolveLevel: 16, evolveTrigger: "level-up", biome: "Prado Florido", ability: "Espesura", passive: "Hervíboro", eggMove: "Fuerza Lunar" },
+    { id: 155, name: "Cyndaquil", types: ["Fuego"], bst: 309, baseStats: { hp: 39, atk: 52, def: 43, spa: 60, spd: 50, spe: 65 }, catchRate: 45, cost: 3, gen: 2, stage: 1, evolvesTo: 156, evolveLevel: 14, evolveTrigger: "level-up", biome: "Volcán", ability: "Mar Llamas", passive: "Absorbe Fuego", eggMove: "Tierra Viva" },
+    { id: 158, name: "Totodile", types: ["Agua"], bst: 314, baseStats: { hp: 50, atk: 65, def: 64, spa: 44, spd: 48, spe: 43 }, catchRate: 45, cost: 3, gen: 2, stage: 1, evolvesTo: 159, evolveLevel: 18, evolveTrigger: "level-up", biome: "Río", ability: "Torrente", passive: "Potencia Bruta", eggMove: "Garra Dragón" },
+    { id: 252, name: "Treecko", types: ["Planta"], bst: 310, baseStats: { hp: 40, atk: 45, def: 35, spa: 65, spd: 55, spe: 70 }, catchRate: 45, cost: 3, gen: 3, stage: 1, evolvesTo: 253, evolveLevel: 16, evolveTrigger: "level-up", biome: "Jungla", ability: "Espesura", passive: "Liviano", eggMove: "Pulso Dragón" },
+    { id: 255, name: "Torchic", types: ["Fuego"], bst: 310, baseStats: { hp: 45, atk: 60, def: 40, spa: 70, spd: 50, spe: 45 }, catchRate: 45, cost: 3, gen: 3, stage: 1, evolvesTo: 256, evolveLevel: 16, evolveTrigger: "level-up", biome: "Pradera", ability: "Mar Llamas", passive: "Impulso", eggMove: "A Bocajarro" },
+    { id: 258, name: "Mudkip", types: ["Agua"], bst: 310, baseStats: { hp: 50, atk: 70, def: 50, spa: 50, spd: 50, spe: 40 }, catchRate: 45, cost: 3, gen: 3, stage: 1, evolvesTo: 259, evolveLevel: 16, evolveTrigger: "level-up", biome: "Pantano", ability: "Torrente", passive: "Humedad", eggMove: "Terremoto" },
+    { id: 387, name: "Turtwig", types: ["Planta"], bst: 318, baseStats: { hp: 55, atk: 68, def: 64, spa: 45, spd: 55, spe: 31 }, catchRate: 45, cost: 3, gen: 4, stage: 1, evolvesTo: 388, evolveLevel: 18, evolveTrigger: "level-up", biome: "Bosque", ability: "Espesura", passive: "Caparazón", eggMove: "Terremoto" },
+    { id: 390, name: "Chimchar", types: ["Fuego"], bst: 309, baseStats: { hp: 44, atk: 58, def: 44, spa: 58, spd: 44, spe: 61 }, catchRate: 45, cost: 3, gen: 4, stage: 1, evolvesTo: 391, evolveLevel: 14, evolveTrigger: "level-up", biome: "Montaña", ability: "Mar Llamas", passive: "Puño Férreo", eggMove: "A Bocajarro" },
+    { id: 393, name: "Piplup", types: ["Agua"], bst: 314, baseStats: { hp: 53, atk: 51, def: 53, spa: 61, spd: 56, spe: 40 }, catchRate: 45, cost: 3, gen: 4, stage: 1, evolvesTo: 394, evolveLevel: 16, evolveTrigger: "level-up", biome: "Bosque Nevado", ability: "Torrente", passive: "Tenacidad", eggMove: "Rayo Hielo" },
+    { id: 447, name: "Riolu", types: ["Lucha"], bst: 285, baseStats: { hp: 40, atk: 70, def: 40, spa: 35, spd: 40, spe: 60 }, catchRate: 75, cost: 3, gen: 4, stage: 1, evolvesTo: 448, evolveLevel: 25, evolveTrigger: "happiness", biome: "Dojo", ability: "Foco Interno", passive: "Justiciero", eggMove: "Puño Bala" },
+    { id: 448, name: "Lucario", types: ["Lucha", "Acero"], bst: 525, baseStats: { hp: 70, atk: 110, def: 70, spa: 115, spd: 70, spe: 90 }, catchRate: 45, cost: 5, gen: 4, stage: 3, biome: "Dojo", ability: "Foco Interno", passive: "Adaptable", eggMove: "Psíquico" },
+    { id: 495, name: "Snivy", types: ["Planta"], bst: 308, baseStats: { hp: 45, atk: 45, def: 55, spa: 45, spd: 55, spe: 63 }, catchRate: 45, cost: 3, gen: 5, stage: 1, evolvesTo: 496, evolveLevel: 17, evolveTrigger: "level-up", biome: "Jungla", ability: "Espesura", passive: "Respondón", eggMove: "Pulso Dragón" },
+    { id: 498, name: "Tepig", types: ["Fuego"], bst: 308, baseStats: { hp: 65, atk: 63, def: 45, spa: 45, spd: 45, spe: 45 }, catchRate: 45, cost: 3, gen: 5, stage: 1, evolvesTo: 499, evolveLevel: 17, evolveTrigger: "level-up", biome: "Tierras Baldías", ability: "Mar Llamas", passive: "Sebo", eggMove: "Terremoto" },
+    { id: 501, name: "Oshawott", types: ["Agua"], bst: 308, baseStats: { hp: 55, atk: 55, def: 45, spa: 63, spd: 45, spe: 45 }, catchRate: 45, cost: 3, gen: 5, stage: 1, evolvesTo: 502, evolveLevel: 17, evolveTrigger: "level-up", biome: "Playa", ability: "Torrente", passive: "Cortante", eggMove: "Tijera X" },
+    { id: 650, name: "Chespin", types: ["Planta"], bst: 313, baseStats: { hp: 56, atk: 61, def: 65, spa: 48, spd: 45, spe: 38 }, catchRate: 45, cost: 3, gen: 6, stage: 1, evolvesTo: 651, evolveLevel: 16, evolveTrigger: "level-up", biome: "Bosque", ability: "Espesura", passive: "Antibalas", eggMove: "Demolición" },
+    { id: 653, name: "Fennekin", types: ["Fuego"], bst: 307, baseStats: { hp: 40, atk: 45, def: 40, spa: 62, spd: 60, spe: 60 }, catchRate: 45, cost: 3, gen: 6, stage: 1, evolvesTo: 654, evolveLevel: 16, evolveTrigger: "level-up", biome: "Templo", ability: "Mar Llamas", passive: "Prestidigitador", eggMove: "Psíquico" },
+    { id: 656, name: "Froakie", types: ["Agua"], bst: 314, baseStats: { hp: 41, atk: 56, def: 40, spa: 62, spd: 44, spe: 71 }, catchRate: 45, cost: 3, gen: 6, stage: 1, evolvesTo: 657, evolveLevel: 16, evolveTrigger: "level-up", biome: "Lago", ability: "Torrente", passive: "Mutatipo", eggMove: "Rayo Hielo" },
+    { id: 722, name: "Rowlet", types: ["Planta", "Volador"], bst: 320, baseStats: { hp: 68, atk: 55, def: 55, spa: 50, spd: 50, spe: 42 }, catchRate: 45, cost: 3, gen: 7, stage: 1, evolvesTo: 723, evolveLevel: 17, evolveTrigger: "level-up", biome: "Bosque", ability: "Espesura", passive: "Remoto", eggMove: "Bola Sombra" },
+    { id: 725, name: "Litten", types: ["Fuego"], bst: 320, baseStats: { hp: 45, atk: 65, def: 40, spa: 60, spd: 40, spe: 70 }, catchRate: 45, cost: 3, gen: 7, stage: 1, evolvesTo: 726, evolveLevel: 17, evolveTrigger: "level-up", biome: "Suburbios", ability: "Mar Llamas", passive: "Intimidación", eggMove: "Triturar" },
+    { id: 728, name: "Popplio", types: ["Agua"], bst: 320, baseStats: { hp: 50, atk: 54, def: 54, spa: 66, spd: 56, spe: 40 }, catchRate: 45, cost: 3, gen: 7, stage: 1, evolvesTo: 729, evolveLevel: 17, evolveTrigger: "level-up", biome: "Playa", ability: "Torrente", passive: "Voz Fluida", eggMove: "Fuerza Lunar" },
+    { id: 810, name: "Grookey", types: ["Planta"], bst: 310, baseStats: { hp: 50, atk: 65, def: 50, spa: 40, spd: 40, spe: 65 }, catchRate: 45, cost: 3, gen: 8, stage: 1, evolvesTo: 811, evolveLevel: 16, evolveTrigger: "level-up", biome: "Jungla", ability: "Espesura", passive: "Herbogénesis", eggMove: "Terremoto" },
+    { id: 813, name: "Scorbunny", types: ["Fuego"], bst: 310, baseStats: { hp: 50, atk: 71, def: 40, spa: 40, spd: 40, spe: 69 }, catchRate: 45, cost: 3, gen: 8, stage: 1, evolvesTo: 814, evolveLevel: 16, evolveTrigger: "level-up", biome: "Metrópolis", ability: "Mar Llamas", passive: "Líbero", eggMove: "A Bocajarro" },
+    { id: 816, name: "Sobble", types: ["Agua"], bst: 310, baseStats: { hp: 50, atk: 40, def: 40, spa: 70, spd: 40, spe: 70 }, catchRate: 45, cost: 3, gen: 8, stage: 1, evolvesTo: 817, evolveLevel: 16, evolveTrigger: "level-up", biome: "Río", ability: "Torrente", passive: "Francotirador", eggMove: "Rayo Hielo" },
+    { id: 906, name: "Sprigatito", types: ["Planta"], bst: 310, baseStats: { hp: 40, atk: 61, def: 54, spa: 45, spd: 45, spe: 65 }, catchRate: 45, cost: 3, gen: 9, stage: 1, evolvesTo: 907, evolveLevel: 16, evolveTrigger: "level-up", biome: "Prado Florido", ability: "Espesura", passive: "Mutatipo", eggMove: "Carantoña" },
+    { id: 909, name: "Fuecoco", types: ["Fuego"], bst: 310, baseStats: { hp: 67, atk: 45, def: 59, spa: 63, spd: 40, spe: 36 }, catchRate: 45, cost: 3, gen: 9, stage: 1, evolvesTo: 910, evolveLevel: 16, evolveTrigger: "level-up", biome: "Volcán", ability: "Mar Llamas", passive: "Ignorante", eggMove: "Bola Sombra" },
+    { id: 912, name: "Quaxly", types: ["Agua"], bst: 310, baseStats: { hp: 55, atk: 65, def: 45, spa: 50, spd: 45, spe: 50 }, catchRate: 45, cost: 3, gen: 9, stage: 1, evolvesTo: 913, evolveLevel: 16, evolveTrigger: "level-up", biome: "Playa", ability: "Torrente", passive: "Autoestima", eggMove: "Pájaro Osado" },
+    { id: 718, name: "Zygarde", types: ["Dragón", "Tierra"], bst: 600, baseStats: { hp: 108, atk: 100, def: 121, spa: 81, spd: 95, spe: 95 }, catchRate: 3, cost: 8, gen: 6, stage: 3, biome: "Cueva", ability: "Rompeaura", passive: "Agrupamiento", eggMove: "Terremoto" },
+    { id: 717, name: "Yveltal", types: ["Siniestro", "Volador"], bst: 680, baseStats: { hp: 126, atk: 131, def: 95, spa: 131, spd: 98, spe: 99 }, catchRate: 45, cost: 8, gen: 6, stage: 3, biome: "Abismo", ability: "Aura Oscura", passive: "Robo Vital", eggMove: "Onda Certera" },
+    { id: 800, name: "Necrozma", types: ["Psíquico", "Dragón"], bst: 680, baseStats: { hp: 97, atk: 107, def: 101, spa: 127, spd: 89, spe: 79 }, catchRate: 45, cost: 8, gen: 7, stage: 3, biome: "Espacio Exterior", ability: "Armadura Prisma", passive: "Neurofuerza", eggMove: "Lanzallamas" },
+    { id: 493, name: "Arceus", types: ["Normal"], bst: 720, baseStats: { hp: 120, atk: 120, def: 120, spa: 120, spd: 120, spe: 120 }, catchRate: 3, cost: 9, gen: 4, stage: 3, biome: "Núcleo Cristalino", ability: "Multitipo", passive: "Reflejo Inverso", eggMove: "Fuerza Lunar" }
   ];
+
+  // Tabla curada de balance por especie (coste 1-9, BST realista, etapa y catchRate oficial)
+  const COST_9_IDS = new Set([150, 382, 383, 384, 493, 888, 890, 898, 1007, 1008]);
+  const COST_8_IDS = new Set([249, 250, 386, 483, 484, 487, 643, 644, 646, 716, 717, 718, 791, 792, 800, 801, 802, 889, 1024]);
+  const COST_7_IDS = new Set([
+    151, 251, 380, 381, 385, 485, 486, 488, 490, 491, 492, 494,
+    645, 647, 648, 649, 719, 720, 721, 785, 786, 787, 788,
+    794, 795, 796, 797, 798, 804, 806, 807, 809,
+    892, 893, 894, 895, 896, 897, 905,
+    987, 991, 1002, 1004, 1005, 1006, 1009, 1010, 1017, 1020, 1021, 1022, 1023, 1025
+  ]);
+  const COST_6_SUB_IDS = new Set([
+    144, 145, 146, 243, 244, 245, 377, 378, 379, 480, 481, 482, 489,
+    638, 639, 640, 641, 642, 772, 773, 789, 790, 793, 799, 803, 805, 808, 891,
+    984, 985, 986, 988, 989, 990, 992, 993, 994, 995, 1001, 1003, 1014, 1015, 1016
+  ]);
+  const COST_6_PSEUDO_FINAL_IDS = new Set([
+    149, 248, 289, 373, 376, 445, 635, 637, 706, 784, 887, 964, 979, 983, 998, 1000, 1018
+  ]);
+  const COST_5_PSEUDO_LINE_IDS = new Set([
+    147, 148, 246, 247, 371, 372, 374, 375, 443, 444, 633, 634, 704, 705, 782, 783, 885, 886, 996, 997
+  ]);
+  const STARTER_FINAL_IDS = new Set([
+    3, 6, 9, 154, 157, 160, 254, 257, 260, 389, 392, 395, 497, 500, 503,
+    652, 655, 658, 724, 727, 730, 812, 815, 818, 908, 911, 914
+  ]);
+  const COST_5_POWER_IDS = new Set([
+    59, 65, 94, 130, 131, 142, 143, 212, 214, 230, 242, 282, 306, 330, 350,
+    442, 448, 462, 464, 466, 467, 468, 472, 473, 474, 475, 479,
+    530, 534, 553, 555, 571, 598, 609, 612, 620, 625, 636, 681, 701, 748, 778,
+    823, 858, 861, 884, 936, 937, 959, 977, 999
+  ]);
+  const STARTER_MID_IDS = new Set([
+    2, 5, 8, 153, 156, 159, 253, 256, 259, 388, 391, 394, 496, 499, 502,
+    651, 654, 657, 723, 726, 729, 811, 814, 817, 907, 910, 913
+  ]);
+  const COST_4_IDS = new Set([
+    26, 93, 123, 134, 135, 136, 196, 197, 470, 471, 700, 36, 62, 68, 76, 80, 91, 103, 112, 115, 121, 127,
+    181, 186, 199, 208, 227, 229, 232, 233, 272, 286, 308, 319, 323, 334, 359, 365, 398, 405, 407, 423,
+    424, 428, 430, 450, 452, 454, 461, 469, 476, 477, 478, 508, 537, 545, 560, 567, 579, 589, 593, 596,
+    604, 615, 623, 628, 630, 663, 671, 680, 691, 697, 709, 715, 745, 750, 752, 758, 763, 768, 776, 781,
+    820, 839, 844, 855, 862, 869, 871, 873, 879, 882, 923, 934, 945, 954, 962, 966, 968, 970, 972, 975, 980, 982
+  ]);
+  const COST_3_BASE_IDS = new Set([
+    ...STARTER_IDS,
+    25, 63, 92, 129, 133, 179, 280, 304, 328, 349, 403, 447, 529, 551, 570, 597, 607, 610, 624, 679, 703, 747, 821, 856, 859, 935, 957
+  ]);
+  const COST_1_IDS = new Set([
+    10, 11, 13, 14, 19, 132, 161, 165, 167, 172, 173, 174, 175, 187, 191, 201, 225, 235,
+    261, 263, 265, 266, 268, 283, 290, 293, 300, 327, 351, 370, 399, 401, 412, 415, 417, 441,
+    504, 509, 540, 664, 665, 734, 736, 746, 771, 819, 824, 872, 915, 917, 919
+  ]);
+
+  const PSEUDO_BASE_IDS = new Set([147, 246, 371, 374, 443, 633, 704, 782, 885, 996]);
+  const PSEUDO_MID_IDS = new Set([148, 247, 372, 375, 444, 634, 705, 783, 886, 997]);
 
   function inferGen(id) {
     if (id <= 151) return 1;
@@ -344,20 +400,124 @@ window.PokeAbyss = window.PokeAbyss || {};
   }
 
   function inferCost(bst, id) {
-    if ([150, 249, 250, 382, 383, 384, 483, 484, 487, 493, 643, 644, 716, 717, 718, 791, 792, 800, 888, 889, 890, 1007, 1008, 1024].includes(id)) return 8;
+    if (COST_9_IDS.has(id)) return 9;
+    if (COST_8_IDS.has(id)) return 8;
+    if (COST_7_IDS.has(id)) return 7;
+    if (COST_6_SUB_IDS.has(id) || COST_6_PSEUDO_FINAL_IDS.has(id)) return 6;
+    if (COST_5_PSEUDO_LINE_IDS.has(id) || STARTER_FINAL_IDS.has(id) || COST_5_POWER_IDS.has(id)) return 5;
+    if (STARTER_MID_IDS.has(id) || COST_4_IDS.has(id)) return 4;
+    if (COST_3_BASE_IDS.has(id)) return 3;
+    if (COST_1_IDS.has(id)) return 1;
+    if (bst >= 680) return 9;
     if (bst >= 600) return 6;
     if (bst >= 520) return 5;
-    if (bst >= 440) return 4;
-    if (bst >= 305) return 3;
-    if (bst >= 250) return 2;
-    return 1;
+    if (bst >= 460) return 4;
+    if (bst >= 380) return 3;
+    if (bst < 275) return 1;
+    return 2;
   }
 
-  function inferStage(bst) {
-    if (bst < 345) return 1;
+  function inferStage(bst, id = 0) {
+    if (COST_9_IDS.has(id) || COST_8_IDS.has(id) || COST_7_IDS.has(id) || COST_6_SUB_IDS.has(id) || COST_6_PSEUDO_FINAL_IDS.has(id) || STARTER_FINAL_IDS.has(id) || COST_5_POWER_IDS.has(id)) return 3;
+    if (PSEUDO_MID_IDS.has(id) || STARTER_MID_IDS.has(id)) return 2;
+    if (PSEUDO_BASE_IDS.has(id) || COST_3_BASE_IDS.has(id) || COST_1_IDS.has(id)) return 1;
+    if (bst < 360) return 1;
     if (bst < 465) return 2;
     return 3;
   }
+
+  function inferCatchRate(id, cost, stage) {
+    if (COST_9_IDS.has(id) || COST_8_IDS.has(id)) return 3;
+    if (COST_7_IDS.has(id)) return 15;
+    if (COST_6_SUB_IDS.has(id)) return 30;
+    if (COST_6_PSEUDO_FINAL_IDS.has(id) || COST_5_PSEUDO_LINE_IDS.has(id)) return 45;
+    if (STARTER_IDS.includes(id) || STARTER_MID_IDS.has(id) || STARTER_FINAL_IDS.has(id)) return 45;
+    if (cost >= 5 || stage >= 3) return 45;
+    if (cost === 4 || stage === 2) return 90;
+    if (cost === 3) return 120;
+    if (cost === 1) return 235;
+    return 190;
+  }
+
+  function inferSpeciesBalance(id, types = ["Normal"], realBst = null) {
+    let bst = Number.isFinite(realBst) && realBst >= 180 ? Math.round(realBst) : null;
+    if (bst === null) {
+      if (COST_9_IDS.has(id)) bst = id === 493 ? 720 : 680;
+      else if (COST_8_IDS.has(id)) bst = (id === 718 || id === 801 || id === 802 || id === 1024) ? 600 : 680;
+      else if (COST_7_IDS.has(id)) bst = id === 486 ? 670 : 590;
+      else if (COST_6_SUB_IDS.has(id)) bst = 570;
+      else if (COST_6_PSEUDO_FINAL_IDS.has(id)) bst = 600;
+      else if (PSEUDO_MID_IDS.has(id)) bst = 415;
+      else if (PSEUDO_BASE_IDS.has(id)) bst = 300;
+      else if (STARTER_FINAL_IDS.has(id)) bst = 530;
+      else if (COST_5_POWER_IDS.has(id)) bst = 525;
+      else if (STARTER_MID_IDS.has(id)) bst = 405;
+      else if (COST_4_IDS.has(id)) bst = 475;
+      else if (COST_3_BASE_IDS.has(id)) bst = 315;
+      else if (COST_1_IDS.has(id)) bst = 245 + (id % 5) * 18;
+      else bst = 330 + ((id * 29) % 135);
+    }
+    const cost = inferCost(bst, id);
+    const stage = inferStage(bst, id);
+    const catchRate = inferCatchRate(id, cost, stage);
+    return { bst, cost, stage, catchRate };
+  }
+
+  function normalizeSpeciesBalance(sp) {
+    if (!sp || !sp.id) return sp;
+    const seed = SEED_POKEMON.find(s => s.id === sp.id);
+    if (seed) {
+      return {
+        ...seed,
+        ...sp,
+        bst: seed.bst,
+        baseStats: sp.baseStats || seed.baseStats,
+        catchRate: Number.isFinite(sp.catchRate) ? sp.catchRate : seed.catchRate,
+        cost: seed.cost,
+        stage: seed.stage,
+        ability: sp.ability && sp.ability !== "Instinto Abisal" ? sp.ability : seed.ability,
+        passive: sp.passive && sp.passive !== "Adaptabilidad" ? sp.passive : seed.passive
+      };
+    }
+    const hasRealBst = !!(sp.baseStats && sp.bst >= 180);
+    const bal = inferSpeciesBalance(sp.id, sp.types, hasRealBst ? sp.bst : null);
+    const finalBst = hasRealBst ? sp.bst : bal.bst;
+    return {
+      ...sp,
+      bst: finalBst,
+      cost: Math.max(bal.cost, inferCost(finalBst, sp.id)),
+      stage: bal.stage,
+      catchRate: Number.isFinite(sp.catchRate) ? sp.catchRate : bal.catchRate,
+      passive: sp.passive === "Adaptabilidad" ? "Espíritu Firme" : (sp.passive || "Espíritu Firme")
+    };
+  }
+
+  function getEffectiveCost(sp, unlockedEntry) {
+    const base = Math.max(1, Number(sp?.cost) || 3);
+    const red = Math.max(0, Math.min(2, Number(unlockedEntry?.costReduced) || 0));
+    return Math.max(1, base - red);
+  }
+
+  function getInferredBaseStats(species) {
+    if (species && species.baseStats && species.baseStats.hp) return species.baseStats;
+    const total = Math.max(200, Number(species?.bst) || 330);
+    const types = (species && species.types) || ["Normal"];
+    const w = { hp: 1.0, atk: 1.0, def: 1.0, spa: 1.0, spd: 1.0, spe: 1.0 };
+    if (types.some(t => ["Lucha", "Tierra", "Roca", "Bicho", "Acero"].includes(t))) { w.atk += 0.2; w.def += 0.14; w.spa -= 0.12; }
+    if (types.some(t => ["Psíquico", "Fantasma", "Hada", "Eléctrico", "Hielo", "Fuego"].includes(t))) { w.spa += 0.2; w.spd += 0.1; w.atk -= 0.1; }
+    if (types.some(t => ["Volador", "Eléctrico", "Siniestro", "Dragón"].includes(t))) { w.spe += 0.18; }
+    if (types.some(t => ["Agua", "Planta", "Veneno", "Normal"].includes(t))) { w.hp += 0.14; w.spd += 0.08; }
+    const sumW = w.hp + w.atk + w.def + w.spa + w.spd + w.spe;
+    return {
+      hp: Math.max(25, Math.round((total * w.hp) / sumW)),
+      atk: Math.max(25, Math.round((total * w.atk) / sumW)),
+      def: Math.max(25, Math.round((total * w.def) / sumW)),
+      spa: Math.max(25, Math.round((total * w.spa) / sumW)),
+      spd: Math.max(25, Math.round((total * w.spd) / sumW)),
+      spe: Math.max(25, Math.round((total * w.spe) / sumW))
+    };
+  }
+
 
   function getSpriteUrl(id, shiny = false) {
     return shiny
@@ -399,18 +559,18 @@ window.PokeAbyss = window.PokeAbyss || {};
     return selected.slice(0, 4);
   }
 
-  // Carga híbrida: 43 especies base inmediatas + descarga/caché de los 1.025 desde PokéAPI
+  // Carga híbrida: 44 especies base inmediatas + descarga/caché de los 1.025 desde PokéAPI
   async function loadFullPokedex(onProgress) {
     const map = new Map();
-    SEED_POKEMON.forEach(p => map.set(p.id, { ...p }));
+    SEED_POKEMON.forEach(p => map.set(p.id, normalizeSpeciesBalance({ ...p })));
 
-    const cacheKey = "pokeabyss_dex_1025_v2";
+    const cacheKey = "pokeabyss_dex_1025_v3";
     try {
       const cached = localStorage.getItem(cacheKey);
       if (cached) {
         const arr = JSON.parse(cached);
         arr.forEach(p => {
-          if (!map.has(p.id)) map.set(p.id, p);
+          if (!map.has(p.id)) map.set(p.id, normalizeSpeciesBalance(p));
         });
         if (onProgress) onProgress(100, `1.025 especies cargadas desde caché local`);
         return Array.from(map.values()).sort((a, b) => a.id - b.id);
@@ -454,21 +614,21 @@ window.PokeAbyss = window.PokeAbyss || {};
         const realTypes = (typeMap[id] || []).filter(Boolean);
         const types = realTypes.length ? realTypes : ["Normal"];
         const t1 = types[0];
-        const bst = 290 + ((id * 37) % 310);
-        const stage = inferStage(bst);
+        const bal = inferSpeciesBalance(id, types, null);
         const biomeObj = BIOMES[id % 28];
         const sp = {
           id,
           name: rawName,
           types,
-          bst,
-          cost: inferCost(bst, id),
+          bst: bal.bst,
+          cost: bal.cost,
+          catchRate: bal.catchRate,
           gen: inferGen(id),
-          stage,
+          stage: bal.stage,
           evolvesTo: null,
           biome: biomeObj.name,
           ability: "Instinto Abisal",
-          passive: "Adaptabilidad",
+          passive: "Espíritu Firme",
           eggMove: (MOVES_BY_TYPE[t1] || MOVES_BY_TYPE.Normal).slice(-1)[0].name
         };
         map.set(id, sp);
@@ -732,25 +892,35 @@ window.PokeAbyss = window.PokeAbyss || {};
       const types = (data.types || [])
         .sort((a, b) => a.slot - b.slot)
         .map(t => TYPE_EN_TO_ES[t.type?.name] || "Normal");
-      const bst = (data.stats || []).reduce((sum, s) => sum + (s.base_stat || 0), 0) || 380;
+      const statMap = { hp: "hp", attack: "atk", defense: "def", "special-attack": "spa", "special-defense": "spd", speed: "spe" };
+      const baseStats = {};
+      (data.stats || []).forEach(s => {
+        const k = statMap[s.stat?.name];
+        if (k) baseStats[k] = Number(s.base_stat) || 50;
+      });
+      const hasFullStats = baseStats.hp && baseStats.atk && baseStats.def && baseStats.spa && baseStats.spd && baseStats.spe;
+      const realBst = hasFullStats ? (baseStats.hp + baseStats.atk + baseStats.def + baseStats.spa + baseStats.spd + baseStats.spe) : null;
       const finalTypes = types.length ? types : ["Normal"];
+      const bal = inferSpeciesBalance(id, finalTypes, realBst);
       const biomeObj = BIOMES[id % 28];
-      return {
+      return normalizeSpeciesBalance({
         id,
         name,
         types: finalTypes,
-        bst,
-        cost: inferCost(bst, id),
+        bst: bal.bst,
+        baseStats: hasFullStats ? baseStats : undefined,
+        catchRate: bal.catchRate,
+        cost: bal.cost,
         gen: inferGen(id),
-        stage: inferStage(bst),
+        stage: bal.stage,
         evolvesTo: null,
         evolveLevel: null,
         evolveTrigger: null,
         biome: biomeObj.name,
         ability: "Instinto Abisal",
-        passive: "Adaptabilidad",
+        passive: "Espíritu Firme",
         eggMove: (MOVES_BY_TYPE[finalTypes[0]] || MOVES_BY_TYPE.Normal).slice(-1)[0].name
-      };
+      });
     } catch (_) {
       return null;
     }
@@ -774,7 +944,14 @@ window.PokeAbyss = window.PokeAbyss || {};
     isBaseSpecies,
     getSpecialMoves,
     getEvolutionInfo,
-    fetchSpeciesById
+    fetchSpeciesById,
+    inferCost,
+    inferStage,
+    inferCatchRate,
+    inferSpeciesBalance,
+    normalizeSpeciesBalance,
+    getEffectiveCost,
+    getInferredBaseStats
   };
 })(window.PokeAbyss);
 
@@ -785,7 +962,7 @@ window.PokeAbyss = window.PokeAbyss || {};
 window.PokeAbyss = window.PokeAbyss || {};
 
 (function (ns) {
-  const { TYPE_CHART, NATURES } = ns.Catalog;
+  const { TYPE_CHART, NATURES, getInferredBaseStats } = ns.Catalog;
 
   const STAGE_MULTS = {
     "-6": 2 / 8, "-5": 2 / 7, "-4": 2 / 6, "-3": 2 / 5, "-2": 2 / 4, "-1": 2 / 3,
@@ -801,15 +978,17 @@ window.PokeAbyss = window.PokeAbyss || {};
     return 1.0;
   }
 
-  function computeStats(species, level, ivs, natureName, shinyTier = 0, relics = []) {
-    const base = Math.max(45, Math.floor((species.bst || 320) / 6));
+  function computeStats(species, level, ivs, natureName, shinyTier = 0, relics = [], evs = null) {
+    const bs = (species && species.baseStats && species.baseStats.hp) ? species.baseStats : getInferredBaseStats(species);
     const iv = ivs || { hp: 15, atk: 15, def: 15, spa: 15, spd: 15, spe: 15 };
+    const ev = evs || (species && species.evs) || { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
     const shinyBonus = relics.includes("prisma_fortuna") && shinyTier > 0 ? 1 + 0.05 * shinyTier : 1;
-    const evioliteBonus = relics.includes("piedra_eterna") && species.evolvesTo ? 1.25 : 1;
+    const evioliteBonus = relics.includes("piedra_eterna") && species && species.evolvesTo ? 1.25 : 1;
 
-    const maxHp = Math.floor(((2 * base + iv.hp) * level) / 100) + level + 10;
+    const maxHp = Math.floor(((2 * (bs.hp || 55) + (iv.hp || 15) + Math.floor((ev.hp || 0) / 4)) * level) / 100) + level + 10;
     const calcOther = (key, extraMult = 1) => {
-      const raw = Math.floor(((2 * base + (iv[key] || 15)) * level) / 100) + 5;
+      const baseVal = bs[key] || 55;
+      const raw = Math.floor(((2 * baseVal + (iv[key] || 15) + Math.floor((ev[key] || 0) / 4)) * level) / 100) + 5;
       return Math.max(4, Math.floor(raw * getNatureMultiplier(natureName, key) * shinyBonus * extraMult));
     };
 
@@ -1967,7 +2146,7 @@ window.PokeAbyss = window.PokeAbyss || {};
 window.PokeAbyss = window.PokeAbyss || {};
 
 (function (ns) {
-  const { TYPE_COLORS, NATURES, getSpriteUrl, getSpecialMoves } = ns.Catalog;
+  const { TYPE_COLORS, NATURES, getSpriteUrl, getSpecialMoves, getEffectiveCost } = ns.Catalog;
 
   const TYPE_SYMBOLS = {
     Normal: "●", Fuego: "🔥", Agua: "💧", Eléctrico: "⚡", Planta: "🍃",
@@ -2065,7 +2244,7 @@ window.PokeAbyss = window.PokeAbyss || {};
 
     const filtered = dex.filter(sp => {
       const u = meta.unlocked[sp.id];
-      const cost = Math.max(1, sp.cost - (u?.costReduced || 0));
+      const cost = getEffectiveCost(sp, u);
       if (filter === "unlocked" && !u) return false;
       if (filter === "shiny" && (!u || !u.shinyTier)) return false;
       if (filter === "cost12" && (cost < 1 || cost > 2)) return false;
@@ -2081,7 +2260,7 @@ window.PokeAbyss = window.PokeAbyss || {};
     const grid = document.getElementById("soul-grid-container");
     grid.innerHTML = filtered.slice(0, 320).map(sp => {
       const u = meta.unlocked[sp.id];
-      const cost = Math.max(1, sp.cost - (u?.costReduced || 0));
+      const cost = getEffectiveCost(sp, u);
       const inTeam = game.selectedTeamIds.includes(sp.id);
       const isSel = game.selectedHubId === sp.id;
       const shinyStars = u && u.shinyTier ? "★".repeat(u.shinyTier) : "";
@@ -2101,7 +2280,7 @@ window.PokeAbyss = window.PokeAbyss || {};
     const sp = game.pokedex.find(p => p.id === game.selectedHubId) || game.pokedex[0];
     if (!sp) return;
     const u = game.meta.unlocked[sp.id];
-    const cost = Math.max(1, sp.cost - (u?.costReduced || 0));
+    const cost = getEffectiveCost(sp, u);
 
     document.getElementById("grim-dex-num").textContent = `N°${String(sp.id).padStart(4, "0")}`;
     document.getElementById("grim-candies").textContent = `Caramelos: ${u?.candies || 0}`;
@@ -2167,7 +2346,7 @@ window.PokeAbyss = window.PokeAbyss || {};
       if (id) {
         const sp = game.pokedex.find(p => p.id === id);
         const u = game.meta.unlocked[id];
-        if (sp) usedPts += Math.max(1, sp.cost - (u?.costReduced || 0));
+        if (sp) usedPts += getEffectiveCost(sp, u);
         totalLuck += u?.shinyTier || 0;
         html += `<div class="team-slot-box filled" onclick="game.removeTeamIndex(${i})" title="Quitar ${sp?.name || ""}"><img src="${getSpriteUrl(id, !!(u && u.shinyTier))}" alt="" /></div>`;
       } else {
@@ -2656,7 +2835,7 @@ window.PokeAbyss = window.PokeAbyss || {};
 window.PokeAbyss = window.PokeAbyss || {};
 
 (function (ns) {
-  const { BIOMES, ITEMS, RELICS, STARTER_IDS, SEED_POKEMON, NATURES, getSpriteUrl, buildDefaultMoves, loadFullPokedex, isBaseSpecies, getSpecialMoves, getEvolutionInfo, fetchSpeciesById } = ns.Catalog;
+  const { BIOMES, ITEMS, RELICS, STARTER_IDS, SEED_POKEMON, NATURES, getSpriteUrl, buildDefaultMoves, loadFullPokedex, isBaseSpecies, getSpecialMoves, getEvolutionInfo, fetchSpeciesById, getEffectiveCost } = ns.Catalog;
   const { computeStats, calculateDamage, computePokeRogueCapture } = ns.BattleMath;
   const { PhaseManager } = ns.PhaseManager ? ns : { PhaseManager: ns.PhaseManager };
   const { chooseEnemyAction, getLuckInfo, rollRewardChoices, generateThreeDoors, generateNextBiomeDoors } = ns.AIRewards;
@@ -3015,7 +3194,7 @@ window.PokeAbyss = window.PokeAbyss || {};
         for (const id of unlockedIds) {
           const sp = this.pokedex.find(p => p.id === id);
           const u = this.meta.unlocked[id];
-          const c = Math.max(1, (sp?.cost || 3) - (u?.costReduced || 0));
+          const c = getEffectiveCost(sp, u);
           if (this.selectedTeamIds.length < 3 && pts + c <= 10) {
             this.selectedTeamIds.push(id);
             pts += c;
@@ -3378,7 +3557,10 @@ window.PokeAbyss = window.PokeAbyss || {};
           u.eggUnlocked = true;
         }
       } else if (kind === "cost" && (u.costReduced || 0) < 2 && u.candies >= 6) {
-        u.candies -= 6; u.costReduced = (u.costReduced || 0) + 1;
+        const sp = this.pokedex.find(p => p.id === this.selectedHubId);
+        if (getEffectiveCost(sp, u) > 1) {
+          u.candies -= 6; u.costReduced = Math.min(2, (u.costReduced || 0) + 1);
+        }
       }
       this._playSfx("stat_up", { volume: 0.78 });
       this._saveMeta();
@@ -3394,11 +3576,11 @@ window.PokeAbyss = window.PokeAbyss || {};
       } else if (this.selectedTeamIds.length < 6) {
         const sp = this.pokedex.find(p => p.id === id);
         const u = this.meta.unlocked[id];
-        const cost = Math.max(1, sp.cost - (u.costReduced || 0));
+        const cost = getEffectiveCost(sp, u);
         const used = this.selectedTeamIds.reduce((acc, tid) => {
           const tsp = this.pokedex.find(p => p.id === tid);
           const tu = this.meta.unlocked[tid];
-          return acc + Math.max(1, (tsp?.cost || 3) - (tu?.costReduced || 0));
+          return acc + getEffectiveCost(tsp, tu);
         }, 0);
         if (used + cost <= 10) this.selectedTeamIds.push(id);
       }
@@ -3418,7 +3600,7 @@ window.PokeAbyss = window.PokeAbyss || {};
       const pool = this.pokedex.filter(p => this.meta.unlocked[p.id]);
       for (const sp of pool) {
         const u = this.meta.unlocked[sp.id];
-        const c = Math.max(1, sp.cost - (u.costReduced || 0));
+        const c = getEffectiveCost(sp, u);
         if (pts + c <= 10 && this.selectedTeamIds.length < 6) {
           this.selectedTeamIds.push(sp.id);
           pts += c;
@@ -3744,7 +3926,8 @@ window.PokeAbyss = window.PokeAbyss || {};
       const nature = u?.nature || NATURES[Math.floor(Math.random() * NATURES.length)].name;
       const ivs = u?.ivs || { hp: 15, atk: 15, def: 15, spa: 15, spd: 15, spe: 15 };
       const relics = this.run ? this.run.relics : [];
-      const stats = computeStats(species, level, ivs, nature, shinyTier, isEnemy ? [] : relics);
+      const evs = overrides.evs || { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
+      const stats = computeStats(species, level, ivs, nature, shinyTier, isEnemy ? [] : relics, evs);
       const maxHp = Math.floor(stats.maxHp * (overrides.hpMult || 1));
 
       const mon = {
@@ -3753,9 +3936,11 @@ window.PokeAbyss = window.PokeAbyss || {};
         name: overrides.name || species.name,
         types: overrides.types || [...species.types],
         bst: species.bst,
+        baseStats: species.baseStats ? { ...species.baseStats } : undefined,
+        catchRate: Number.isFinite(overrides.catchRate) ? overrides.catchRate : (Number.isFinite(species.catchRate) ? species.catchRate : undefined),
         stage: species.stage || 1,
         ability: species.ability || "Instinto Abisal",
-        passive: species.passive || "Adaptabilidad",
+        passive: species.passive || "Espíritu Firme",
         eggMove: species.eggMove || null,
         evolvesTo: species.evolvesTo || null,
         evolveLevel: typeof species.evolveLevel === "number" ? species.evolveLevel : null,
@@ -3768,7 +3953,7 @@ window.PokeAbyss = window.PokeAbyss || {};
         shinyTier,
         nature,
         ivs,
-        evs: overrides.evs || { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 },
+        evs,
         stats: { ...stats, maxHp },
         maxHp,
         hp: maxHp,
@@ -5631,6 +5816,8 @@ window.PokeAbyss = window.PokeAbyss || {};
       mon.name = nextSp.name;
       mon.types = [...nextSp.types];
       mon.bst = nextSp.bst;
+      mon.baseStats = nextSp.baseStats ? { ...nextSp.baseStats } : undefined;
+      mon.catchRate = Number.isFinite(nextSp.catchRate) ? nextSp.catchRate : mon.catchRate;
       mon.stage = nextSp.stage || mon.stage;
       mon.ability = nextSp.ability || mon.ability;
       mon.passive = nextSp.passive || mon.passive;
