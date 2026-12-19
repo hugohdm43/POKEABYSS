@@ -166,9 +166,12 @@
               <span class="detail-label">Naturaleza:</span>
               <span class="detail-val clickable" id="grim-nature" onclick="game.cycleNature()">Firme ↻</span>
             </div>
-            <div class="detail-row">
-              <span class="detail-label">Mov. Especial:</span>
-              <span class="detail-val" id="grim-egg-move">Gigadrenado (Bloq.)</span>
+            <div class="detail-row detail-row-moves">
+              <div class="detail-row-moves-head">
+                <span class="detail-label">Mov. Iniciales:</span>
+                <span class="moves-count-badge" id="grim-moves-count">Auto · Esp 0/4</span>
+              </div>
+              <div class="detail-val start-moves-chips" id="grim-egg-move"></div>
             </div>
 
             <div class="mastery-actions">
@@ -199,6 +202,10 @@
         <!-- Panel Derecho: Cuadrícula de Almas -->
         <div class="soul-grid-panel">
           <div class="soul-filter-bar">
+            <div class="hub-mode-toggle" id="hub-mode-toggle" role="tablist" aria-label="Vista de colección">
+              <button class="hub-mode-btn active" data-mode="almas" onclick="game.setHubMode('almas')">ALMAS</button>
+              <button class="hub-mode-btn" data-mode="pokedex" onclick="game.setHubMode('pokedex')">POKÉDEX</button>
+            </div>
             <div class="filter-tabs" id="soul-filter-tabs">
               <button class="filter-tab active" data-filter="all" onclick="game.setHubFilter('all')">TODOS</button>
               <button class="filter-tab" data-filter="unlocked" onclick="game.setHubFilter('unlocked')">DESBLOQUEADOS</button>

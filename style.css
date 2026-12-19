@@ -3225,3 +3225,208 @@ body {
   from { background-position: 0% 0; }
   to   { background-position: 200% 0; }
 }
+
+/* =====================================================================
+   HUB v6: ALMAS | POKÉDEX, SELECTOR DE MOVIMIENTOS, INDICADORES Y SHINY 3 TIERS
+   ===================================================================== */
+
+/* Toggle ALMAS | POKÉDEX en el panel derecho del Hub */
+.hub-mode-toggle {
+  display: inline-flex;
+  background: #0d0a1c;
+  border: 1px solid #4c3f78;
+  border-radius: 6px;
+  padding: 2px;
+  gap: 2px;
+  flex-shrink: 0;
+}
+.hub-mode-btn {
+  font-family: var(--font-pixel);
+  font-size: 7px;
+  padding: 5px 9px;
+  background: transparent;
+  color: #94a3b8;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+.hub-mode-btn:hover { color: #f8fafc; }
+.hub-mode-btn.active {
+  background: linear-gradient(180deg, #6d28d9, #4c1d95);
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.soul-grid-empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  color: #94a3b8;
+  font-size: 18px;
+  padding: 28px 12px;
+}
+
+/* Selector de movimientos iniciales en Grimorio */
+.detail-row-moves {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+  border-bottom: 1px dashed #2e2652;
+  padding-bottom: 6px;
+}
+.detail-row-moves-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.moves-count-badge {
+  font-family: var(--font-pixel);
+  font-size: 6.5px;
+  color: #38bdf8;
+}
+.start-moves-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-height: 86px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+.move-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-vt);
+  font-size: 15px;
+  line-height: 1;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: #17132c;
+  color: #cbd5e1;
+  border: 1px solid #4c3f78;
+  cursor: pointer;
+  transition: transform 0.1s ease, border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
+}
+.move-chip:hover:not(:disabled) {
+  border-color: #a78bfa;
+  color: #f8fafc;
+  transform: translateY(-1px);
+}
+.move-chip:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+.move-chip.is-special {
+  border-color: rgba(192, 132, 252, 0.6);
+  color: #e9d5ff;
+}
+.move-chip.is-locked {
+  border-style: dashed;
+  color: #64748b;
+}
+.move-chip.selected {
+  background: rgba(14, 116, 144, 0.45);
+  border-color: #38bdf8;
+  color: #f0f9ff;
+  box-shadow: inset 0 0 0 1px rgba(125, 211, 252, 0.35);
+}
+.move-chip.is-special.selected {
+  background: rgba(124, 58, 237, 0.45);
+  border-color: #fbbf24;
+  color: #fef9c3;
+}
+.move-chip-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* Indicadores de .soul-cell y corona Piso 300 */
+.soul-sprite-box {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.soul-cost-pip {
+  z-index: 3;
+}
+.soul-ha-gem {
+  position: absolute;
+  top: 2px;
+  right: 3px;
+  font-size: 11px;
+  line-height: 1;
+  color: #38bdf8;
+  text-shadow: 0 0 6px rgba(56, 189, 248, 0.75), 0 1px 2px #000;
+  z-index: 3;
+  pointer-events: none;
+}
+.soul-shiny-pip {
+  top: auto;
+  right: auto;
+  left: 3px;
+  bottom: 19px;
+  font-size: 9px;
+  line-height: 1;
+  letter-spacing: -1px;
+  z-index: 3;
+  pointer-events: none;
+  text-shadow: 0 1px 2px #000;
+}
+.soul-crown {
+  position: absolute;
+  width: 14px;
+  height: 11px;
+  transform: translate(-50%, -82%);
+  pointer-events: none;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.95));
+}
+.soul-cell.all-moves {
+  border-color: rgba(251, 191, 36, 0.72);
+  box-shadow: inset 0 0 10px rgba(251, 191, 36, 0.22), 0 0 8px rgba(251, 191, 36, 0.20);
+  animation: soulAllMovesGlow 2.8s ease-in-out infinite;
+}
+.soul-cell.all-moves.selected {
+  border-color: #38bdf8;
+  box-shadow: inset 0 0 10px rgba(56, 189, 248, 0.45), 0 0 8px rgba(251, 191, 36, 0.30);
+}
+.soul-cell.all-moves.in-team {
+  border-color: #10b981;
+  box-shadow: inset 0 0 10px rgba(16, 185, 129, 0.32), 0 0 8px rgba(251, 191, 36, 0.28);
+}
+
+@keyframes soulAllMovesGlow {
+  0%, 100% {
+    box-shadow: inset 0 0 8px rgba(251, 191, 36, 0.16), 0 0 5px rgba(251, 191, 36, 0.14);
+  }
+  50% {
+    box-shadow: inset 0 0 12px rgba(251, 191, 36, 0.34), 0 0 11px rgba(251, 191, 36, 0.34);
+  }
+}
+
+/* Shiny 3 Tiers */
+img.shiny-t2 { filter: hue-rotate(155deg) saturate(1.25); }
+img.shiny-t3 { filter: hue-rotate(305deg) saturate(1.4); }
+.soul-cell.locked img { filter: brightness(0) invert(0.18) !important; opacity: 0.65; }
+
+.soul-shiny-pip.shiny-t1, .shiny-tag.shiny-t1, .shiny-t1-text { color: #fde047; }
+.soul-shiny-pip.shiny-t2, .shiny-tag.shiny-t2, .shiny-t2-text { color: #38bdf8; }
+.soul-shiny-pip.shiny-t3, .shiny-tag.shiny-t3, .shiny-t3-text { color: #ef4444; }
+
+.move-chip:focus-visible,
+.hub-mode-btn:focus-visible {
+  outline: 2px solid var(--ui-gold);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .soul-cell.all-moves { animation: none !important; }
+}
