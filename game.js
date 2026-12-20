@@ -218,7 +218,17 @@ window.PokeAbyss = window.PokeAbyss || {};
     { id: "masterball", name: "Master Ball", tier: "maestro", price: 2450, kind: "ball", ballType: "masterball", qty: 1, sprite: ITEM_SPRITE_BASE + "master-ball.png", desc: "Captura garantizada al 100%." },
     { id: "gold_cap", name: "Chapa Dorada", tier: "maestro", price: 2350, kind: "iv_cap", capMode: "all", sprite: ITEM_SPRITE_BASE + "gold-bottle-cap.png", desc: "Sube los 6 IVs a 31 y los guarda en el Hub." },
     { id: "multi_lens", name: "Lente Múltiple", tier: "maestro", price: 2200, kind: "held", heldId: "multi_lens", maxStack: 2, isCompetitive: true, sprite: ITEM_SPRITE_BASE + "zoom-lens.png", desc: "Equipable (máx. 2): golpea 2 veces (2º al 35%)." },
-    { id: "black_hole", name: "Agujero Negro Mini", tier: "maestro", price: 2350, kind: "held", heldId: "black_hole", maxStack: 1, isCompetitive: true, sprite: ITEM_SPRITE_BASE + "dusk-stone.png", desc: "Equipable (máx. 1): 20% prob./turno de robar objeto rival (10% jefes)." }
+    { id: "black_hole", name: "Agujero Negro Mini", tier: "maestro", price: 2350, kind: "held", heldId: "black_hole", maxStack: 1, isCompetitive: true, sprite: ITEM_SPRITE_BASE + "dusk-stone.png", desc: "Equipable (máx. 1): 20% prob./turno de robar objeto rival (10% jefes)." },
+
+    // POKÉ BALLS TÁCTICAS
+    { id: "nestball_x3", name: "Nido Ball x3", tier: "comun", price: 340, kind: "ball", ballType: "nestball", qty: 3, sprite: ITEM_SPRITE_BASE + "nest-ball.png", desc: "3 Nido Balls (hasta x4.0 en Pokémon de nivel bajo)." },
+    { id: "healball_x3", name: "Sana Ball x3", tier: "comun", price: 320, kind: "ball", ballType: "healball", qty: 3, sprite: ITEM_SPRITE_BASE + "heal-ball.png", desc: "3 Sana Balls (x1.2 y cura 100% PS/estado/PP al capturar)." },
+    { id: "netball_x3", name: "Malla Ball x3", tier: "raro", price: 480, kind: "ball", ballType: "netball", qty: 3, sprite: ITEM_SPRITE_BASE + "net-ball.png", desc: "3 Malla Balls (x3.5 a Agua y Bicho)." },
+    { id: "diveball_x3", name: "Buceo Ball x3", tier: "raro", price: 480, kind: "ball", ballType: "diveball", qty: 3, sprite: ITEM_SPRITE_BASE + "dive-ball.png", desc: "3 Buceo Balls (x3.5 en biomas de Agua o tipo Agua)." },
+    { id: "repeatball_x3", name: "Acopio Ball x3", tier: "raro", price: 480, kind: "ball", ballType: "repeatball", qty: 3, sprite: ITEM_SPRITE_BASE + "repeat-ball.png", desc: "3 Acopio Balls (x3.5 si la especie ya está capturada)." },
+    { id: "timerball_x3", name: "Turno Ball x3", tier: "raro", price: 520, kind: "ball", ballType: "timerball", qty: 3, sprite: ITEM_SPRITE_BASE + "timer-ball.png", desc: "3 Turno Balls (sube hasta x4.0 con los turnos)." },
+    { id: "duskball_x3", name: "Ocaso Ball x3", tier: "raro", price: 500, kind: "ball", ballType: "duskball", qty: 3, sprite: ITEM_SPRITE_BASE + "dusk-ball.png", desc: "3 Ocaso Balls (x3.0 en cuevas, cementerios y abismo)." },
+    { id: "quickball_x3", name: "Veloz Ball x3", tier: "epico", price: 740, kind: "ball", ballType: "quickball", qty: 3, sprite: ITEM_SPRITE_BASE + "quick-ball.png", desc: "3 Veloz Balls (x5.0 en el primer turno del combate)." }
   ];
 
   // 18 potenciadores oficiales por tipo (+20% solo a movimientos de SU tipo)
@@ -356,6 +366,135 @@ window.PokeAbyss = window.PokeAbyss || {};
     const def = getHeldItemDef(heldId);
     return def ? def.name : String(heldId || "Objeto");
   }
+
+  function getHeldItemInfo(heldId) {
+    if (!heldId) return null;
+    if (heldId === "type_boost") {
+      return {
+        id: "type_boost",
+        name: "Potenciador (Legado)",
+        sprite: ITEM_SPRITE_BASE + "charcoal.png",
+        desc: "+20% daño de tipo (legado).",
+        tier: "raro",
+        maxStack: 2
+      };
+    }
+    const def = getHeldItemDef(heldId);
+    if (!def) {
+      return {
+        id: heldId,
+        name: String(heldId),
+        sprite: "",
+        desc: "",
+        tier: "comun",
+        maxStack: null
+      };
+    }
+    return {
+      id: def.heldId || def.id,
+      name: def.name,
+      sprite: def.sprite || "",
+      desc: def.desc || "",
+      tier: def.tier || "comun",
+      maxStack: def.maxStack ?? null
+    };
+  }
+
+  // Entrenadores con sprites de Pokémon Showdown y Rival local configurable
+  const TRAINER_SPRITE_BASE = "https://play.pokemonshowdown.com/sprites/trainers/";
+  const RIVAL_FLOORS = [];
+
+  const TRAINERS = {
+    regular: [
+      { id: "bugcatcher", name: "Cazabichos", spriteId: "bugcatcher", types: ["Bicho", "Planta"], intro: "¡Mis bichos te atraparán antes de que pestañees!" },
+      { id: "lass", name: "Chica", spriteId: "lass", types: ["Normal", "Hada"], intro: "¡No subestimes la fuerza de mi equipo!" },
+      { id: "youngster", name: "Joven", spriteId: "youngster", types: ["Normal", "Volador"], intro: "¡Mi equipo está en plena forma!" },
+      { id: "swimmer", name: "Nadador", spriteId: "swimmer", types: ["Agua"], intro: "¡Las corrientes del Abismo no me detienen!" },
+      { id: "fisherman", name: "Pescador", spriteId: "fisherman", types: ["Agua", "Tierra"], intro: "¡Acabo de pescar algo enorme para ti!" },
+      { id: "hiker", name: "Montañero", spriteId: "hiker", types: ["Roca", "Tierra"], intro: "¡Sólidos como una roca, así somos nosotros!" },
+      { id: "blackbelt", name: "Karateka", spriteId: "blackbelt", types: ["Lucha"], intro: "¡Entreno cada día entre estas sombras!" },
+      { id: "psychic", name: "Médium", spriteId: "psychic", types: ["Psíquico", "Fantasma"], intro: "Ya he previsto tu próximo movimiento..." },
+      { id: "hexmaniac", name: "Brujita", spriteId: "hexmaniac", types: ["Fantasma", "Siniestro", "Veneno"], intro: "Los espíritus susurran tu derrota..." },
+      { id: "scientist", name: "Científico", spriteId: "scientist", types: ["Acero", "Eléctrico", "Psíquico"], intro: "¡Fascinante! Servirás como prueba de campo." },
+      { id: "acetrainer", name: "Entrenador Guay", spriteId: "acetrainer", types: ["Fuego", "Dragón", "Eléctrico"], intro: "Solo los mejores llegan tan lejos." },
+      { id: "beauty", name: "Bella", spriteId: "beauty", types: ["Hada", "Hielo", "Planta"], intro: "Elegancia y poder pueden ir de la mano." },
+      { id: "burglar", name: "Ladrón", spriteId: "burglar", types: ["Fuego", "Siniestro", "Veneno"], intro: "¡O me das tu oro o lo tomo por la fuerza!" },
+      { id: "skier", name: "Esquiadora", spriteId: "skier", types: ["Hielo", "Agua"], intro: "¡El frío paralizará tu estrategia!" }
+    ],
+    leader: {
+      Normal:    { id: "whitney",  name: "Líder Blanca",     spriteId: "whitney",  type: "Normal",    aceIds: [241, 113, 143], intro: "¡No te fíes de lo adorables que parecen mis Pokémon!" },
+      Fuego:     { id: "flannery", name: "Líder Candela",    spriteId: "flannery", type: "Fuego",     aceIds: [324, 59, 6],    intro: "¡Mi espíritu arde al rojo vivo!" },
+      Agua:      { id: "misty",    name: "Líder Misty",      spriteId: "misty",    type: "Agua",      aceIds: [121, 130, 350], intro: "¡Te arrastrará una marea imparable!" },
+      Planta:    { id: "erika",    name: "Líder Erika",      spriteId: "erika",    type: "Planta",    aceIds: [45, 3, 407],    intro: "La serenidad del bosque esconde espinas afiladas." },
+      Eléctrico: { id: "volkner",  name: "Líder Lectro",     spriteId: "volkner",  type: "Eléctrico", aceIds: [466, 405, 135], intro: "¡Por fin un combate con verdadero voltaje!" },
+      Hielo:     { id: "candice",  name: "Líder Inverna",    spriteId: "candice",  type: "Hielo",     aceIds: [478, 460, 131], intro: "¡El secreto está en la concentración glacial!" },
+      Lucha:     { id: "maylene",  name: "Líder Brega",      spriteId: "maylene",  type: "Lucha",     aceIds: [448, 68, 214],  intro: "¡Demostraré todo lo que he entrenado!" },
+      Veneno:    { id: "koga",     name: "Líder Koga",       spriteId: "koga",     type: "Veneno",    aceIds: [169, 94, 110],  intro: "¡Las sombras y el veneno sellarán tu destino!" },
+      Tierra:    { id: "giovanni", name: "Líder Giovanni",   spriteId: "giovanni", type: "Tierra",    aceIds: [112, 34, 445],  intro: "El poder absoluto no entiende de piedad." },
+      Volador:   { id: "winona",   name: "Líder Alana",      spriteId: "winona",   type: "Volador",   aceIds: [334, 227, 398], intro: "Dominaré los vientos del Abismo." },
+      Psíquico:  { id: "sabrina",  name: "Líder Sabrina",    spriteId: "sabrina",  type: "Psíquico",  aceIds: [65, 282, 196],  intro: "Pude ver tu derrota antes de que entraras." },
+      Bicho:     { id: "bugsy",    name: "Líder Antón",      spriteId: "bugsy",    type: "Bicho",     aceIds: [212, 123, 214], intro: "¡Mi investigación sobre los Bicho es insuperable!" },
+      Roca:      { id: "brock",    name: "Líder Brock",      spriteId: "brock",    type: "Roca",      aceIds: [208, 76, 248],  intro: "¡Mi voluntad es tan firme como la piedra!" },
+      Fantasma:  { id: "morty",    name: "Líder Morti",      spriteId: "morty",    type: "Fantasma",  aceIds: [94, 429, 477],  intro: "He entrenado para ver más allá de lo oculto." },
+      Dragón:    { id: "clair",    name: "Líder Débora",     spriteId: "clair",    type: "Dragón",    aceIds: [230, 149, 445], intro: "¡Los dragones solo respetan a los más fuertes!" },
+      Siniestro: { id: "grimsley", name: "Líder Aza",        spriteId: "grimsley", type: "Siniestro", aceIds: [625, 229, 197], intro: "La partida se decide en la última carta." },
+      Acero:     { id: "jasmine",  name: "Líder Yasmina",    spriteId: "jasmine",  type: "Acero",     aceIds: [208, 212, 376], intro: "El acero más puro resiste cualquier embate." },
+      Hada:      { id: "valerie",  name: "Líder Valeria",    spriteId: "valerie",  type: "Hada",      aceIds: [700, 282, 36],  intro: "Las hadas tejen ilusiones tan bellas como letales." }
+    },
+    elite: [
+      { id: "cynthia", name: "Campeona Cintia", spriteId: "cynthia", aceIds: [445, 448, 350, 442], intro: "Los mitos del Abismo cobran vida ante ti." },
+      { id: "steven",  name: "Campeón Máximo",  spriteId: "steven",  aceIds: [376, 306, 227, 348], intro: "Admiro tu determinación, pero no me contendré." },
+      { id: "lance",   name: "Campeón Lance",   spriteId: "lance",   aceIds: [149, 130, 142, 6],   intro: "¡Siente la furia de los dragones legendarios!" },
+      { id: "red",     name: "Leyenda Rojo",    spriteId: "red",     aceIds: [25, 6, 143, 3, 9],   intro: "..." },
+      { id: "blue",    name: "Campeón Azul",    spriteId: "blue",    aceIds: [9, 65, 130, 59],     intro: "¡Aún me falta un combate para seguir siendo el número uno!" },
+      { id: "n",       name: "Rey N",           spriteId: "n",       aceIds: [571, 635, 567, 448], intro: "Muéstrame la verdad que guía a tu equipo." }
+    ],
+    rival: {
+      id: "rival",
+      name: "Rival",
+      title: "Rival",
+      localSprite: "assets/trainer_rival.png",
+      aceIds: [6, 9, 3, 94, 448],
+      intro: "¡Al fin te alcanzo! Veamos cuánto has mejorado en el Abismo."
+    }
+  };
+
+  function getTrainerSpriteUrl(trainer) {
+    if (!trainer) return "";
+    if (trainer.localSprite) return trainer.localSprite;
+    if (trainer.spriteId) return TRAINER_SPRITE_BASE + trainer.spriteId + ".png";
+    return "";
+  }
+
+  function pickTrainerForBiome(tier, biome) {
+    if (tier === "rival") return { ...TRAINERS.rival, tier: "rival" };
+    if (tier === "leader") {
+      const pType = (biome && biome.types && biome.types[0]) || "Normal";
+      const base = TRAINERS.leader[pType] || TRAINERS.leader.Normal;
+      return { ...base, tier: "leader" };
+    }
+    if (tier === "elite") {
+      const pick = TRAINERS.elite[Math.floor(Math.random() * TRAINERS.elite.length)];
+      return { ...pick, tier: "elite" };
+    }
+    const bTypes = (biome && biome.types) || [];
+    const matching = TRAINERS.regular.filter(t => t.types.some(ty => bTypes.includes(ty)));
+    const pool = matching.length ? matching : TRAINERS.regular;
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    return { ...pick, tier: "regular" };
+  }
+
+  // Modificadores visibles en los nodos de Bioma del mapa
+  const BIOME_MODIFIERS = [
+    { id: "sun",         icon: "☀",  label: "Sol Abrasador",  desc: "Clima soleado: Fuego x1.25 / Agua x0.75", weather: "sun" },
+    { id: "rain",        icon: "🌧", label: "Lluvia Abisal",  desc: "Lluvia activa: Agua x1.25 / Fuego x0.75", weather: "rain" },
+    { id: "sand",        icon: "🌪", label: "Tormenta Arena", desc: "Arena: +25% Def.Esp para tipo Roca", weather: "sand" },
+    { id: "gold_rush",   icon: "💰", label: "Fiebre del Oro", desc: "+50% oro ganado en este bioma", goldMult: 1.5 },
+    { id: "danger",      icon: "⚠",  label: "Zona Peligrosa", desc: "Rivales +2 Nv. · +30% EXP ganada", levelBonus: 2, expMult: 1.3 },
+    { id: "shiny_surge", icon: "✨", label: "Brillo Fugaz",   desc: "Doble prob. de Pokémon Shiny", shinyMult: 2.0 },
+    { id: "tension",     icon: "⚡", label: "Alta Tensión",   desc: "Mayor probabilidad de entrenadores", trainerBonus: 0.22 },
+    { id: "nest",        icon: "🥚", label: "Nido Fértil",    desc: "+1 Caramelo extra al derrotar jefes/salvajes", candyBonus: 1 }
+  ];
 
   function getEffectiveMaxStack(heldId, runState = null) {
     const def = getHeldItemDef(heldId);
@@ -1527,8 +1666,14 @@ window.PokeAbyss = window.PokeAbyss || {};
     TYPE_BOOST_BY_HELD_ID,
     PACTS,
     ACT_BOSSES,
+    TRAINERS,
+    RIVAL_FLOORS,
+    BIOME_MODIFIERS,
     getHeldItemDef,
     getHeldItemDisplayName,
+    getHeldItemInfo,
+    getTrainerSpriteUrl,
+    pickTrainerForBiome,
     getEffectiveMaxStack,
     canHoldMore,
     getMonNeededEvoItems,
@@ -1905,6 +2050,15 @@ window.PokeAbyss = window.PokeAbyss || {};
     if (!context.attackerIsPlayer && Array.isArray(context.curses) && context.curses.includes("coleccionista")) {
       itemMult *= 1.15;
     }
+    if (context.weather === "sun") {
+      if (move.type === "Fuego") itemMult *= 1.25;
+      else if (move.type === "Agua") itemMult *= 0.75;
+    } else if (context.weather === "rain") {
+      if (move.type === "Agua") itemMult *= 1.25;
+      else if (move.type === "Fuego") itemMult *= 0.75;
+    } else if (context.weather === "sand" && move.cat === "special" && (defender.types || []).includes("Roca")) {
+      itemMult *= 0.8;
+    }
     if (context.attackerIsPlayer && relics.includes("estandarte_esp") && context.partyTypes) {
       const sameTypeCount = context.partyTypes.filter(t => t === move.type).length;
       if (sameTypeCount >= 3) itemMult *= 1.2;
@@ -1984,8 +2138,40 @@ window.PokeAbyss = window.PokeAbyss || {};
 
   const BALL_MULT_MAP = { pokeball: 1.0, greatball: 1.5, ultraball: 2.0, rogueball: 3.0, masterball: -1 };
 
-  function _getCaptureParams(enemy, ballType, dexUnlockedCount = 27) {
-    const ballMult = BALL_MULT_MAP[ballType] ?? 1.0;
+  function getBallMultiplier(enemy, ballType, ctx = {}) {
+    if (Object.prototype.hasOwnProperty.call(BALL_MULT_MAP, ballType)) {
+      return BALL_MULT_MAP[ballType];
+    }
+    const eTypes = (enemy && enemy.types) || [];
+    const eLvl = (enemy && enemy.level) || 1;
+    const biomeId = ctx.biome?.id || "";
+    const bTypes = ctx.biome?.types || [];
+    const turn = ctx.battleTurn || 1;
+
+    switch (ballType) {
+      case "netball":
+        return (eTypes.includes("Agua") || eTypes.includes("Bicho")) ? 3.5 : 1.0;
+      case "diveball":
+        return (["playa", "lago", "rio", "pantano", "mar_abierto", "lecho_marino"].includes(biomeId) || bTypes.includes("Agua") || eTypes.includes("Agua")) ? 3.5 : 1.0;
+      case "nestball":
+        return eLvl < 30 ? Math.max(1.0, Math.min(4.0, (41 - eLvl) / 10)) : 1.0;
+      case "repeatball":
+        return ctx.alreadyCaught ? 3.5 : 1.0;
+      case "timerball":
+        return Math.min(4.0, 1 + Math.max(0, turn - 1) * 0.3);
+      case "duskball":
+        return (["cueva", "cementerio", "cueva_helada", "cueva_hadas", "abismo", "espacio", "suburbios", "ruinas_antiguas", "templo"].includes(biomeId) || bTypes.some(t => t === "Fantasma" || t === "Siniestro")) ? 3.0 : 1.0;
+      case "quickball":
+        return turn <= 1 ? 5.0 : 1.0;
+      case "healball":
+        return 1.2;
+      default:
+        return 1.0;
+    }
+  }
+
+  function _getCaptureParams(enemy, ballType, dexUnlockedCount = 27, ctx = {}) {
+    const ballMult = getBallMultiplier(enemy, ballType, ctx);
     if (ballMult === -1) return { guaranteed: true, a: 255, p: 1, critProb: 0 };
 
     const catchRate = Number.isFinite(enemy?.catchRate)
@@ -2012,19 +2198,19 @@ window.PokeAbyss = window.PokeAbyss || {};
   }
 
   // Fórmula oficial Gen 6–9 (PS máx/actual, catchRate real, bola, estado, 4 sacudidas + captura crítica)
-  function getCaptureChance(enemy, ballType, dexUnlockedCount = 27) {
-    const { guaranteed, p, critProb } = _getCaptureParams(enemy, ballType, dexUnlockedCount);
+  function getCaptureChance(enemy, ballType, dexUnlockedCount = 27, ctx = {}) {
+    const { guaranteed, p, critProb } = _getCaptureParams(enemy, ballType, dexUnlockedCount, ctx);
     if (guaranteed) return 1.0;
     const fullProb = critProb * p + (1 - critProb) * Math.pow(p, 4);
     return Math.max(0.01, Math.min(0.999, fullProb));
   }
 
-  function computePokeRogueCapture(enemy, ballType, dexUnlockedCount = 27) {
+  function computePokeRogueCapture(enemy, ballType, dexUnlockedCount = 27, ctx = {}) {
     if (ballType === "masterball") {
       return { caught: true, shakes: 3, critical: true, chancePct: 100 };
     }
-    const { guaranteed, p, critProb } = _getCaptureParams(enemy, ballType, dexUnlockedCount);
-    const chancePct = guaranteed ? 100 : Math.round(getCaptureChance(enemy, ballType, dexUnlockedCount) * 100);
+    const { guaranteed, p, critProb } = _getCaptureParams(enemy, ballType, dexUnlockedCount, ctx);
+    const chancePct = guaranteed ? 100 : Math.round(getCaptureChance(enemy, ballType, dexUnlockedCount, ctx) * 100);
     if (guaranteed) return { caught: true, shakes: 3, critical: false, chancePct: 100 };
 
     const isCritical = Math.random() < critProb;
@@ -2057,6 +2243,7 @@ window.PokeAbyss = window.PokeAbyss || {};
     calculateBattleExp,
     applyBossSegmentCap,
     calculateDamage,
+    getBallMultiplier,
     getCaptureChance,
     computePokeRogueCapture
   };
@@ -2137,7 +2324,7 @@ window.PokeAbyss = window.PokeAbyss || {};
 window.PokeAbyss = window.PokeAbyss || {};
 
 (function (ns) {
-  const { ITEMS, RELICS, BIOMES, ACT_BOSSES, canHoldMore, getMonNeededEvoItems } = ns.Catalog;
+  const { ITEMS, RELICS, BIOMES, ACT_BOSSES, BIOME_MODIFIERS, canHoldMore, getMonNeededEvoItems } = ns.Catalog;
   const { getTypeEffectiveness, getAbilityImmunityEffect, canInflictStatus, countHeld } = ns.BattleMath;
 
   function getMatchupScore(candidate, target) {
@@ -2430,11 +2617,26 @@ window.PokeAbyss = window.PokeAbyss || {};
     const bossTemplate = ACT_BOSSES[((actNum - 1) % 3) + 1] || ACT_BOSSES[1];
     const boss = { ...bossTemplate, act: actNum, floor: actNum * 100 };
     const biomePool = BIOMES.filter(b => actNum >= 2 || !b.endgameOnly);
-    const specialTypes = ["shop", "camp", "pact", "chest", "shiny_room"];
+    const specialTypes = ["shop", "camp", "pact", "chest", "shiny_room", "mystery", "tutor", "elite", "tcg_altar", "purify_fountain", "mastery_station"];
     const totalRows = 19; // 0..16 (even=9 biomas, odd=especiales), 17=pre-jefe especial, 18=jefe
     const rows = [];
     const nodesById = {};
     let lastBiomeIds = new Set();
+    let sawElite = false;
+    let sawNovelSpecial = false;
+    const novelPool = ["mystery", "tutor", "tcg_altar", "purify_fountain", "mastery_station"];
+
+    const pickBiomeModifier = (biome) => {
+      if (!Array.isArray(BIOME_MODIFIERS) || !BIOME_MODIFIERS.length) return null;
+      if (Math.random() >= 0.62) return null;
+      if (biome && biome.weather && Math.random() < 0.45) {
+        const wMod = BIOME_MODIFIERS.find(m => m.weather === biome.weather);
+        if (wMod) return { ...wMod };
+      }
+      const nonWeather = BIOME_MODIFIERS.filter(m => !m.weather);
+      const pool = nonWeather.length ? nonWeather : BIOME_MODIFIERS;
+      return { ...pool[Math.floor(Math.random() * pool.length)] };
+    };
 
     const makeXPositions = (count) => {
       if (count === 1) return [50];
@@ -2478,6 +2680,7 @@ window.PokeAbyss = window.PokeAbyss || {};
             type: "biome",
             biomeIndex,
             biome: b,
+            modifier: pickBiomeModifier(b),
             xPct: xs[idx],
             edges: []
           };
@@ -2485,27 +2688,35 @@ window.PokeAbyss = window.PokeAbyss || {};
           nodesById[node.id] = node;
         });
       } else {
-        // Fila de nodos especiales entre biomas
-        const count = r === totalRows - 2 ? 3 : (Math.random() < 0.5 ? 3 : 2);
+        // Fila de nodos especiales entre biomas (11 tipos distintos)
+        const count = r === totalRows - 2 ? 3 : (Math.random() < 0.55 ? 3 : 2);
         const xs = makeXPositions(count);
         let picks;
         if (r === totalRows - 2) {
-          // Antes del jefe de acto asegurar Campamento + Tienda + Pacto/Cofre
-          const third = Math.random() < 0.5 ? "pact" : "chest";
+          // Antes del jefe de acto asegurar Campamento + Tienda + Pacto/Fuente/Cofre
+          const thirdPool = ["pact", "purify_fountain", "chest"];
+          const third = thirdPool[Math.floor(Math.random() * thirdPool.length)];
           picks = ["camp", "shop", third].sort(() => Math.random() - 0.5);
         } else {
           const pool = [...specialTypes].sort(() => Math.random() - 0.5);
           picks = pool.slice(0, count);
-          // Asegurar que aparezcan camp/shop/pact con buena frecuencia
           if (r === 1 && !picks.includes("camp") && !picks.includes("chest")) {
             picks[0] = Math.random() < 0.5 ? "camp" : "chest";
           } else if (r === 3 && !picks.includes("pact")) {
             picks[0] = "pact";
           } else if (r === 5 && !picks.includes("shop")) {
             picks[0] = "shop";
+          } else if (r === 7 && !sawElite && !picks.includes("elite")) {
+            picks[0] = "elite";
           } else if (r === 9 && !picks.includes("pact")) {
             picks[0] = "pact";
+          } else if (r === 11 && !sawNovelSpecial && !picks.some(t => novelPool.includes(t))) {
+            picks[0] = novelPool[Math.floor(Math.random() * novelPool.length)];
+          } else if (r === 13 && !sawElite && !picks.includes("elite")) {
+            picks[0] = "elite";
           }
+          if (picks.includes("elite")) sawElite = true;
+          if (picks.some(t => novelPool.includes(t))) sawNovelSpecial = true;
         }
         picks.forEach((spType, idx) => {
           const node = {
@@ -2693,7 +2904,7 @@ window.PokeAbyss = window.PokeAbyss || {};
 window.PokeAbyss = window.PokeAbyss || {};
 
 (function (ns) {
-  const { TYPE_COLORS, PACTS, getSpriteUrl, getBackSpriteUrl, getShinyMeta } = ns.Catalog;
+  const { TYPE_COLORS, PACTS, getHeldItemInfo, getSpriteUrl, getBackSpriteUrl, getShinyMeta } = ns.Catalog;
   const { getTypeEffectiveness, countHeld } = ns.BattleMath;
 
   class BattleRenderer {
@@ -2791,11 +3002,12 @@ window.PokeAbyss = window.PokeAbyss || {};
       }
     }
 
-    setBattleSprites(playerMon, enemyMon) {
+    setBattleSprites(playerMon, enemyMon, opts = {}) {
       this.spriteBounds.player = null;
       this.spriteBounds.enemy = null;
       this.spriteTiers.player = playerMon ? (playerMon.shinyTier || 0) : 0;
-      this.spriteTiers.enemy = enemyMon ? (enemyMon.shinyTier || 0) : 0;
+      this.spriteTiers.enemy = (opts && opts.trainerSpriteUrl) ? 0 : (enemyMon ? (enemyMon.shinyTier || 0) : 0);
+      this._showingTrainerSprite = !!(opts && opts.trainerSpriteUrl);
       if (playerMon) {
         const imgP = new Image();
         imgP.crossOrigin = "anonymous";
@@ -2817,7 +3029,19 @@ window.PokeAbyss = window.PokeAbyss || {};
         this.sprites.player = null;
       }
 
-      if (enemyMon) {
+      if (opts && opts.trainerSpriteUrl) {
+        const tUrl = opts.trainerSpriteUrl;
+        const imgT = new Image();
+        if (/^https?:\/\//i.test(tUrl)) imgT.crossOrigin = "anonymous";
+        imgT.onload = () => {
+          this.sprites.enemy = imgT;
+          this.spriteBounds.enemy = this._measureSpriteBounds(imgT);
+        };
+        imgT.onerror = () => {
+          this.sprites.enemy = null;
+        };
+        imgT.src = tUrl;
+      } else if (enemyMon) {
         if (enemyMon.customSprite) {
           const fname = enemyMon.customSprite.split("/").pop();
           const cached = fname ? this.images[fname] : null;
@@ -3240,6 +3464,25 @@ window.PokeAbyss = window.PokeAbyss || {};
       relicsEl.innerHTML = relicBadges + curseBadges;
     }
 
+    // Tira de objetos equipados del Pokémon activo
+    const heldEl = document.getElementById("run-held-strip");
+    if (heldEl) {
+      const counts = {};
+      ((playerMon && playerMon.heldItems) || []).forEach(h => {
+        const key = typeof h === "string" ? h : (h?.heldId || h?.id || "");
+        if (!key) return;
+        counts[key] = (counts[key] || 0) + 1;
+      });
+      heldEl.innerHTML = Object.entries(counts).map(([hid, cnt]) => {
+        const info = getHeldItemInfo(hid);
+        if (!info) return "";
+        const title = `${info.name}${cnt > 1 ? ` x${cnt}` : ""}${info.desc ? ` — ${info.desc}` : ""}`;
+        const imgTag = info.sprite ? `<img src="${info.sprite}" alt="${info.name}" onerror="this.style.display='none'" />` : `<span class="held-hud-glyph">◆</span>`;
+        const qtyTag = cnt > 1 ? `<span class="held-hud-qty">x${cnt}</span>` : "";
+        return `<div class="held-hud-chip" title="${title.replace(/"/g, "&quot;")}">${imgTag}${qtyTag}</div>`;
+      }).join("");
+    }
+
     // HUD superior derecho
     const trEl = document.getElementById("run-hud-tr");
     if (trEl) {
@@ -3248,15 +3491,17 @@ window.PokeAbyss = window.PokeAbyss || {};
       const prof = ns.BattleMath.getFloorLevelProfile ? ns.BattleMath.getFloorLevelProfile(runState.floor) : { biomeCap: 100 };
       const capLabel = runState.floor <= 300 ? ` · TOPE N.${prof.biomeCap}` : "";
       const actNum = runState.act || Math.max(1, Math.ceil((runState.floor || 1) / 100));
-      trEl.innerHTML = `ACTO ${actNum} · ${(runState.biome?.name || "ABISMO").toUpperCase()} · SALA ${roomInBiome}/10 (PISO ${runState.floor})${capLabel}<br />` +
+      const modTag = runState.biomeModifier ? ` · ${runState.biomeModifier.icon}` : "";
+      trEl.innerHTML = `ACTO ${actNum} · ${(runState.biome?.name || "ABISMO").toUpperCase()}${modTag} · SALA ${roomInBiome}/10 (PISO ${runState.floor})${capLabel}<br />` +
         `<span class="gold-text">${runState.money} P</span> · ` +
         `<span class="cyan-text" title="Prob. mejora rareza: ${Math.round((luck.upgradeChance || 0) * 100)}%">SUERTE: ${luck.rank} (${luck.points})</span> ` +
         `<button type="button" class="hud-map-btn" onclick="game.toggleActMapPeek()" title="Ver mapa del acto">🗺 MAPA</button>`;
     }
 
-    // Placa Rival
+    // Placa Rival (oculta durante presentación pre-combate de entrenador)
     const enemyPlate = document.getElementById("enemy-plate");
-    if (enemyMon && enemyPlate) {
+    const hideEnemyForTrainerIntro = !!(runState.preCombat && runState.currentTrainer);
+    if (enemyMon && enemyPlate && !hideEnemyForTrainerIntro) {
       enemyPlate.style.display = "block";
       document.getElementById("enemy-name").textContent = enemyMon.name.toUpperCase();
       document.getElementById("enemy-lvl").textContent = `N.${enemyMon.level}`;
@@ -4303,8 +4548,8 @@ window.PokeAbyss = window.PokeAbyss || {};
 window.PokeAbyss = window.PokeAbyss || {};
 
 (function (ns) {
-  const { TYPE_COLORS, BIOMES, ITEMS, RELICS, PACTS, ACT_BOSSES, STARTER_IDS, SEED_POKEMON, NATURES, STAT_SHORT_LABELS, getNatureInfo, formatNatureHtml, formatNaturePlain, getHeldItemDef, getHeldItemDisplayName, getEffectiveMaxStack, canHoldMore, getMonNeededEvoItems, getSpriteUrl, buildDefaultMoves, loadFullPokedex, isBaseSpecies, isBaseSpeciesSync, getBaseId, resolveBaseId, registerBaseIdLink, hasCachedBaseId, getMoveByName, getShinyMeta, getSpecialMoves, getEvolutionInfo, fetchSpeciesById, getEffectiveCost, getLearnsetForSpecies, getEligibleStartMoves } = ns.Catalog;
-  const { computeStats, calculateDamage, computePokeRogueCapture, getCaptureChance, getFloorLevelProfile, getXpForNextLevel, calculateBattleExp, canInflictStatus, checkMoveAccuracy, hasTrait, countHeld, getAbilityImmunityEffect } = ns.BattleMath;
+  const { TYPE_COLORS, BIOMES, ITEMS, RELICS, PACTS, ACT_BOSSES, TRAINERS, RIVAL_FLOORS, BIOME_MODIFIERS, STARTER_IDS, SEED_POKEMON, NATURES, STAT_SHORT_LABELS, getNatureInfo, formatNatureHtml, formatNaturePlain, getHeldItemDef, getHeldItemDisplayName, getHeldItemInfo, getTrainerSpriteUrl, pickTrainerForBiome, getEffectiveMaxStack, canHoldMore, getMonNeededEvoItems, getSpriteUrl, buildDefaultMoves, loadFullPokedex, isBaseSpecies, isBaseSpeciesSync, getBaseId, resolveBaseId, registerBaseIdLink, hasCachedBaseId, getMoveByName, getShinyMeta, getSpecialMoves, getEvolutionInfo, fetchSpeciesById, getEffectiveCost, getLearnsetForSpecies, getEligibleStartMoves } = ns.Catalog;
+  const { computeStats, calculateDamage, computePokeRogueCapture, getBallMultiplier, getCaptureChance, getFloorLevelProfile, getXpForNextLevel, calculateBattleExp, canInflictStatus, checkMoveAccuracy, hasTrait, countHeld, getAbilityImmunityEffect } = ns.BattleMath;
   const { PhaseManager } = ns.PhaseManager ? ns : { PhaseManager: ns.PhaseManager };
   const { chooseEnemyAction, getLuckInfo, rollRewardChoices, generateWildDrop, generateMerchantStock, generateActMap, generateThreeDoors, generateNextBiomeDoors } = ns.AIRewards;
   const { BattleRenderer, updateBattleHUD, renderMoveButtons } = ns.BattleHUD;
@@ -4320,6 +4565,16 @@ window.PokeAbyss = window.PokeAbyss || {};
       this._optionsOpen = false;
       this._optionsKbIdx = 0;
       this._consoleSubmenu = "main";
+      this._lastConsoleMainIdx = 0;
+      this._lastPreCombatIdx = 0;
+      this._lastMoveIdx = 0;
+      this._lastBagRootIdx = 0;
+      this._lastBagSubIdx = 0;
+      this._lastBallsIdx = 0;
+      this._bagOutOfBattle = false;
+      this._mapOpen = false;
+      this._mapPeekOnly = false;
+      this._oobBagOpen = false;
 
       this.meta = this._createDefaultMeta();
       this.selectedHubId = 1;
@@ -5117,7 +5372,7 @@ window.PokeAbyss = window.PokeAbyss || {};
       this.cancelLogout();
 
       // Cerrar cualquier overlay abierto de la partida
-      ["party-screen-overlay", "party-action-menu", "pokemon-summary-overlay", "arena-overlay", "move-learn-overlay", "combat-log-drawer"].forEach(id => {
+      ["party-screen-overlay", "party-action-menu", "pokemon-summary-overlay", "arena-overlay", "map-overlay", "oob-bag-overlay", "move-learn-overlay", "combat-log-drawer"].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.style.display = "none";
       });
@@ -5125,6 +5380,9 @@ window.PokeAbyss = window.PokeAbyss || {};
       this._partyActionTarget = null;
       this._partyForced = false;
       this._activeItemPick = null;
+      this._mapOpen = false;
+      this._mapPeekOnly = false;
+      this._oobBagOpen = false;
       this._consoleSubmenu = "main";
       this._pendingMoveLearns = [];
       this._moveLearnState = null;
@@ -5249,9 +5507,9 @@ window.PokeAbyss = window.PokeAbyss || {};
     _setArenaOverlayMode(modeClass = "") {
       const ov = document.getElementById("arena-overlay");
       if (!ov) return;
-      ov.classList.remove("mode-shop", "mode-doors", "mode-post-biome", "mode-camp", "mode-shrine", "mode-rewards", "mode-map", "mode-pact", "mode-chest");
+      ov.classList.remove("mode-shop", "mode-doors", "mode-post-biome", "mode-camp", "mode-shrine", "mode-rewards", "mode-pact", "mode-chest", "mode-special");
       if (modeClass) ov.classList.add(modeClass);
-      const hideHud = ["mode-shop", "mode-doors", "mode-post-biome", "mode-camp", "mode-shrine", "mode-map", "mode-pact", "mode-chest"].includes(modeClass);
+      const hideHud = ["mode-shop", "mode-doors", "mode-post-biome", "mode-camp", "mode-shrine", "mode-pact", "mode-chest", "mode-special"].includes(modeClass);
       const tl = document.querySelector(".run-hud-tl");
       const tr = document.getElementById("run-hud-tr");
       if (tl) tl.style.display = hideHud ? "none" : "";
@@ -5290,8 +5548,19 @@ window.PokeAbyss = window.PokeAbyss || {};
       if (ml) ml.style.display = "none";
     }
 
+    hideMapOverlay() {
+      const mapEl = document.getElementById("map-overlay");
+      if (mapEl) mapEl.style.display = "none";
+      const bagEl = document.getElementById("oob-bag-overlay");
+      if (bagEl) bagEl.style.display = "none";
+      this._mapOpen = false;
+      this._mapPeekOnly = false;
+      this._oobBagOpen = false;
+    }
+
     goTitle() {
       if (!this.currentSession) return;
+      this.hideMapOverlay();
       this._clearEvolutionState();
       this._playSfx("ding", { volume: 0.42 });
       this._switchScreen("screen-title");
@@ -5300,6 +5569,7 @@ window.PokeAbyss = window.PokeAbyss || {};
 
     openHub() {
       if (!this.currentSession) return;
+      this.hideMapOverlay();
       this._clearEvolutionState();
       this._playSfx("ding", { volume: 0.42 });
       this._switchScreen("screen-hub");
@@ -5308,6 +5578,7 @@ window.PokeAbyss = window.PokeAbyss || {};
 
     openTcg() {
       if (!this.currentSession) return;
+      this.hideMapOverlay();
       this._clearEvolutionState();
       this._playSfx("ding", { volume: 0.42 });
       this._switchScreen("screen-tcg");
@@ -5515,6 +5786,7 @@ window.PokeAbyss = window.PokeAbyss || {};
     closeNatureSelector() {
       const el = document.getElementById("nature-selector-overlay");
       if (el) el.style.display = "none";
+      this._refreshKbFocus();
     }
 
     buyMastery(kind) {
@@ -6074,8 +6346,14 @@ window.PokeAbyss = window.PokeAbyss || {};
         nextCampNoRest: false,
         inMapSpecial: false,
         inMapSpecialBattle: false,
+        battleTurn: 1,
+        preCombat: false,
+        currentTrainer: null,
+        biomeModifier: null,
         bag: {
           pokeball: 5, greatball: 0, ultraball: 0, rogueball: 0, masterball: 0,
+          netball: 0, diveball: 0, nestball: 0, repeatball: 0,
+          timerball: 0, duskball: 0, quickball: 0, healball: 0,
           potion: 3, superpotion: 0, hyperpotion: 0, maxpotion: 0,
           ether: 1, elixir: 0, revive: 0, maxrevive: 0, fullheal: 1,
           x_attack: 0, x_defense: 0, x_speed: 0
@@ -6122,7 +6400,10 @@ window.PokeAbyss = window.PokeAbyss || {};
       this.sceneMode = "battle";
       this.run.roomType = mode;
       this.run.invertTypes = false;
-      this._mapPeekOnly = false;
+      this.run.battleTurn = 1;
+      this.run.preCombat = true;
+      this.run.currentTrainer = null;
+      this.hideMapOverlay();
       document.getElementById("arena-overlay").style.display = "none";
       this._setArenaOverlayMode("");
 
@@ -6140,51 +6421,131 @@ window.PokeAbyss = window.PokeAbyss || {};
       });
 
       const prof = getFloorLevelProfile(floorNum);
-      const lvl = prof.wildLevel;
+      const bMod = this.run.biomeModifier || null;
+      const lvlBonus = Number(bMod?.levelBonus) || 0;
+      const lvl = prof.wildLevel + lvlBonus;
+      const extraShield = (this.run.curses || []).includes("vacio") ? 1 : 0;
+
+      const resolveAceSpecies = (ids, fallbackType = null) => {
+        if (Array.isArray(ids) && ids.length) {
+          const found = ids.map(id => this.pokedex.find(p => p.id === id)).filter(Boolean);
+          if (found.length) return found[Math.floor(Math.random() * found.length)];
+        }
+        if (fallbackType) {
+          const byType = this.pokedex.filter(p => (p.types || []).includes(fallbackType) && p.stage >= 2);
+          if (byType.length) return byType[Math.floor(Math.random() * byType.length)];
+        }
+        return this._pickBiomeSpecies(floorNum, 2);
+      };
+
+      const pickByType = (ty, minStage = 1) => {
+        const pool = this.pokedex.filter(p => (p.types || []).includes(ty) && (p.stage || 1) >= minStage && (p.cost || 3) <= (floorNum < 40 ? 5 : 8));
+        if (pool.length) return pool[Math.floor(Math.random() * pool.length)];
+        return this._pickBiomeSpecies(floorNum, minStage);
+      };
 
       if (floorNum === 100) {
         this.run.biome = BIOMES.find(b => b.id === "abismo") || this.run.biome;
         const yv = this.pokedex.find(p => p.id === 717) || this.pokedex[0];
-        this.run.enemyParty = [this._createBattler(yv, prof.majorBossLevels[100], true, { name: "Yveltal Abisal", types: ["Siniestro", "Volador"], isBoss: true, isMajorBoss: true, isTrainer: true, hpMult: 2.0, bossSegments: 4, bossAura: "dark_aura" })];
+        this.run.enemyParty = [this._createBattler(yv, prof.majorBossLevels[100] + lvlBonus, true, { name: "Yveltal Abisal", types: ["Siniestro", "Volador"], isBoss: true, isMajorBoss: true, isTrainer: true, hpMult: 2.0, bossSegments: 4, bossAura: "dark_aura" })];
       } else if (floorNum === 200) {
         this.run.biome = BIOMES.find(b => b.id === "espacio") || this.run.biome;
         const nec = this.pokedex.find(p => p.id === 800) || this.pokedex[0];
-        this.run.enemyParty = [this._createBattler(nec, prof.majorBossLevels[200], true, { name: "Ultra-Necrozma Eclipse", types: ["Psíquico", "Dragón"], isBoss: true, isMajorBoss: true, isTrainer: true, hpMult: 2.3, bossSegments: 5, bossAura: "prism_barrier" })];
+        this.run.enemyParty = [this._createBattler(nec, prof.majorBossLevels[200] + lvlBonus, true, { name: "Ultra-Necrozma Eclipse", types: ["Psíquico", "Dragón"], isBoss: true, isMajorBoss: true, isTrainer: true, hpMult: 2.3, bossSegments: 5, bossAura: "prism_barrier" })];
       } else if (floorNum === 300) {
         this.run.biome = BIOMES.find(b => b.id === "nucleo_cristalino") || this.run.biome;
         const arc = this.pokedex.find(p => p.id === 493) || this.pokedex[0];
-        this.run.enemyParty = [this._createBattler(arc, prof.majorBossLevels[300], true, { name: "Anti-Arceus", types: ["Siniestro", "Fantasma"], isBoss: true, isMajorBoss: true, isTrainer: true, hpMult: 2.7, bossSegments: 6, bossAura: "inverse_reflex", customSprite: "assets/sprite_antiarceus.png" })];
-      } else if (mode === "anomaly" || mode === "elite") {
+        this.run.enemyParty = [this._createBattler(arc, prof.majorBossLevels[300] + lvlBonus, true, { name: "Anti-Arceus", types: ["Siniestro", "Fantasma"], isBoss: true, isMajorBoss: true, isTrainer: true, hpMult: 2.7, bossSegments: 6, bossAura: "inverse_reflex", customSprite: "assets/sprite_antiarceus.png" })];
+      } else if (mode === "rival" || (Array.isArray(RIVAL_FLOORS) && RIVAL_FLOORS.includes(floorNum))) {
+        const trainer = pickTrainerForBiome("rival", this.run.biome);
+        this.run.currentTrainer = trainer;
+        this.run.roomType = "trainer";
+        const count = floorNum >= 120 ? 5 : floorNum >= 50 ? 4 : 3;
+        const party = [];
+        for (let i = 0; i < count; i++) {
+          const isAce = i === count - 1;
+          const sp = isAce ? resolveAceSpecies(trainer.aceIds) : this._pickBiomeSpecies(floorNum, floorNum >= 30 ? 2 : 1);
+          const monLvl = (isAce ? prof.trainerAceLevel : prof.trainerLeadLevel) + lvlBonus;
+          party.push(this._createBattler(sp, monLvl, true, {
+            isTrainer: true,
+            isBoss: isAce,
+            bossSegments: isAce ? 2 + extraShield : 0,
+            heldItems: this._pickEnemyHeldItems(floorNum, isAce)
+          }));
+        }
+        this.run.enemyParty = party;
+      } else if (mode === "elite") {
+        const trainer = pickTrainerForBiome("elite", this.run.biome);
+        this.run.currentTrainer = trainer;
+        const count = floorNum >= 100 ? 5 : 4;
+        const party = [];
+        const usedIds = new Set();
+        for (let i = 0; i < count; i++) {
+          const isAce = i === count - 1;
+          let sp = null;
+          if (Array.isArray(trainer.aceIds)) {
+            const avail = trainer.aceIds.map(id => this.pokedex.find(p => p.id === id)).filter(p => p && !usedIds.has(p.id));
+            if (avail.length) sp = avail[Math.floor(Math.random() * avail.length)];
+          }
+          if (!sp) sp = this._pickBiomeSpecies(floorNum, 2);
+          usedIds.add(sp.id);
+          const monLvl = (isAce ? prof.anomalyLevel : Math.max(prof.trainerAceLevel, prof.guardianLevel - 1)) + lvlBonus;
+          party.push(this._createBattler(sp, monLvl, true, {
+            isTrainer: true,
+            isBoss: isAce,
+            hpMult: isAce ? 1.55 : 1.15,
+            bossSegments: isAce ? 2 + extraShield : 0,
+            heldItems: this._pickEnemyHeldItems(floorNum, true)
+          }));
+        }
+        this.run.enemyParty = party;
+      } else if (mode === "anomaly") {
         this.run.invertTypes = false;
         const sp = this.pokedex[Math.floor(Math.random() * this.pokedex.length)];
-        this.run.enemyParty = [this._createBattler(sp, prof.anomalyLevel, true, { name: "Anomalía MissingNo. 0x00", isBoss: true, isTrainer: true, hpMult: 1.8, bossSegments: 3 })];
+        this.run.enemyParty = [this._createBattler(sp, prof.anomalyLevel + lvlBonus, true, { name: "Anomalía MissingNo. 0x00", isBoss: true, isTrainer: true, hpMult: 1.8, bossSegments: 3 })];
       } else if (mode === "shiny_room") {
         const sp = this._pickBiomeSpecies(floorNum);
         const shinyTier = Math.random() < 0.25 ? 2 : 1;
         this.run.enemyParty = [this._createBattler(sp, lvl, true, { shinyTier })];
-      } else if (floorNum % 10 === 0) {
-        const minSt = floorNum >= 50 ? 3 : 2;
-        const sp = this._pickBiomeSpecies(floorNum, minSt);
-        const extraShield = (this.run.curses || []).includes("vacio") ? 1 : 0;
-        this.run.enemyParty = [this._createBattler(sp, prof.guardianLevel, true, {
-          name: `Guardián ${sp.name}`,
-          isBoss: true,
-          isTrainer: false,
-          hpMult: floorNum < 50 ? 1.45 : 1.7,
-          bossSegments: (floorNum < 50 ? 2 : 3) + extraShield
-        })];
+      } else if (floorNum % 10 === 0 && !this.run.inMapSpecialBattle) {
+        const trainer = pickTrainerForBiome("leader", this.run.biome);
+        this.run.currentTrainer = trainer;
+        const count = floorNum >= 50 ? 4 : 3;
+        const pType = trainer.type || (this.run.biome?.types?.[0]) || "Normal";
+        const party = [];
+        const usedIds = new Set();
+        for (let i = 0; i < count; i++) {
+          const isAce = i === count - 1;
+          let sp = isAce
+            ? resolveAceSpecies(trainer.aceIds, pType)
+            : pickByType(pType, floorNum >= 40 ? 2 : 1);
+          if (usedIds.has(sp.id)) sp = this._pickBiomeSpecies(floorNum, isAce ? 2 : 1);
+          usedIds.add(sp.id);
+          const monLvl = (isAce ? prof.guardianLevel : prof.trainerAceLevel) + lvlBonus;
+          party.push(this._createBattler(sp, monLvl, true, {
+            isTrainer: true,
+            isBoss: isAce,
+            hpMult: isAce ? (floorNum < 50 ? 1.4 : 1.65) : 1.0,
+            bossSegments: isAce ? (floorNum < 50 ? 2 : 3) + extraShield : 0,
+            heldItems: this._pickEnemyHeldItems(floorNum, isAce)
+          }));
+        }
+        this.run.enemyParty = party;
       } else if (mode === "trainer") {
+        const trainer = pickTrainerForBiome("regular", this.run.biome);
+        this.run.currentTrainer = trainer;
         const party = [];
         for (let i = 0; i < prof.trainerPartySize; i++) {
           const sp = this._pickBiomeSpecies(floorNum, i === prof.trainerPartySize - 1 && floorNum >= 30 ? 2 : 1);
-          const monLvl = i === prof.trainerPartySize - 1 ? prof.trainerAceLevel : prof.trainerLeadLevel;
+          const monLvl = (i === prof.trainerPartySize - 1 ? prof.trainerAceLevel : prof.trainerLeadLevel) + lvlBonus;
           party.push(this._createBattler(sp, monLvl, true, { isTrainer: true }));
         }
         this.run.enemyParty = party;
       } else {
         const sp = this._pickBiomeSpecies(floorNum);
         const luck = getLuckInfo(this.run.team);
-        const shinyRate = Math.min(0.10, 0.03 + (luck.points || 0) * 0.004);
+        const shinyMult = Number(bMod?.shinyMult) || 1;
+        const shinyRate = Math.min(0.25, (0.03 + (luck.points || 0) * 0.004) * shinyMult);
         const shinyTier = Math.random() < shinyRate ? (Math.random() < 0.15 ? 2 : 1) : 0;
         this.run.enemyParty = [this._createBattler(sp, lvl, true, { shinyTier })];
       }
@@ -6196,33 +6557,32 @@ window.PokeAbyss = window.PokeAbyss || {};
       }
       const enemy = this.run.enemyParty[0];
       const player = this._getActivePlayer();
+      const trainer = this.run.currentTrainer;
 
-      // Habilidades de entrada (Intimidación)
-      if (player && enemy && hasTrait(player, "Intimidación")) {
-        enemy.stages.atk = Math.max(-6, (enemy.stages.atk || 0) - 1);
-      }
-      if (player && enemy && hasTrait(enemy, "Intimidación")) {
-        player.stages.atk = Math.max(-6, (player.stages.atk || 0) - 1);
-      }
-
-      this.renderer.setBattleSprites(player, enemy);
-      updateBattleHUD(this.run, enemy, player, id => this._isSpeciesCaught(id));
       this._syncAmbientBackdrop("battle", this.run.biome, floorNum);
       if (window.MENU_MUSIC && typeof window.MENU_MUSIC.syncBattleMusic === "function") {
         window.MENU_MUSIC.syncBattleMusic(floorNum);
       }
-      if (enemy && enemy.shinyTier > 0) {
-        setTimeout(() => this._playSfx("shiny", { volume: 0.95 }), 220);
-      }
 
-      const introMsg = enemy.isBoss
-        ? `¡Una presencia oscura bloquea el piso ${floorNum}: ${enemy.name}!`
-        : mode === "trainer"
-          ? `¡Un guardia te desafía con ${enemy.name} (${this.run.enemyParty.length} Pokémon)!`
+      if (trainer) {
+        this.renderer.setBattleSprites(player, null, { trainerSpriteUrl: getTrainerSpriteUrl(trainer) });
+        updateBattleHUD(this.run, enemy, player, id => this._isSpeciesCaught(id));
+        const introMsg = `¡${trainer.name} te desafía! (${this.run.enemyParty.length} Pokémon)`;
+        this._setDialog(introMsg, `«${trainer.intro}»`);
+        this._logBattle(introMsg, trainer.tier === "elite" || trainer.tier === "leader" || trainer.tier === "rival" ? "boss" : "action");
+      } else {
+        this.renderer.setBattleSprites(player, enemy);
+        updateBattleHUD(this.run, enemy, player, id => this._isSpeciesCaught(id));
+        if (enemy && enemy.shinyTier > 0) {
+          setTimeout(() => this._playSfx("shiny", { volume: 0.95 }), 220);
+        }
+        const introMsg = enemy.isBoss
+          ? `¡Una presencia oscura bloquea el piso ${floorNum}: ${enemy.name}!`
           : `¡Un ${enemy.name} salvaje apareció en ${this.run.biome.name}!`;
-      this._setDialog(introMsg, mode === "anomaly" ? "⚠ Anomalía activa: Reglas de tipos estándar" : "¿Qué debería hacer " + player.name + "?");
-      this._logBattle(introMsg, enemy.isBoss ? "boss" : "action");
-      this._showMainCommands();
+        this._setDialog(introMsg, mode === "anomaly" ? "⚠ Anomalía activa: Reglas de tipos estándar" : (bMod ? `${bMod.icon} ${bMod.label}: ${bMod.desc}` : `Prepárate antes de combatir con ${player.name}.`));
+        this._logBattle(introMsg, enemy.isBoss ? "boss" : "action");
+      }
+      this._showPreCombatCommands();
     }
 
     _pickBiomeSpecies(floor, minStage = 1) {
@@ -6273,6 +6633,63 @@ window.PokeAbyss = window.PokeAbyss || {};
       return { ok: true, reason: "" };
     }
 
+    _showPreCombatCommands() {
+      const player = this._getActivePlayer();
+      const enemy = this.run.enemyParty[this.run.enemyIdx];
+      if (player && player.hp <= 0 && this.run.team.some(m => m.hp > 0)) {
+        this.openPartyMenu(true, { isPreCombatSwitch: true });
+        return;
+      }
+      this._consoleSubmenu = "precombat";
+      this._bagOutOfBattle = true;
+      updateBattleHUD(this.run, enemy, player, id => this._isSpeciesCaught(id));
+      const box = document.getElementById("console-actions");
+      box.className = "console-actions";
+      box.innerHTML = `
+        <button class="action-btn" onclick="game._lastPreCombatIdx=0; game.startPreCombatBattle()"><div>⚔ LUCHAR</div><div class="move-meta">${this.run.currentTrainer ? "Empezar combate" : "Entrar al turno 1"}</div></button>
+        <button class="action-btn" onclick="game._lastPreCombatIdx=1; game.openPreCombatParty()"><div>◉ CAMBIAR POKÉMON</div><div class="move-meta">Cambio libre</div></button>
+        <button class="action-btn" onclick="game._lastPreCombatIdx=2; game.openBagMenu('root', true)"><div>🎒 MOCHILA</div><div class="move-meta">Sin gastar turno</div></button>
+      `;
+      this._consoleKbIdx = Math.max(0, Math.min(2, this._lastPreCombatIdx || 0));
+      this._refreshKbFocus();
+    }
+
+    openPreCombatParty() {
+      if (this._consoleLocked) return;
+      this.openPartyMenu(false, { isPreCombatSwitch: true });
+    }
+
+    startPreCombatBattle() {
+      if (!this.run) return;
+      this.run.preCombat = false;
+      this._bagOutOfBattle = false;
+      const player = this._getActivePlayer();
+      const enemy = this.run.enemyParty[this.run.enemyIdx];
+      const trainer = this.run.currentTrainer;
+
+      // Habilidades de entrada (Intimidación) ahora que ambos Pokémon están en pista
+      if (player && enemy && hasTrait(player, "Intimidación")) {
+        enemy.stages.atk = Math.max(-6, (enemy.stages.atk || 0) - 1);
+        this._logBattle(`¡Intimidación de ${player.name} bajó el Ataque de ${enemy.name}!`, "status");
+      }
+      if (player && enemy && hasTrait(enemy, "Intimidación")) {
+        player.stages.atk = Math.max(-6, (player.stages.atk || 0) - 1);
+        this._logBattle(`¡Intimidación de ${enemy.name} bajó el Ataque de ${player.name}!`, "status");
+      }
+
+      this.renderer.setBattleSprites(player, enemy);
+      updateBattleHUD(this.run, enemy, player, id => this._isSpeciesCaught(id));
+      if (trainer && enemy) {
+        if (enemy.shinyTier > 0) setTimeout(() => this._playSfx("shiny", { volume: 0.95 }), 220);
+        const sendMsg = `¡${trainer.name} envía a ${enemy.name}!`;
+        this._setDialog(sendMsg, `¿Qué debería hacer ${player.name}?`);
+        this._logBattle(sendMsg, "action");
+      } else if (player) {
+        this._setDialog(`¿Qué debería hacer ${player.name}?`, this.run.biomeModifier ? `${this.run.biomeModifier.icon} ${this.run.biomeModifier.label}` : "");
+      }
+      this._showMainCommands();
+    }
+
     _showMainCommands() {
       const player = this._getActivePlayer();
       const enemy = this.run.enemyParty[this.run.enemyIdx];
@@ -6281,16 +6698,19 @@ window.PokeAbyss = window.PokeAbyss || {};
         return;
       }
       this._consoleSubmenu = "main";
+      this._bagOutOfBattle = false;
       updateBattleHUD(this.run, enemy, player, id => this._isSpeciesCaught(id));
       const box = document.getElementById("console-actions");
       box.className = "console-actions";
       const cap = this._canCaptureEnemy(enemy);
       box.innerHTML = `
-        <button class="action-btn" onclick="game.openMovesMenu()"><div>⚔ LUCHAR</div><div class="move-meta">Elegir ataque</div></button>
-        <button class="action-btn" onclick="game.openBagMenu()"><div>🎒 MOCHILA</div><div class="move-meta">Pociones y objetos</div></button>
-        <button class="action-btn" onclick="game.openPartyMenu()"><div>◉ POKÉMON</div><div class="move-meta">Cambiar aliado</div></button>
-        <button class="action-btn" onclick="game.openBallsMenu()" ${enemy?.isTrainer ? "disabled" : ""}><div>◓ CAPTURAR</div><div class="move-meta">${cap.ok ? "Elegir Poké Ball" : cap.reason}</div></button>
+        <button class="action-btn" onclick="game._lastConsoleMainIdx=0; game.openMovesMenu()"><div>⚔ LUCHAR</div><div class="move-meta">Elegir ataque</div></button>
+        <button class="action-btn" onclick="game._lastConsoleMainIdx=1; game.openBagMenu('root', false)"><div>🎒 MOCHILA</div><div class="move-meta">Pociones y objetos</div></button>
+        <button class="action-btn" onclick="game._lastConsoleMainIdx=2; game.openPartyMenu()"><div>◉ POKÉMON</div><div class="move-meta">Cambiar aliado</div></button>
+        <button class="action-btn" onclick="game._lastConsoleMainIdx=3; game.openBallsMenu()" ${enemy?.isTrainer ? "disabled" : ""}><div>◓ CAPTURAR</div><div class="move-meta">${cap.ok ? "Elegir Poké Ball" : cap.reason}</div></button>
       `;
+      this._consoleKbIdx = Math.max(0, Math.min(3, this._lastConsoleMainIdx || 0));
+      this._refreshKbFocus();
     }
 
     openMovesMenu() {
@@ -6301,8 +6721,11 @@ window.PokeAbyss = window.PokeAbyss || {};
       const box = document.getElementById("console-actions");
       box.className = "console-actions";
       renderMoveButtons(box, player, enemy, this.run.invertTypes, moveIdx => {
+        this._lastMoveIdx = moveIdx;
         this._queueTurnWithPlayerMove(moveIdx);
       }, () => this._showMainCommands());
+      this._consoleKbIdx = Math.max(0, this._lastMoveIdx || 0);
+      this._refreshKbFocus();
     }
 
     _getScaledPotionInfo() {
@@ -6313,9 +6736,10 @@ window.PokeAbyss = window.PokeAbyss || {};
       return { key: "potion", name: "Poción", pct: 0.25 };
     }
 
-    openBagMenu(tab = "root") {
+    openBagMenu(tab = "root", outOfBattle = this._bagOutOfBattle) {
       if (this._consoleLocked) return;
-      this._consoleSubmenu = "bag";
+      this._bagOutOfBattle = !!outOfBattle;
+      this._consoleSubmenu = tab === "root" ? "bag" : "bag_sub";
       const box = document.getElementById("console-actions");
       const bag = this.run.bag || {};
       const pInfo = this._getScaledPotionInfo();
@@ -6323,8 +6747,8 @@ window.PokeAbyss = window.PokeAbyss || {};
       const maxCharges = this.run.bagPotionMax ?? 2;
 
       const healKeys = ["potion", "superpotion", "hyperpotion", "maxpotion", "revive", "maxrevive", "fullheal"];
-      const battleKeys = ["ether", "elixir", "x_attack", "x_defense", "x_speed"];
-      const ballKeys = ["pokeball", "greatball", "ultraball", "rogueball", "masterball"];
+      const battleKeys = outOfBattle ? ["ether", "elixir"] : ["ether", "elixir", "x_attack", "x_defense", "x_speed"];
+      const ballKeys = ["pokeball", "greatball", "ultraball", "rogueball", "masterball", "netball", "diveball", "nestball", "repeatball", "timerball", "duskball", "quickball", "healball"];
 
       const countOf = keys => keys.reduce((acc, k) => acc + (bag[k] || 0), 0);
 
@@ -6333,26 +6757,36 @@ window.PokeAbyss = window.PokeAbyss || {};
         const healTotal = charges + countOf(healKeys);
         const battleTotal = countOf(battleKeys);
         const ballTotal = countOf(ballKeys);
-        box.innerHTML = `
-          <button class="action-btn" onclick="game.openBagMenu('heal')"><div>🧪 CURACIÓN</div><div class="move-meta">${healTotal} disp.</div></button>
-          <button class="action-btn" onclick="game.openBagMenu('battle')"><div>⚡ PP / COMBATE</div><div class="move-meta">${battleTotal} disp.</div></button>
-          <button class="action-btn" onclick="game.openBallsMenu()"><div>◓ POKÉ BALLS</div><div class="move-meta">${ballTotal} disp.</div></button>
-          <button class="action-btn" onclick="game._showMainCommands()"><div>↩ VOLVER</div></button>
-        `;
+        const backAction = outOfBattle ? "game._showPreCombatCommands()" : "game._showMainCommands()";
+        if (outOfBattle) {
+          box.innerHTML = `
+            <button class="action-btn" onclick="game._lastBagRootIdx=0; game.openBagMenu('heal', true)"><div>🧪 CURACIÓN</div><div class="move-meta">${healTotal} disp. · Gratis</div></button>
+            <button class="action-btn" onclick="game._lastBagRootIdx=1; game.openBagMenu('battle', true)"><div>⚡ PP / RESTAURAR</div><div class="move-meta">${battleTotal} disp. · Gratis</div></button>
+            <button class="action-btn" onclick="${backAction}"><div>↩ VOLVER</div><div class="move-meta">Al pre-combate</div></button>
+          `;
+        } else {
+          box.innerHTML = `
+            <button class="action-btn" onclick="game._lastBagRootIdx=0; game.openBagMenu('heal', false)"><div>🧪 CURACIÓN</div><div class="move-meta">${healTotal} disp.</div></button>
+            <button class="action-btn" onclick="game._lastBagRootIdx=1; game.openBagMenu('battle', false)"><div>⚡ PP / COMBATE</div><div class="move-meta">${battleTotal} disp.</div></button>
+            <button class="action-btn" onclick="game._lastBagRootIdx=2; game.openBallsMenu()"><div>◓ POKÉ BALLS</div><div class="move-meta">${ballTotal} disp.</div></button>
+            <button class="action-btn" onclick="${backAction}"><div>↩ VOLVER</div></button>
+          `;
+        }
+        this._consoleKbIdx = Math.max(0, this._lastBagRootIdx || 0);
         this._refreshKbFocus();
         return;
       }
 
       const defs = {
-        potion:      { name: "Poción",          meta: "25% PS",       fn: () => this.useBagConsumable("potion") },
-        superpotion: { name: "Superpoción",     meta: "50% PS",       fn: () => this.useBagConsumable("superpotion") },
-        hyperpotion: { name: "Hiperpoción",     meta: "75% PS",       fn: () => this.useBagConsumable("hyperpotion") },
-        maxpotion:   { name: "Poción Máxima",   meta: "100% PS",      fn: () => this.useBagConsumable("maxpotion") },
-        revive:      { name: "Revivir",         meta: "Revive 50%",   fn: () => this.useBagConsumable("revive") },
-        maxrevive:   { name: "Revivir Máx.",    meta: "Revive 100%",  fn: () => this.useBagConsumable("maxrevive") },
-        fullheal:    { name: "Cura Total",      meta: "Cura estado",  fn: () => this.useBagConsumable("fullheal") },
-        ether:       { name: "Éter",            meta: "+10 PP",       fn: () => this.useBagConsumable("ether") },
-        elixir:      { name: "Elixir",          meta: "PP al 100%",   fn: () => this.useBagConsumable("elixir") },
+        potion:      { name: "Poción",          meta: "25% PS",       fn: () => this.useBagConsumable("potion", outOfBattle) },
+        superpotion: { name: "Superpoción",     meta: "50% PS",       fn: () => this.useBagConsumable("superpotion", outOfBattle) },
+        hyperpotion: { name: "Hiperpoción",     meta: "75% PS",       fn: () => this.useBagConsumable("hyperpotion", outOfBattle) },
+        maxpotion:   { name: "Poción Máxima",   meta: "100% PS",      fn: () => this.useBagConsumable("maxpotion", outOfBattle) },
+        revive:      { name: "Revivir",         meta: "Revive 50%",   fn: () => this.useBagConsumable("revive", outOfBattle) },
+        maxrevive:   { name: "Revivir Máx.",    meta: "Revive 100%",  fn: () => this.useBagConsumable("maxrevive", outOfBattle) },
+        fullheal:    { name: "Cura Total",      meta: "Cura estado",  fn: () => this.useBagConsumable("fullheal", outOfBattle) },
+        ether:       { name: "Éter",            meta: "+10 PP",       fn: () => this.useBagConsumable("ether", outOfBattle) },
+        elixir:      { name: "Elixir",          meta: "PP al 100%",   fn: () => this.useBagConsumable("elixir", outOfBattle) },
         x_attack:    { name: "Ataque X",        meta: "+2 Atq/At.E",  fn: () => this.useXItem("x_attack") },
         x_defense:   { name: "Defensa X",       meta: "+2 Def/Df.E",  fn: () => this.useXItem("x_defense") },
         x_speed:     { name: "Velocidad X",     meta: "+2 Vel",       fn: () => this.useXItem("x_speed") }
@@ -6361,7 +6795,7 @@ window.PokeAbyss = window.PokeAbyss || {};
       const entries = [];
       if (tab === "heal") {
         if (charges > 0) {
-          entries.push({ label: pInfo.name, meta: `Frasco ${charges}/${maxCharges}`, fn: () => this.useScaledBagPotion() });
+          entries.push({ label: pInfo.name, meta: `Frasco ${charges}/${maxCharges}`, fn: () => this.useScaledBagPotion(outOfBattle) });
         }
         healKeys.forEach(k => {
           if ((bag[k] || 0) > 0 && defs[k]) {
@@ -6382,16 +6816,17 @@ window.PokeAbyss = window.PokeAbyss || {};
         : "";
       box.innerHTML = entries.map((e, idx) =>
         `<button class="action-btn" id="bag-act-${idx}"><div>${e.label}</div><div class="move-meta">${e.meta}</div></button>`
-      ).join("") + emptyMsg + `<button class="action-btn" onclick="game.openBagMenu('root')"><div>↩ VOLVER</div></button>`;
+      ).join("") + emptyMsg + `<button class="action-btn" onclick="game.openBagMenu('root', ${outOfBattle ? "true" : "false"})"><div>↩ VOLVER</div></button>`;
 
       entries.forEach((e, idx) => {
         const el = document.getElementById(`bag-act-${idx}`);
-        if (el) el.onclick = e.fn;
+        if (el) el.onclick = () => { this._lastBagSubIdx = idx; e.fn(); };
       });
+      this._consoleKbIdx = Math.max(0, this._lastBagSubIdx || 0);
       this._refreshKbFocus();
     }
 
-    useBagConsumable(bagKey) {
+    useBagConsumable(bagKey, outOfBattle = false) {
       if (this._consoleLocked) return;
       if ((this.run.bag[bagKey] || 0) <= 0) {
         this._setDialog("No te quedan unidades de ese objeto.");
@@ -6413,7 +6848,9 @@ window.PokeAbyss = window.PokeAbyss || {};
       this.openPartyMenu(false, {
         item,
         isBagAction: true,
-        onDone: () => this._showMainCommands()
+        outOfBattle: !!outOfBattle,
+        onDone: () => outOfBattle ? this.openBagMenu("root", true) : this._showMainCommands(),
+        onCancel: () => outOfBattle ? this.openBagMenu("root", true) : this.openBagMenu("root", false)
       });
     }
 
@@ -6455,7 +6892,11 @@ window.PokeAbyss = window.PokeAbyss || {};
       const overlay = document.getElementById("party-screen-overlay");
       if (!overlay) return;
       overlay.style.display = "flex";
-      this._activeItemPick = itemMode || null;
+      const isPreSwitch = !!(itemMode && itemMode.isPreCombatSwitch);
+      this._partyPreCombat = isPreSwitch;
+      const realItemMode = (itemMode && itemMode.item) ? itemMode : null;
+      itemMode = realItemMode;
+      this._activeItemPick = realItemMode;
       this._partyForced = !!forced;
       this._partyActionTarget = null;
       this._partyKbIdx = this.run.activeIdx || 0;
@@ -6526,7 +6967,7 @@ window.PokeAbyss = window.PokeAbyss || {};
           ? "¡Debes elegir otro Pokémon para continuar! (Flechas · Espacio)"
           : "Elige un Pokémon. (Flechas · Espacio · Esc)";
       const exitDisabled = forced && !itemMode;
-      const exitLabel = itemMode ? (itemMode.isBagAction ? "VOLVER" : "OMITIR") : "SALIR";
+      const exitLabel = itemMode ? ((itemMode.isBagAction || itemMode.onCancel) ? "VOLVER" : "OMITIR") : "SALIR";
       const storeBtn = (itemMode && !itemMode.isBagAction && itemMode.item.bagKey)
         ? `<button class="hgss-store-btn" onclick="game.storeActiveItemInBag()">🎒 GUARDAR EN MOCHILA</button>`
         : "";
@@ -6613,6 +7054,9 @@ window.PokeAbyss = window.PokeAbyss || {};
       this.closePartyActionMenu();
       if (this._activeItemPick) {
         this.selectPartyTargetForItem(teamIdx);
+      } else if (this._partyPreCombat) {
+        this._partyPreCombat = false;
+        this.switchPlayerPokemon(teamIdx, true, true);
       } else {
         this.switchPlayerPokemon(teamIdx, this._partyForced);
       }
@@ -6629,6 +7073,13 @@ window.PokeAbyss = window.PokeAbyss || {};
         this._activeItemPick = null;
         const overlay = document.getElementById("party-screen-overlay");
         if (overlay) overlay.style.display = "none";
+        if (ctx.outOfBattle) {
+          fn();
+          updateBattleHUD(this.run, this.run.enemyParty?.[this.run.enemyIdx], this._getActivePlayer(), id => this._isSpeciesCaught(id));
+          if (typeof ctx.onDone === "function") ctx.onDone();
+          this._refreshKbFocus();
+          return;
+        }
         this._consoleLocked = true;
         this.phases.push({
           name: "PlayerItemPhase",
@@ -6850,9 +7301,15 @@ window.PokeAbyss = window.PokeAbyss || {};
         const key = typeof h === "string" ? h : (h?.heldId || h?.name || "obj");
         heldCounts[key] = (heldCounts[key] || 0) + 1;
       });
-      const heldText = Object.keys(heldCounts).length
-        ? Object.entries(heldCounts).map(([hid, cnt]) => `${getHeldItemDisplayName(hid)}${cnt > 1 ? ` x${cnt}` : ""}`).join(", ")
-        : "Ninguno";
+      const heldHtml = Object.keys(heldCounts).length
+        ? `<div class="summary-held-list">${Object.entries(heldCounts).map(([hid, cnt]) => {
+            const info = getHeldItemInfo(hid);
+            const title = `${info.name}${cnt > 1 ? ` x${cnt}` : ""}${info.desc ? ` — ${info.desc}` : ""}`.replace(/"/g, "&quot;");
+            const img = info.sprite ? `<img src="${info.sprite}" alt="${info.name}" onerror="this.style.display='none'" />` : "";
+            const qty = cnt > 1 ? `<span class="summary-held-qty">x${cnt}</span>` : "";
+            return `<span class="summary-held-chip" title="${title}">${img}<span>${info.name}</span>${qty}</span>`;
+          }).join("")}</div>`
+        : "<strong>Ninguno</strong>";
 
       const statsBody = `
         <div class="summary-stats-grid">
@@ -6861,7 +7318,7 @@ window.PokeAbyss = window.PokeAbyss || {};
             <div class="summary-row"><span>Pasiva</span><strong>${m.passiveUnlocked ? (m.passive || sp.passive || "Activa") : "Bloqueada"}</strong></div>
             <div class="summary-row"><span>Naturaleza</span><strong>${formatNatureHtml(m.nature || "Neutra")}</strong></div>
             <div class="summary-row"><span>Estado</span><strong>${m.status ? m.status.toUpperCase() : "Saludable"}</strong></div>
-            <div class="summary-row"><span>Objetos</span><strong>${heldText}</strong></div>
+            <div class="summary-row summary-row-held"><span>Objetos</span>${heldHtml}</div>
             <div class="summary-row"><span>EXP</span><strong>${m.xp || 0} / ${m.nextXp || 100}</strong></div>
           </div>
           <div class="summary-bars-col">
@@ -6972,21 +7429,27 @@ window.PokeAbyss = window.PokeAbyss || {};
       if (overlay) overlay.style.display = "none";
       if (this._activeItemPick) {
         const pick = this._activeItemPick;
-        const done = pick.onDone;
         this._activeItemPick = null;
         if (pick.item && pick.item._shopRef) {
           pick.item._shopRef.sold = false;
           const refund = pick.item.price || pick.item._shopRef.finalPrice || pick.item._shopRef.price || 350;
           this.run.money += refund;
           updateBattleHUD(this.run, this.run.enemyParty?.[this.run.enemyIdx], this._getActivePlayer(), id => this._isSpeciesCaught(id));
+          if (typeof pick.onDone === "function") pick.onDone();
+        } else if (typeof pick.onCancel === "function") {
+          pick.onCancel();
+        } else if (typeof pick.onDone === "function") {
+          pick.onDone();
         }
-        if (done) done();
+        this._refreshKbFocus();
         return;
       }
-      this._showMainCommands();
+      this._partyPreCombat = false;
+      if (this.run?.preCombat) this._showPreCombatCommands();
+      else this._showMainCommands();
     }
 
-    switchPlayerPokemon(newIdx, freeSwitch = false) {
+    switchPlayerPokemon(newIdx, freeSwitch = false, preCombatSwitch = false) {
       const chosen = this.run.team[newIdx];
       if (!chosen || chosen.hp <= 0) return;
       const overlay = document.getElementById("party-screen-overlay");
@@ -7003,21 +7466,28 @@ window.PokeAbyss = window.PokeAbyss || {};
         this.run.activeIdx = newIdx;
         const player = this.run.team[this.run.activeIdx];
         player.firstTurnActive = true;
-        if (this.run.relics.includes("pacto_abismo")) {
+        if (!preCombatSwitch && this.run.relics.includes("pacto_abismo")) {
           player.hp = Math.max(1, player.hp - Math.floor(player.maxHp * 0.15));
         }
         const enemy = this.run.enemyParty[this.run.enemyIdx];
-        if (enemy && hasTrait(player, "Intimidación")) {
+        if (!preCombatSwitch && enemy && hasTrait(player, "Intimidación")) {
           this._applyStageChange(enemy, "atk", -1);
           this._logBattle(`¡Intimidación de ${player.name} bajó el Ataque de ${enemy.name}!`, "status");
         }
-        this.renderer.setBattleSprites(player, enemy);
+        if (preCombatSwitch && this.run.currentTrainer) {
+          this.renderer.setBattleSprites(player, null, { trainerSpriteUrl: getTrainerSpriteUrl(this.run.currentTrainer) });
+        } else {
+          this.renderer.setBattleSprites(player, enemy);
+        }
         updateBattleHUD(this.run, enemy, player, id => this._isSpeciesCaught(id));
         this._setDialog(`¡Adelante, ${player.name}!`);
         this._logBattle(`¡Adelante, ${player.name}!`, "action");
       };
 
-      if (freeSwitch) {
+      if (preCombatSwitch) {
+        performSwitch();
+        this._showPreCombatCommands();
+      } else if (freeSwitch) {
         performSwitch();
         this._showMainCommands();
       } else {
@@ -7045,26 +7515,44 @@ window.PokeAbyss = window.PokeAbyss || {};
       const box = document.getElementById("console-actions");
       box.className = "console-actions grid-balls";
       const dexCount = Object.keys(this.meta.unlocked || {}).length;
+      const capCtx = {
+        battleTurn: this.run.battleTurn || 1,
+        biome: this.run.biome,
+        alreadyCaught: this._isSpeciesCaught(enemy.id)
+      };
       const ballDefs = [
-        { key: "pokeball", name: "Poké Ball", mult: "x1.0" },
-        { key: "greatball", name: "Super Ball", mult: "x1.5" },
-        { key: "ultraball", name: "Ultra Ball", mult: "x2.0" },
-        { key: "rogueball", name: "Rogue Ball", mult: "x3.0" },
-        { key: "masterball", name: "Master Ball", mult: "100%" }
+        { key: "pokeball",   name: "Poké Ball" },
+        { key: "greatball",  name: "Super Ball" },
+        { key: "ultraball",  name: "Ultra Ball" },
+        { key: "rogueball",  name: "Rogue Ball" },
+        { key: "masterball", name: "Master Ball" },
+        { key: "nestball",   name: "Nido Ball" },
+        { key: "healball",   name: "Sana Ball" },
+        { key: "netball",    name: "Malla Ball" },
+        { key: "diveball",   name: "Buceo Ball" },
+        { key: "repeatball", name: "Acopio Ball" },
+        { key: "timerball",  name: "Turno Ball" },
+        { key: "duskball",   name: "Ocaso Ball" },
+        { key: "quickball",  name: "Veloz Ball" }
       ];
       const avail = ballDefs.filter(b => (this.run.bag[b.key] || 0) > 0);
       if (avail.length === 0) {
         box.innerHTML = `<button class="action-btn" disabled><div>SIN POKÉ BALLS</div><div class="move-meta">Compra en la tienda</div></button>` +
           `<button class="action-btn" onclick="game._showMainCommands()"><div>↩ VOLVER</div></button>`;
         this._setDialog("¡No te quedan Poké Balls en la mochila!");
+        this._consoleKbIdx = 0;
+        this._refreshKbFocus();
         return;
       }
-      box.innerHTML = avail.map(b => {
-        const pct = Math.round(getCaptureChance(enemy, b.key, dexCount) * 100);
+      box.innerHTML = avail.map((b, idx) => {
+        const mult = getBallMultiplier(enemy, b.key, capCtx);
+        const multLbl = mult === -1 ? "100%" : `x${Number(mult).toFixed(1)}`;
+        const pct = Math.round(getCaptureChance(enemy, b.key, dexCount, capCtx) * 100);
         const qty = this.run.bag[b.key] || 0;
-        return `<button class="action-btn" onclick="game.attemptCapture('${b.key}')"><div>◓ ${b.name} (${qty})</div><div class="move-meta">${b.mult} · ~${pct}%</div></button>`;
+        return `<button class="action-btn" onclick="game._lastBallsIdx=${idx}; game.attemptCapture('${b.key}')"><div>◓ ${b.name} (${qty})</div><div class="move-meta">${multLbl} · ~${pct}%</div></button>`;
       }).join("") + `<button class="action-btn" onclick="game._showMainCommands()"><div>↩ VOLVER</div><div class="move-meta">Cancelar</div></button>`;
-      this._setDialog(`Elige una Poké Ball para ${enemy.name}.`, `PS: ${enemy.hp}/${enemy.maxHp}${enemy.status ? " · Estado: " + enemy.status.toUpperCase() : ""}`);
+      this._setDialog(`Elige una Poké Ball para ${enemy.name}.`, `PS: ${enemy.hp}/${enemy.maxHp}${enemy.status ? " · Estado: " + enemy.status.toUpperCase() : ""} · Turno ${capCtx.battleTurn}`);
+      this._consoleKbIdx = Math.max(0, Math.min(avail.length, this._lastBallsIdx || 0));
       this._refreshKbFocus();
     }
 
@@ -7085,15 +7573,23 @@ window.PokeAbyss = window.PokeAbyss || {};
       }
       const ballLabels = {
         pokeball: "Poké Ball", greatball: "Super Ball", ultraball: "Ultra Ball",
-        rogueball: "Rogue Ball", masterball: "Master Ball"
+        rogueball: "Rogue Ball", masterball: "Master Ball",
+        nestball: "Nido Ball", healball: "Sana Ball", netball: "Malla Ball",
+        diveball: "Buceo Ball", repeatball: "Acopio Ball", timerball: "Turno Ball",
+        duskball: "Ocaso Ball", quickball: "Veloz Ball"
       };
       const ballName = ballLabels[ballType] || ballType.toUpperCase();
+      const capCtx = {
+        battleTurn: this.run.battleTurn || 1,
+        biome: this.run.biome,
+        alreadyCaught: this._isSpeciesCaught(enemy.id)
+      };
       this.run.bag[ballType]--;
 
       this.phases.push({
         name: "CapturePhase",
         start: done => {
-          const res = computePokeRogueCapture(enemy, ballType, Object.keys(this.meta.unlocked).length);
+          const res = computePokeRogueCapture(enemy, ballType, Object.keys(this.meta.unlocked).length, capCtx);
           const throwMsg = `¡Lanzaste una ${ballName}! (${res.chancePct}% prob.)`;
           this._setDialog(throwMsg, res.critical ? "¡Lanzamiento crítico!" : "...");
           this._logBattle(throwMsg + (res.critical ? " [Crítica]" : ""), "capture");
@@ -7111,8 +7607,14 @@ window.PokeAbyss = window.PokeAbyss || {};
             }
             if (res.caught) {
               this._playSfx("caught", { volume: 0.90, duckBgm: 0.16, duckMs: 3600 });
+              if (ballType === "healball") {
+                enemy.hp = enemy.maxHp;
+                enemy.status = null;
+                enemy.sleepTurns = 0;
+                (enemy.moves || []).forEach(mv => { mv.pp = mv.maxPp; });
+              }
               this._registerCaughtPokemon(enemy);
-              const okMsg = `¡${enemy.name} ha sido capturado con ${ballName}!`;
+              const okMsg = `¡${enemy.name} ha sido capturado con ${ballName}!${ballType === "healball" ? " (Curado al 100%)" : ""}`;
               this._setDialog(okMsg);
               this._logBattle(okMsg, "capture");
               setTimeout(() => {
@@ -7179,7 +7681,7 @@ window.PokeAbyss = window.PokeAbyss || {};
       }
     }
 
-    useScaledBagPotion() {
+    useScaledBagPotion(outOfBattle = false) {
       if ((this.run.bagPotionCharges ?? 0) <= 0) {
         this._setDialog("No te quedan cargas de poción. Rellénalas en un Campamento.");
         return;
@@ -7188,7 +7690,9 @@ window.PokeAbyss = window.PokeAbyss || {};
       this.openPartyMenu(false, {
         item: { kind: "bag_potion", name: pInfo.name },
         isBagAction: true,
-        onDone: () => this._showMainCommands()
+        outOfBattle: !!outOfBattle,
+        onDone: () => outOfBattle ? this.openBagMenu("root", true) : this._showMainCommands(),
+        onCancel: () => outOfBattle ? this.openBagMenu("root", true) : this.openBagMenu("root", false)
       });
     }
 
@@ -7211,6 +7715,7 @@ window.PokeAbyss = window.PokeAbyss || {};
       const enemy = this.run.enemyParty[this.run.enemyIdx];
       const pMove = player.moves[moveIdx];
       if (!pMove || pMove.pp <= 0) return;
+      this.run.battleTurn = (this.run.battleTurn || 1) + 1;
 
       const aiAct = chooseEnemyAction(this.run.enemyParty, this.run.enemyIdx, player, this.run.invertTypes);
 
@@ -7273,6 +7778,7 @@ window.PokeAbyss = window.PokeAbyss || {};
     }
 
     _queueEnemyResponseOnly() {
+      this.run.battleTurn = (this.run.battleTurn || 1) + 1;
       const player = this._getActivePlayer();
       const enemy = this.run.enemyParty[this.run.enemyIdx];
       if (player) { player._flinched = false; player._actedThisTurn = true; }
@@ -7416,6 +7922,7 @@ window.PokeAbyss = window.PokeAbyss || {};
               invertTypes: this.run.invertTypes,
               relics: this.run.relics,
               curses: this.run.curses || [],
+              weather: this.run.biomeModifier?.weather || this.run.biome?.weather || null,
               partyTypes
             });
 
@@ -7444,10 +7951,11 @@ window.PokeAbyss = window.PokeAbyss || {};
             } else {
               this._playSfx("hit", { volume: 0.60, rate: 0.86, lowpassHz: 2500 });
             }
+            const actualDamage = Math.min(def.hp, res.damage);
             def.hp = Math.max(0, def.hp - res.damage);
 
             // Descongelar al objetivo si recibe movimiento de tipo Fuego
-            if (res.damage > 0 && def.status === "frz" && move.type === "Fuego") {
+            if (actualDamage > 0 && def.status === "frz" && move.type === "Fuego") {
               def.status = null;
               this._logBattle(`¡${def.name} se descongeló por el fuego!`, "status");
             }
@@ -7464,7 +7972,7 @@ window.PokeAbyss = window.PokeAbyss || {};
             }
 
             // Globo Helio explota al recibir daño directo
-            if (res.damage > 0 && countHeld(def, "air_balloon") > 0) {
+            if (actualDamage > 0 && countHeld(def, "air_balloon") > 0) {
               const abIdx = def.heldItems.indexOf("air_balloon");
               if (abIdx !== -1) def.heldItems.splice(abIdx, 1);
               extraNotes.push("¡Globo Helio explotó!");
@@ -7472,7 +7980,7 @@ window.PokeAbyss = window.PokeAbyss || {};
             }
 
             // Seguro Debilidad
-            if (res.damage > 0 && res.effectiveness > 1 && def.hp > 0 && countHeld(def, "weakness_policy") > 0) {
+            if (actualDamage > 0 && res.effectiveness > 1 && def.hp > 0 && countHeld(def, "weakness_policy") > 0) {
               const wpIdx = def.heldItems.indexOf("weakness_policy");
               if (wpIdx !== -1) def.heldItems.splice(wpIdx, 1);
               this._applyStageChange(def, "atk", 2);
@@ -7481,28 +7989,28 @@ window.PokeAbyss = window.PokeAbyss || {};
               this._logBattle(`¡Seguro Debilidad activó +2 Atq y +2 At.Esp en ${def.name}!`, "item");
             }
 
-            // Drenaje (+ Raíz Grande) / Cascabel Concha / Robo Vital (Yveltal)
-            if (move.drain && res.damage > 0 && atk.hp > 0) {
+            // Drenaje (+ Raíz Grande) / Cascabel Concha / Robo Vital (Yveltal) usando daño efectivo
+            if (move.drain && actualDamage > 0 && atk.hp > 0) {
               const bigRootMult = 1 + 0.3 * countHeld(atk, "big_root");
-              const heal = Math.max(1, Math.floor(res.damage * move.drain * bigRootMult));
+              const heal = Math.max(1, Math.floor(actualDamage * move.drain * bigRootMult));
               atk.hp = Math.min(atk.maxHp, atk.hp + heal);
               extraNotes.push(`+${heal} PS drenados`);
               this._logBattle(`${atk.name} drenó ${heal} PS.`, "minor");
             }
-            if (countHeld(atk, "shell_bell") > 0 && res.damage > 0 && atk.hp > 0) {
-              const heal = Math.max(1, Math.floor((res.damage / 8) * countHeld(atk, "shell_bell")));
+            if (countHeld(atk, "shell_bell") > 0 && actualDamage > 0 && atk.hp > 0) {
+              const heal = Math.max(1, Math.floor((actualDamage / 8) * countHeld(atk, "shell_bell")));
               atk.hp = Math.min(atk.maxHp, atk.hp + heal);
               this._logBattle(`Campana Concha curó ${heal} PS a ${atk.name}.`, "minor");
             }
-            if (atk.bossAura === "dark_aura" && res.damage > 0 && atk.hp > 0) {
-              const drainAmt = Math.max(1, Math.floor(res.damage * 0.10));
+            if (atk.bossAura === "dark_aura" && actualDamage > 0 && atk.hp > 0) {
+              const drainAmt = Math.max(1, Math.floor(actualDamage * 0.10));
               atk.hp = Math.min(atk.maxHp, atk.hp + drainAmt);
               this._logBattle(`Robo Vital curó ${drainAmt} PS a ${atk.name}.`, "minor");
             }
 
             // Retroceso de movimiento / Vidasfera / Casco Dentado (evitado por Paracontacto)
-            if (move.recoil && res.damage > 0 && atk.hp > 0) {
-              const rDmg = Math.max(1, Math.floor(res.damage * move.recoil));
+            if (move.recoil && actualDamage > 0 && atk.hp > 0) {
+              const rDmg = Math.max(1, Math.floor(actualDamage * move.recoil));
               atk.hp = Math.max(0, atk.hp - rDmg);
               extraNotes.push(`Retroceso -${rDmg} PS`);
               this._logBattle(`${atk.name} sufrió ${rDmg} PS de retroceso.`, "damage");
@@ -7846,8 +8354,11 @@ window.PokeAbyss = window.PokeAbyss || {};
 
     _grantVictoryExpAndGold(enemy) {
       const f = this.run.floor;
+      const rt = this.run.roomType || "wild";
+      const bMod = this.run.biomeModifier || null;
       let gold;
       if (f === 100 || f === 200 || f === 300) gold = 1200 + f * 25;
+      else if (rt === "elite" || rt === "anomaly") gold = 450 + f * 48;
       else if (enemy.isBoss) gold = 280 + f * 32;
       else if (enemy.isTrainer) gold = 120 + f * 22;
       else gold = 55 + f * 14;
@@ -7855,11 +8366,14 @@ window.PokeAbyss = window.PokeAbyss || {};
       if (coinCount > 0) gold = Math.floor(gold * (1 + 0.25 * coinCount));
       if (this.run.relics.includes("cafetera_rota")) gold *= 2;
       if ((this.run.pacts || []).includes("avaricia")) gold *= 2;
+      if (bMod && Number(bMod.goldMult) > 1) gold = Math.round(gold * Number(bMod.goldMult));
       this.run.money += gold;
-      this._logBattle(`+${gold} P obtenidos.`, "item");
+      this._logBattle(`+${gold} P obtenidos${bMod?.goldMult ? " (Fiebre del Oro)" : ""}.`, "item");
 
       const prof = getFloorLevelProfile(f);
       const isMajorBoss = f === 100 || f === 200 || f === 300;
+      const expMult = (bMod && Number(bMod.expMult) > 1) ? Number(bMod.expMult) : 1;
+      const candyBonus = Number(bMod?.candyBonus) || 0;
       const evKeyOrder = ["atk", "spa", "spe", "def", "spd", "hp"];
       const eBs = enemy.baseStats || { hp: 50, atk: 50, def: 50, spa: 50, spd: 50, spe: 50 };
       const bestEvStat = evKeyOrder.reduce((best, k) => (eBs[k] || 0) > (eBs[best] || 0) ? k : best, "hp");
@@ -7867,7 +8381,7 @@ window.PokeAbyss = window.PokeAbyss || {};
       let anyLevelUp = false;
       this.run.team.forEach((m, idx) => {
         if (m.hp <= 0) return;
-        const share = calculateBattleExp(m, enemy, idx === this.run.activeIdx, prof.biomeCap, prof.wildLevel);
+        const share = Math.max(1, Math.round(calculateBattleExp(m, enemy, idx === this.run.activeIdx, prof.biomeCap, prof.wildLevel) * expMult));
         m.xp += share;
         if (idx === this.run.activeIdx) {
           this._logBattle(`${m.name} ganó ${share} EXP.`, "exp");
@@ -7898,6 +8412,7 @@ window.PokeAbyss = window.PokeAbyss || {};
           if (isMajorBoss) cGain = 2;
           else if (enemy.isBoss) cGain = 1;
           else if (Math.random() < 0.20) cGain = 1;
+          if (candyBonus > 0 && (enemy.isBoss || !enemy.isTrainer)) cGain += candyBonus;
           if (cGain > 0) {
             this.meta.unlocked[mBaseId].candies += cGain;
             this._logBattle(`+${cGain} Caramelo${cGain > 1 ? "s" : ""} para ${m.name}.`, "minor");
@@ -7947,8 +8462,8 @@ window.PokeAbyss = window.PokeAbyss || {};
         if (!this.run.relics.includes(relic.id) || relic.id === "amulet_coin") this.run.relics.push(relic.id);
         this._playSfx("recovery", { volume: 0.88, duckBgm: 0.18, duckMs: 3800 });
         const msg = `¡HITO PISO ${this.run.floor} SUPERADO! Equipo curado al 100%, +1 ${earnedPackInfo ? earnedPackInfo.label : "Sobre TCG"} y Reliquia: ${relic.name}.`;
-        this._setDialog(msg);
-        this._logBattle(msg, "item");
+        this._setDialog(msg, `${relic.glyph} ${relic.name}: ${relic.desc}`);
+        this._logBattle(`${msg} (${relic.desc})`, "item");
         // Avanzar al siguiente Acto y regenerar el mapa
         this.run.act = (this.run.act || 1) + 1;
         this.run.actMap = generateActMap(this.run.act);
@@ -7979,9 +8494,10 @@ window.PokeAbyss = window.PokeAbyss || {};
         if (grantedRelic && (!this.run.relics.includes(grantedRelic.id) || grantedRelic.id === "amulet_coin")) {
           this.run.relics.push(grantedRelic.id);
         }
-        const relicNote = grantedRelic ? `RELIQUIA OBTENIDA: ${grantedRelic.glyph} ${grantedRelic.name}` : "";
+        const relicNote = grantedRelic ? `RELIQUIA OBTENIDA: ${grantedRelic.glyph} ${grantedRelic.name} — ${grantedRelic.desc}` : "";
         if (grantedRelic) {
-          this._logBattle(`¡Reliquia garantizada: ${grantedRelic.name}!`, "item");
+          this._setDialog(`¡Reliquia obtenida: ${grantedRelic.name}!`, grantedRelic.desc);
+          this._logBattle(`¡Reliquia garantizada: ${grantedRelic.name} — ${grantedRelic.desc}!`, "item");
         }
         this._runPostLevelProgression(() => {
           this.run.rewardRerollCount = 0;
@@ -8068,6 +8584,7 @@ window.PokeAbyss = window.PokeAbyss || {};
         <div style="font-size:16px; color:#93c5fd; text-align:center;">Suerte ${luck.rank} (${luck.points}) · Prob. de mejora por rareza: ${luckPct}%. Los consumibles sin usar se guardan en la Mochila.</div>
       `;
       this._pendingRewards = choices;
+      this._refreshKbFocus();
     }
 
     rerollRewards() {
@@ -8141,7 +8658,13 @@ window.PokeAbyss = window.PokeAbyss || {};
         return;
       }
       if (this._itemNeedsTarget(item)) {
-        this.openPartyMenu(false, { item, onDone: () => this._afterRewardFlow() });
+        const savedChoices = this._pendingRewards;
+        const savedOpts = this._pendingRewardOpts || {};
+        this.openPartyMenu(false, {
+          item,
+          onDone: () => this._afterRewardFlow(),
+          onCancel: () => this._renderRewardOverlay(savedChoices, savedOpts)
+        });
         return;
       }
       this._applyPickedItem(item);
@@ -8154,7 +8677,7 @@ window.PokeAbyss = window.PokeAbyss || {};
 
     // Flujo integrado con el Mapa de Actos vertical:
     // - Salas 1 a 9 del bioma: avanzan al siguiente piso dentro del bioma actual
-    // - Sala 10 (Guardián) o combate especial de mapa (Sala Shiny) o Jefe de Acto: vuelven al Mapa para elegir ruta
+    // - Sala 10 (Guardián) o combate especial de mapa (Sala Shiny / Élite) o Jefe de Acto: vuelven al Mapa para elegir ruta
     _afterRewardFlow() {
       if (this.run.inMapSpecialBattle) {
         this.run.inMapSpecialBattle = false;
@@ -8173,9 +8696,10 @@ window.PokeAbyss = window.PokeAbyss || {};
         let nextMode = "wild";
         if (nextFloor % 10 !== 0) {
           const eliteChance = 0.12 + ((this.run.curses || []).includes("destellante") ? 0.20 : 0);
+          const trainerChance = 0.30 + (Number(this.run.biomeModifier?.trainerBonus) || 0);
           const r = Math.random();
           if (r < eliteChance) nextMode = "anomaly";
-          else if (r < eliteChance + 0.30) nextMode = "trainer";
+          else if (r < eliteChance + trainerChance) nextMode = "trainer";
         }
         this._enterFloor(nextFloor, nextMode);
       }
@@ -8398,8 +8922,10 @@ window.PokeAbyss = window.PokeAbyss || {};
         if (!this.run.relics.includes(rid) || rid === "amulet_coin") {
           this.run.relics.push(rid);
         }
-        this._setDialog(`¡${item.name} guardado en el inventario del jugador!`);
-        this._logBattle(`Reliquia obtenida: ${item.name}.`, "item");
+        const relDef = RELICS.find(r => r.id === rid);
+        const relDesc = relDef?.desc || item.desc || "";
+        this._setDialog(`¡Reliquia obtenida: ${item.name}!`, relDesc);
+        this._logBattle(`Reliquia obtenida: ${item.name}${relDesc ? ` — ${relDesc}` : ""}.`, "item");
       } else if (item.kind === "held" && target) {
         if (!canHoldMore(target, item.heldId, this.run)) {
           if (item._shopRef) {
@@ -8624,6 +9150,7 @@ window.PokeAbyss = window.PokeAbyss || {};
           }).join("")}
         </div>
       `;
+      this._refreshKbFocus();
     }
 
     openShopPurify() {
@@ -8722,17 +9249,23 @@ window.PokeAbyss = window.PokeAbyss || {};
       this.openShopRecycle();
     }
 
-    openShopMoveTutor() {
-      const cost = Math.round((300 + (this.run.floor || 1) * 6) * this._getShopDiscountMult());
+    openShopMoveTutor(freeFromRoom = false) {
+      this._freeTutorRoom = !!freeFromRoom;
+      const cost = this._freeTutorRoom ? 0 : Math.round((300 + (this.run.floor || 1) * 6) * this._getShopDiscountMult());
+      const backBtn = this._freeTutorRoom
+        ? `<button class="px-btn sm" onclick="game._freeTutorRoom=false; game._openTutorForgeRoom()">↩ VOLVER</button>`
+        : `<button class="px-btn sm" onclick="game._openVisualShop(false)">↩ TIENDA</button>`;
+      const costLbl = this._freeTutorRoom ? "GRATIS" : `${cost} P`;
       const overlay = document.getElementById("arena-overlay");
-      this._setArenaOverlayMode("mode-shop");
+      this._setArenaOverlayMode(this._freeTutorRoom ? "mode-special" : "mode-shop");
       overlay.style.display = "flex";
+      this._overlayKbIdx = 0;
       overlay.innerHTML = `
         <div class="overlay-header">
-          <span>📜 RECORDAR MOVIMIENTO (${cost} P)</span>
+          <span>📜 RECORDAR MOVIMIENTO (${costLbl})</span>
           <div class="btn-row">
             <span class="gold-text">${this.run.money} P</span>
-            <button class="px-btn sm" onclick="game._openVisualShop(false)">↩ TIENDA</button>
+            ${backBtn}
           </div>
         </div>
         <div class="shop-subpanel">
@@ -8746,12 +9279,14 @@ window.PokeAbyss = window.PokeAbyss || {};
               </div>`).join("")}
           </div>
         </div>`;
+      this._refreshKbFocus();
     }
 
     selectTutorMon(teamIdx) {
       const m = this.run.team[teamIdx];
       if (!m) return;
-      const cost = Math.round((300 + (this.run.floor || 1) * 6) * this._getShopDiscountMult());
+      const cost = this._freeTutorRoom ? 0 : Math.round((300 + (this.run.floor || 1) * 6) * this._getShopDiscountMult());
+      const costLbl = this._freeTutorRoom ? "GRATIS" : `${cost} P`;
       const baseId = m.baseId || getBaseId(m.id);
       const baseSp = this.pokedex.find(p => p.id === baseId) || SEED_POKEMON.find(p => p.id === baseId) || m;
       const known = new Set((m.moves || []).map(mv => mv.name));
@@ -8767,14 +9302,15 @@ window.PokeAbyss = window.PokeAbyss || {};
       getLearnsetForSpecies(m).filter(e => e.level <= m.level).forEach(e => pushMv(e.move || getMoveByName(e.name), `Nv.${e.level}`));
 
       const overlay = document.getElementById("arena-overlay");
-      this._setArenaOverlayMode("mode-shop");
+      this._setArenaOverlayMode(this._freeTutorRoom ? "mode-special" : "mode-shop");
       overlay.style.display = "flex";
+      this._overlayKbIdx = 0;
       overlay.innerHTML = `
         <div class="overlay-header">
-          <span>📜 ${m.name.toUpperCase()} · ELIGE MOVIMIENTO (${cost} P)</span>
+          <span>📜 ${m.name.toUpperCase()} · ELIGE MOVIMIENTO (${costLbl})</span>
           <div class="btn-row">
             <span class="gold-text">${this.run.money} P</span>
-            <button class="px-btn sm" onclick="game.openShopMoveTutor()">↩ EQUIPO</button>
+            <button class="px-btn sm" onclick="game.openShopMoveTutor(${this._freeTutorRoom ? "true" : "false"})">↩ EQUIPO</button>
           </div>
         </div>
         <div class="shop-subpanel">
@@ -8786,12 +9322,14 @@ window.PokeAbyss = window.PokeAbyss || {};
               </button>`).join("") : `<div class="shop-sub-hint">${m.name} ya conoce todos los movimientos disponibles para su nivel.</div>`}
           </div>
         </div>`;
+      this._refreshKbFocus();
     }
 
     pickTutorMove(teamIdx, moveName) {
       const m = this.run.team[teamIdx];
       if (!m) return;
-      const cost = Math.round((300 + (this.run.floor || 1) * 6) * this._getShopDiscountMult());
+      const cost = this._freeTutorRoom ? 0 : Math.round((300 + (this.run.floor || 1) * 6) * this._getShopDiscountMult());
+      const costLbl = this._freeTutorRoom ? "GRATIS" : `${cost} P`;
       if (this.run.money < cost) {
         this._setDialog(`Necesitas ${cost} P para recordar un movimiento.`);
         return;
@@ -8801,11 +9339,12 @@ window.PokeAbyss = window.PokeAbyss || {};
         return;
       }
       const overlay = document.getElementById("arena-overlay");
-      this._setArenaOverlayMode("mode-shop");
+      this._setArenaOverlayMode(this._freeTutorRoom ? "mode-special" : "mode-shop");
       overlay.style.display = "flex";
+      this._overlayKbIdx = 0;
       overlay.innerHTML = `
         <div class="overlay-header">
-          <span>REEMPLAZAR MOVIMIENTO POR ${moveName.toUpperCase()} (${cost} P)</span>
+          <span>REEMPLAZAR MOVIMIENTO POR ${moveName.toUpperCase()} (${costLbl})</span>
           <button class="px-btn sm" onclick="game.selectTutorMon(${teamIdx})">↩ CANCELAR</button>
         </div>
         <div class="shop-subpanel">
@@ -8813,17 +9352,19 @@ window.PokeAbyss = window.PokeAbyss || {};
             ${m.moves.map((mv, rIdx) => `
               <button type="button" class="shop-sub-btn" onclick="game.teachTutorMove(${teamIdx}, '${String(moveName).replace(/'/g, "\\'")}', ${rIdx})">
                 <span>Olvidar <strong>${mv.name}</strong> <small style="color:${TYPE_COLORS[mv.type] || "#94a3b8"}">${mv.type}</small></span>
-                <span class="gold-text">${cost} P</span>
+                <span class="gold-text">${costLbl}</span>
               </button>`).join("")}
           </div>
         </div>`;
+      this._refreshKbFocus();
     }
 
     teachTutorMove(teamIdx, moveName, replaceIdx = -1) {
       const m = this.run.team[teamIdx];
       const mv = getMoveByName(moveName);
       if (!m || !mv) return;
-      const cost = Math.round((300 + (this.run.floor || 1) * 6) * this._getShopDiscountMult());
+      const wasFree = !!this._freeTutorRoom;
+      const cost = wasFree ? 0 : Math.round((300 + (this.run.floor || 1) * 6) * this._getShopDiscountMult());
       if (this.run.money < cost) {
         this._setDialog(`Necesitas ${cost} P para recordar un movimiento.`);
         return;
@@ -8836,9 +9377,14 @@ window.PokeAbyss = window.PokeAbyss || {};
         m.moves.push(newMv);
       }
       this._playSfx("stat_up", { volume: 0.72 });
-      this._logBattle(`${m.name} recordó ${mv.name} (-${cost} P).`, "levelup");
+      this._logBattle(`${m.name} recordó ${mv.name} (${wasFree ? "Gratis" : `-${cost} P`}).`, "levelup");
       updateBattleHUD(this.run, this.run.enemyParty[this.run.enemyIdx], this._getActivePlayer(), id => this._isSpeciesCaught(id));
-      this._openVisualShop(false);
+      if (wasFree) {
+        this._freeTutorRoom = false;
+        this._finishSpecialRoom();
+      } else {
+        this._openVisualShop(false);
+      }
     }
 
     restockShop() {
@@ -8927,6 +9473,7 @@ window.PokeAbyss = window.PokeAbyss || {};
           </div>
         </div>
       `;
+      this._refreshKbFocus();
     }
 
     campAction(kind) {
@@ -9043,33 +9590,111 @@ window.PokeAbyss = window.PokeAbyss || {};
     }
 
     // =========================================================================
-    // MAPA VERTICAL RAMIFICADO POR ACTOS (estilo Slay the Spire)
+    // MAPA VERTICAL RAMIFICADO POR ACTOS (contenedor independiente #map-overlay)
     // =========================================================================
     toggleActMapPeek() {
       if (!this.run) return;
-      if (this.sceneMode === "map" && this._mapPeekOnly) {
+      if (this._mapOpen && this._mapPeekOnly) {
         this.closeActMapPeek();
         return;
       }
-      if (this.sceneMode === "battle") {
-        this._mapPrevScene = "battle";
+      if (!this._mapOpen) {
         this.openActMap(true);
       }
     }
 
     closeActMapPeek() {
-      if (!this.run || !this._mapPeekOnly) return;
+      if (!this._mapPeekOnly) return;
+      const mapEl = document.getElementById("map-overlay");
+      if (mapEl) mapEl.style.display = "none";
+      const bagEl = document.getElementById("oob-bag-overlay");
+      if (bagEl) bagEl.style.display = "none";
+      this._oobBagOpen = false;
+      this._mapOpen = false;
       this._mapPeekOnly = false;
-      this.sceneMode = this._mapPrevScene || "battle";
-      const ov = document.getElementById("arena-overlay");
-      if (ov) ov.style.display = "none";
-      this._setArenaOverlayMode("");
-      this._syncAmbientBackdrop("battle", this.run.biome, this.run.floor);
-      const ep = document.getElementById("enemy-plate");
-      const pp = document.getElementById("player-plate");
-      if (ep) ep.style.display = "";
-      if (pp) pp.style.display = "";
-      updateBattleHUD(this.run, this.run.enemyParty[this.run.enemyIdx], this._getActivePlayer(), id => this._isSpeciesCaught(id));
+      this._refreshKbFocus();
+    }
+
+    openMapBagMenu() {
+      if (!this.run) return;
+      const el = document.getElementById("oob-bag-overlay");
+      if (!el) return;
+      this._oobBagOpen = true;
+      const bag = this.run.bag || {};
+      const pInfo = this._getScaledPotionInfo();
+      const charges = this.run.bagPotionCharges ?? 0;
+      const maxCharges = this.run.bagPotionMax ?? 2;
+      const defs = [
+        { key: "potion",      name: "Poción",          meta: "25% PS",       kind: "bag_heal",   healPct: 0.25 },
+        { key: "superpotion", name: "Superpoción",     meta: "50% PS",       kind: "bag_heal",   healPct: 0.50 },
+        { key: "hyperpotion", name: "Hiperpoción",     meta: "75% PS",       kind: "bag_heal",   healPct: 0.75 },
+        { key: "maxpotion",   name: "Poción Máxima",   meta: "100% PS",      kind: "bag_heal",   healPct: 1.00 },
+        { key: "revive",      name: "Revivir",         meta: "Revive 50%",   kind: "bag_revive", healPct: 0.50 },
+        { key: "maxrevive",   name: "Revivir Máx.",    meta: "Revive 100%",  kind: "bag_revive", healPct: 1.00 },
+        { key: "fullheal",    name: "Cura Total",      meta: "Cura estado",  kind: "bag_status" },
+        { key: "ether",       name: "Éter",            meta: "+10 PP",       kind: "bag_ether",  ppAmt: 10 },
+        { key: "elixir",      name: "Elixir",          meta: "PP al 100%",   kind: "bag_elixir", ppAmt: 99 }
+      ];
+      const entries = [];
+      if (charges > 0) {
+        entries.push({ isFlask: true, name: pInfo.name, qty: `${charges}/${maxCharges}`, meta: `${Math.round(pInfo.pct * 100)}% PS (Frasco)` });
+      }
+      defs.forEach(d => {
+        if ((bag[d.key] || 0) > 0) entries.push({ ...d, qty: `x${bag[d.key]}` });
+      });
+
+      this._mapBagEntries = entries;
+      this._oobBagKbIdx = 0;
+      el.style.display = "flex";
+      el.innerHTML = `
+        <div class="oob-bag-modal">
+          <div class="oob-bag-head">
+            <span>🎒 MOCHILA DE VIAJE (SIN GASTAR TURNO)</span>
+            <button type="button" class="px-btn sm primary" onclick="game.closeMapBagMenu()">✕ CERRAR</button>
+          </div>
+          <div class="oob-bag-grid">
+            ${entries.length ? entries.map((e, idx) => `
+              <button type="button" class="oob-bag-btn" onclick="game.useMapBagEntry(${idx})">
+                <span class="oob-bag-name">${e.name} <strong>${e.qty}</strong></span>
+                <span class="oob-bag-meta">${e.meta}</span>
+              </button>
+            `).join("") : `<div class="oob-bag-empty">No tienes consumibles de curación, estado o PP disponibles.</div>`}
+          </div>
+        </div>`;
+      this._refreshKbFocus();
+    }
+
+    useMapBagEntry(idx) {
+      const e = this._mapBagEntries && this._mapBagEntries[idx];
+      if (!e) return;
+      const item = e.isFlask
+        ? { kind: "bag_potion", name: e.name }
+        : { kind: e.kind, bagKey: e.key, name: e.name, healPct: e.healPct, ppAmt: e.ppAmt };
+      const bagEl = document.getElementById("oob-bag-overlay");
+      if (bagEl) bagEl.style.display = "none";
+      this._oobBagOpen = false;
+      this.openPartyMenu(false, {
+        item,
+        isBagAction: true,
+        outOfBattle: true,
+        fromMapBag: true,
+        onDone: () => this.openMapBagMenu(),
+        onCancel: () => this.openMapBagMenu()
+      });
+    }
+
+    closeMapBagMenu() {
+      const el = document.getElementById("oob-bag-overlay");
+      if (el) el.style.display = "none";
+      this._oobBagOpen = false;
+      this._refreshKbFocus();
+    }
+
+    _biomeHasNewSpecies(biome) {
+      if (!biome || !Array.isArray(biome.types)) return false;
+      return this.pokedex.some(p =>
+        (p.types || []).some(t => biome.types.includes(t)) && !this._isSpeciesCaught(p.id)
+      );
     }
 
     openActMap(peekOnly = false) {
@@ -9078,10 +9703,22 @@ window.PokeAbyss = window.PokeAbyss || {};
         this.run.act = this.run.act || 1;
         this.run.actMap = generateActMap(this.run.act);
       }
-      this.sceneMode = "map";
+      // En modo consulta NO tocar sceneMode, #arena-overlay, _pendingRewards ni placas de combate
+      if (!peekOnly) {
+        this.sceneMode = "map";
+        const arenaOv = document.getElementById("arena-overlay");
+        if (arenaOv) arenaOv.style.display = "none";
+        this._setArenaOverlayMode("");
+        const ep = document.getElementById("enemy-plate");
+        const pp = document.getElementById("player-plate");
+        if (ep) ep.style.display = "none";
+        if (pp) pp.style.display = "none";
+      }
+      this._mapOpen = true;
       this._mapPeekOnly = !!peekOnly;
       const map = this.run.actMap;
       const boss = map.boss;
+      const actTheme = `act-theme-${((Number(map.act || 1) - 1) % 3) + 1}`;
       const visitedSet = new Set(map.visitedNodeIds || []);
       const visitedEdgeSet = new Set(map.visitedEdges || []);
       let reachableSet = new Set();
@@ -9097,7 +9734,7 @@ window.PokeAbyss = window.PokeAbyss || {};
       }
 
       const rowSpacing = 98;
-      const topPad = 115;
+      const topPad = 122;
       const bottomPad = 78;
       const totalRows = map.rows.length;
       const totalH = topPad + bottomPad + (totalRows - 1) * rowSpacing;
@@ -9123,11 +9760,17 @@ window.PokeAbyss = window.PokeAbyss || {};
       }
 
       const specialMeta = {
-        shop:       { icon: "🏮", label: "Mercader" },
-        camp:       { icon: "🔥", label: "Campamento" },
-        pact:       { icon: "🩸", label: "Pacto" },
-        chest:      { icon: "🧰", label: "Cofre" },
-        shiny_room: { icon: "✨", label: "Sala Shiny" }
+        shop:            { icon: "🏮", label: "Mercader" },
+        camp:            { icon: "🔥", label: "Campamento" },
+        pact:            { icon: "🩸", label: "Pacto" },
+        chest:           { icon: "🧰", label: "Cofre" },
+        shiny_room:      { icon: "✨", label: "Sala Shiny" },
+        mystery:         { icon: "❓", label: "Evento ?" },
+        tutor:           { icon: "⚒", label: "Tutor/Forja" },
+        elite:           { icon: "👑", label: "Élite" },
+        tcg_altar:       { icon: "🃏", label: "Altar TCG" },
+        purify_fountain: { icon: "⛲", label: "Purificación" },
+        mastery_station: { icon: "⭐", label: "Maestría" }
       };
 
       const nodesHtml = [];
@@ -9153,11 +9796,19 @@ window.PokeAbyss = window.PokeAbyss || {};
             const tCol = TYPE_COLORS[b.types[0]] || "#a78bfa";
             const posX = (b.col * 33.3333).toFixed(4);
             const posY = b.row * 100;
+            const mod = node.modifier;
+            const hasNew = this._biomeHasNewSpecies(b);
+            const tipParts = [`Bioma ${b.name} (${b.types.join("/")}) · 10 pisos`];
+            if (mod) tipParts.push(`${mod.icon} ${mod.label}: ${mod.desc}`);
+            if (hasNew) tipParts.push("NEW: ¡Especies sin capturar disponibles!");
+            const tip = tipParts.join(" · ").replace(/"/g, "&quot;");
             nodesHtml.push(`
-              <div class="map-node-wrap map-type-biome ${stateCls}" data-row="${node.row}" style="left:${node.xPct}%; top:${yPx}px;" ${clickAttr} title="Bioma ${b.name} (${b.types.join("/")}) · 10 pisos">
+              <div class="map-node-wrap map-type-biome ${stateCls}" data-row="${node.row}" style="left:${node.xPct}%; top:${yPx}px;" ${clickAttr} title="${tip}">
                 <div class="map-node-circle map-node-biome" style="background-image:url('assets/${b.sheet}'); background-size:400% 200%; background-position:${posX}% ${posY}%; border-color:${tCol};">
                   ${isVis ? `<span class="map-node-check">✓</span>` : ""}
                 </div>
+                ${mod ? `<span class="map-mod-badge" title="${mod.label}: ${mod.desc}">${mod.icon}</span>` : ""}
+                ${hasNew && !isVis ? `<span class="map-new-badge">NEW</span>` : ""}
                 <span class="map-node-label">${b.name}</span>
               </div>`);
           } else {
@@ -9174,18 +9825,19 @@ window.PokeAbyss = window.PokeAbyss || {};
         }
       }
 
-      const overlay = document.getElementById("arena-overlay");
-      this._setArenaOverlayMode("mode-map");
-      overlay.style.display = "flex";
+      const mapOverlay = document.getElementById("map-overlay");
+      if (!mapOverlay) return;
+      mapOverlay.style.display = "flex";
       const curseCount = (this.run.curses || []).length;
-      overlay.innerHTML = `
-        <div class="act-map-parchment">
+      mapOverlay.innerHTML = `
+        <div class="act-map-parchment ${actTheme}">
           <div class="overlay-header act-map-head">
             <span>🗺 ACTO ${map.act} · RUTA HACIA ${boss.name.toUpperCase()}</span>
             <div class="btn-row">
               <span class="map-stat-pill">Biomas: ${map.biomesCompleted || 0}/9</span>
               ${curseCount > 0 ? `<span class="map-curse-pill">☠ ${curseCount}</span>` : ""}
               <span class="gold-text">${this.run.money} P</span>
+              <button type="button" class="px-btn sm" onclick="game.openMapBagMenu()">🎒 MOCHILA</button>
               ${peekOnly ? `<button type="button" class="px-btn sm primary" onclick="game.closeActMapPeek()">✕ CERRAR</button>` : ""}
             </div>
           </div>
@@ -9197,7 +9849,6 @@ window.PokeAbyss = window.PokeAbyss || {};
           </div>
         </div>`;
 
-      // Desplazar suavemente hacia la fila actual / alcanzable
       const scrollEl = document.getElementById("act-map-scroll");
       if (scrollEl) {
         const focusRow = map.currentNodeId ? Math.min(totalRows - 1, (map.nodesById[map.currentNodeId]?.row || 0) + 1) : 0;
@@ -9208,6 +9859,7 @@ window.PokeAbyss = window.PokeAbyss || {};
       if (!peekOnly) {
         this._setDialog(`Acto ${map.act} · Elige el siguiente nodo en el mapa.`, `Biomas completados: ${map.biomesCompleted || 0}/9 antes de ${boss.name}.`);
       }
+      this._refreshKbFocus();
     }
 
     selectActMapNode(nodeId) {
@@ -9228,13 +9880,16 @@ window.PokeAbyss = window.PokeAbyss || {};
         map.visitedNodeIds.push(nodeId);
       }
       map.currentNodeId = nodeId;
+      this.hideMapOverlay();
 
       if (node.type === "biome") {
         this.run.biome = node.biome;
+        this.run.biomeModifier = node.modifier || null;
         map.biomesCompleted = node.biomeIndex + 1;
         const startFloor = ((this.run.act || 1) - 1) * 100 + node.biomeIndex * 10 + 1;
         this._enterFloor(startFloor, "wild");
       } else if (node.type === "boss") {
+        this.run.biomeModifier = null;
         this._enterFloor((this.run.act || 1) * 100, "boss");
       } else if (node.type === "shop") {
         this.run.inMapSpecial = true;
@@ -9253,7 +9908,283 @@ window.PokeAbyss = window.PokeAbyss || {};
       } else if (node.type === "shiny_room") {
         this.run.inMapSpecialBattle = true;
         this._enterFloor(this.run.floor || 1, "shiny_room");
+      } else if (node.type === "elite") {
+        this.run.inMapSpecialBattle = true;
+        this._enterFloor(this.run.floor || 1, "elite");
+      } else if (node.type === "mystery") {
+        this.run.inMapSpecial = true;
+        this._openMysteryEventRoom();
+      } else if (node.type === "tutor") {
+        this.run.inMapSpecial = true;
+        this._openTutorForgeRoom();
+      } else if (node.type === "tcg_altar") {
+        this.run.inMapSpecial = true;
+        this._openTcgAltarRoom();
+      } else if (node.type === "purify_fountain") {
+        this.run.inMapSpecial = true;
+        this._openPurifyFountainRoom();
+      } else if (node.type === "mastery_station") {
+        this.run.inMapSpecial = true;
+        this._openMasteryStationRoom();
       }
+    }
+
+    // =========================================================================
+    // NUEVAS SALAS ESPECIALES DEL MAPA
+    // =========================================================================
+    _openMysteryEventRoom() {
+      this.sceneMode = "mystery";
+      this._syncAmbientBackdrop("battle", { sky: "#1f123d", ground: "#0f0a1c" }, 0);
+      const overlay = document.getElementById("arena-overlay");
+      this._setArenaOverlayMode("mode-special");
+      overlay.style.display = "flex";
+      this._overlayKbIdx = 0;
+      overlay.innerHTML = `
+        <div class="overlay-header">
+          <span>❓ EVENTO MISTERIOSO DEL ABISMO</span>
+          <span class="gold-text">${this.run.money} P</span>
+        </div>
+        <div class="cards-grid">
+          <div class="reward-card tier-raro" onclick="game.chooseMysteryOption('gamble')">
+            <div style="font-size:34px;">🎲</div>
+            <div style="font-family:var(--font-pixel); font-size:8.5px;">COFRE SECRETO</div>
+            <div style="font-size:14px; color:#cbd5e1;">60% tesoro de oro (+${350 + (this.run.floor || 1) * 18} P) / 40% trampa (-15% PS).</div>
+          </div>
+          <div class="reward-card tier-epico" onclick="game.chooseMysteryOption('balls')">
+            <div style="font-size:34px;">◓</div>
+            <div style="font-family:var(--font-pixel); font-size:8.5px;">CAJA DE POKEBALLS</div>
+            <div style="font-size:14px; color:#cbd5e1;">Recibe 2 Veloz Balls, 2 Ocaso Balls y 2 Sana Balls.</div>
+          </div>
+          <div class="reward-card tier-comun" onclick="game.chooseMysteryOption('skip')">
+            <div style="font-size:34px;">🚶</div>
+            <div style="font-family:var(--font-pixel); font-size:8.5px;">SEGUIR ADELANTE</div>
+            <div style="font-size:14px; color:#cbd5e1;">No arriesgas nada y recuperas 10% PS en el equipo.</div>
+          </div>
+        </div>`;
+      this._refreshKbFocus();
+    }
+
+    chooseMysteryOption(opt) {
+      if (opt === "gamble") {
+        if (Math.random() < 0.6) {
+          const gain = 350 + (this.run.floor || 1) * 18;
+          this.run.money += gain;
+          this._playSfx("item_found", { volume: 0.8 });
+          this._logBattle(`Evento misterioso: ¡encontraste +${gain} P!`, "item");
+          this._setDialog(`¡Suerte! El cofre contenía +${gain} P.`);
+        } else {
+          this.run.team.forEach(m => { if (m && m.hp > 0) m.hp = Math.max(1, Math.floor(m.hp * 0.85)); });
+          this._playSfx("stat_down", { volume: 0.7 });
+          this._logBattle("Evento misterioso: ¡trampa! Tu equipo perdió 15% PS.", "damage");
+          this._setDialog("¡Una trampa de esporas! El equipo perdió 15% PS.");
+        }
+      } else if (opt === "balls") {
+        this.run.bag.quickball = (this.run.bag.quickball || 0) + 2;
+        this.run.bag.duskball = (this.run.bag.duskball || 0) + 2;
+        this.run.bag.healball = (this.run.bag.healball || 0) + 2;
+        this._playSfx("item_found", { volume: 0.75 });
+        this._logBattle("Evento misterioso: +2 Veloz Ball, +2 Ocaso Ball, +2 Sana Ball.", "item");
+      } else {
+        this.run.team.forEach(m => { if (m && m.hp > 0) m.hp = Math.min(m.maxHp, m.hp + Math.max(1, Math.floor(m.maxHp * 0.1))); });
+      }
+      this._finishSpecialRoom();
+    }
+
+    _openTutorForgeRoom() {
+      this.sceneMode = "tutor";
+      this._syncAmbientBackdrop("battle", { sky: "#3b1c0e", ground: "#180d08" }, 0);
+      const overlay = document.getElementById("arena-overlay");
+      this._setArenaOverlayMode("mode-special");
+      overlay.style.display = "flex";
+      this._overlayKbIdx = 0;
+      overlay.innerHTML = `
+        <div class="overlay-header">
+          <span>⚒ TUTOR / FORJA DEL ABISMO</span>
+          <button type="button" class="px-btn sm" onclick="game._finishSpecialRoom()">SALIR ➔</button>
+        </div>
+        <div class="cards-grid">
+          <div class="reward-card tier-epico" onclick="game.chooseTutorForgeOption('tutor')">
+            <div style="font-size:34px;">📜</div>
+            <div style="font-family:var(--font-pixel); font-size:8.5px;">RECORDAR MOVIMIENTO</div>
+            <div style="font-size:14px; color:#cbd5e1;">Enseña gratis un movimiento del learnset/especiales a tu equipo.</div>
+          </div>
+          <div class="reward-card tier-rogue" onclick="game.chooseTutorForgeOption('forge')">
+            <div style="font-size:34px;">🔧</div>
+            <div style="font-family:var(--font-pixel); font-size:8.5px;">TEMPLAR EQUIPO</div>
+            <div style="font-size:14px; color:#cbd5e1;">+16 EVs en ATQ, AT.E y VEL a todo el equipo vivo.</div>
+          </div>
+        </div>`;
+      this._refreshKbFocus();
+    }
+
+    chooseTutorForgeOption(opt) {
+      if (opt === "tutor") {
+        this.run.shopReturnToBattle = false;
+        this.openShopMoveTutor(true);
+        return;
+      }
+      this.run.team.forEach(m => {
+        if (!m || m.hp <= 0) return;
+        if (!m.evs) m.evs = { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
+        ["atk", "spa", "spe"].forEach(k => {
+          const total = Object.values(m.evs).reduce((a, b) => a + (b || 0), 0);
+          if (total < 510 && m.evs[k] < 252) m.evs[k] = Math.min(252, m.evs[k] + Math.min(16, 510 - total));
+        });
+        this._recomputeMonStats(m, true);
+      });
+      this._playSfx("stat_up", { volume: 0.8 });
+      this._logBattle("Forja del Abismo: +16 EVs en ATQ, AT.E y VEL al equipo.", "item");
+      this._finishSpecialRoom();
+    }
+
+    _openTcgAltarRoom() {
+      this.sceneMode = "tcg_altar";
+      this._syncAmbientBackdrop("tcg");
+      const overlay = document.getElementById("arena-overlay");
+      this._setArenaOverlayMode("mode-special");
+      overlay.style.display = "flex";
+      this._overlayKbIdx = 0;
+      const eliteCost = 400;
+      overlay.innerHTML = `
+        <div class="overlay-header">
+          <span>🃏 ALTAR TCG</span>
+          <span class="gold-text">${this.run.money} P</span>
+        </div>
+        <div class="cards-grid">
+          <div class="reward-card tier-raro" onclick="game.chooseTcgAltarOption('free')">
+            <div style="font-size:34px;">🎴</div>
+            <div style="font-family:var(--font-pixel); font-size:8.5px;">SOBRE DEL ABISMO</div>
+            <div style="font-size:14px; color:#cbd5e1;">Recibe gratis +1 Sobre Básico TCG.</div>
+          </div>
+          <div class="reward-card tier-rogue" onclick="game.chooseTcgAltarOption('elite')">
+            <div style="font-size:34px;">✦</div>
+            <div style="font-family:var(--font-pixel); font-size:8.5px;">SOBRE ESPECTRAL (${eliteCost} P)</div>
+            <div style="font-size:14px; color:#cbd5e1;">Ofrenda oro por +1 Sobre Élite TCG.</div>
+          </div>
+        </div>`;
+      this._refreshKbFocus();
+    }
+
+    chooseTcgAltarOption(opt) {
+      if (!this.meta.packsByTier) this.meta.packsByTier = { basico: 0, elite: 0, maestro: 0 };
+      if (opt === "elite") {
+        if (this.run.money < 400) { this._setDialog("Necesitas 400 P para el Sobre Espectral."); return; }
+        this.run.money -= 400;
+        this.meta.packsByTier.elite = (this.meta.packsByTier.elite || 0) + 1;
+        this._showPackToast("¡Has recibido +1 Sobre Espectral!", "elite");
+        this._logBattle("Altar TCG: +1 Sobre Espectral.", "item");
+      } else {
+        this.meta.packsByTier.basico = (this.meta.packsByTier.basico || 0) + 1;
+        this._showPackToast("¡Has recibido +1 Sobre del Abismo!", "basico");
+        this._logBattle("Altar TCG: +1 Sobre del Abismo.", "item");
+      }
+      this._saveMeta();
+      this._playSfx("item_major", { volume: 0.85 });
+      this._finishSpecialRoom();
+    }
+
+    _openPurifyFountainRoom() {
+      this.sceneMode = "purify_fountain";
+      this._syncAmbientBackdrop("battle", { sky: "#0c3547", ground: "#081c28" }, 0);
+      const curses = this.run.curses || [];
+      const overlay = document.getElementById("arena-overlay");
+      this._setArenaOverlayMode("mode-special");
+      overlay.style.display = "flex";
+      this._overlayKbIdx = 0;
+      overlay.innerHTML = `
+        <div class="overlay-header">
+          <span>⛲ FUENTE DE PURIFICACIÓN</span>
+          <button type="button" class="px-btn sm" onclick="game._finishSpecialRoom()">SALIR ➔</button>
+        </div>
+        <div class="cards-grid">
+          <div class="reward-card tier-epico" onclick="game.choosePurifyFountainOption('heal')">
+            <div style="font-size:34px;">💧</div>
+            <div style="font-family:var(--font-pixel); font-size:8.5px;">AGUA BENDITA</div>
+            <div style="font-size:14px; color:#cbd5e1;">Cura 100% PS, estado y PP de todo tu equipo.</div>
+          </div>
+          ${curses.length ? `
+          <div class="reward-card tier-maestro" onclick="game.choosePurifyFountainOption('purify')">
+            <div style="font-size:34px;">✨</div>
+            <div style="font-family:var(--font-pixel); font-size:8.5px;">PURIFICAR MALDICIÓN</div>
+            <div style="font-size:14px; color:#cbd5e1;">Elimina gratis 1 maldición activa (${curses.length}) conservando la ventaja.</div>
+          </div>` : ""}
+        </div>`;
+      this._refreshKbFocus();
+    }
+
+    choosePurifyFountainOption(opt) {
+      if (opt === "purify" && (this.run.curses || []).length) {
+        const removed = this.run.curses.shift();
+        if (removed === "tiempo") this.run.nextCampNoRest = false;
+        this.run.team.forEach(m => this._recomputeMonStats(m, true));
+        const p = PACTS.find(x => x.id === removed);
+        this._logBattle(`Fuente de Purificación eliminó la maldición: ${p ? p.name : removed}.`, "item");
+      } else {
+        this.run.team.forEach(m => {
+          if (!m) return;
+          m.hp = m.maxHp; m.status = null; m.sleepTurns = 0;
+          (m.moves || []).forEach(mv => { mv.pp = mv.maxPp; });
+        });
+        this._logBattle("Fuente de Purificación restauró PS, estado y PP del equipo.", "item");
+      }
+      this._playSfx("recovery", { volume: 0.85 });
+      this._finishSpecialRoom();
+    }
+
+    _openMasteryStationRoom() {
+      this.sceneMode = "mastery_station";
+      this._syncAmbientBackdrop("battle", { sky: "#3b2e0c", ground: "#171108" }, 0);
+      const overlay = document.getElementById("arena-overlay");
+      this._setArenaOverlayMode("mode-special");
+      overlay.style.display = "flex";
+      this._overlayKbIdx = 0;
+      overlay.innerHTML = `
+        <div class="overlay-header">
+          <span>⭐ ESTACIÓN DE MAESTRÍA</span>
+          <button type="button" class="px-btn sm" onclick="game._finishSpecialRoom()">SALIR ➔</button>
+        </div>
+        <div class="cards-grid">
+          <div class="reward-card tier-epico" onclick="game.chooseMasteryStationOption('candies')">
+            <div style="font-size:34px;">🍬</div>
+            <div style="font-family:var(--font-pixel); font-size:8.5px;">COSECHA DE CARAMELOS</div>
+            <div style="font-size:14px; color:#cbd5e1;">+3 Caramelos de Maestría para cada Pokémon del equipo.</div>
+          </div>
+          <div class="reward-card tier-rogue" onclick="game.chooseMasteryStationOption('level')">
+            <div style="font-size:34px;">📈</div>
+            <div style="font-family:var(--font-pixel); font-size:8.5px;">ENTRENAMIENTO INTENSIVO</div>
+            <div style="font-size:14px; color:#cbd5e1;">+1 Nivel para todo tu equipo vivo.</div>
+          </div>
+        </div>`;
+      this._refreshKbFocus();
+    }
+
+    chooseMasteryStationOption(opt) {
+      if (opt === "level") {
+        this.run.team.forEach(m => {
+          if (!m || m.hp <= 0) return;
+          const prev = m.level;
+          m.level += 1;
+          m.nextXp = getXpForNextLevel(m.level);
+          this._recomputeMonStats(m, true);
+          m._evoCheckPending = true;
+          this._collectLevelUpMoves(m, prev, m.level, false);
+        });
+        this._playSfx("levelup", { volume: 0.85 });
+        this._logBattle("Estación de Maestría: todo el equipo vivo subió +1 Nv.", "levelup");
+        this._runPostLevelProgression(() => this._finishSpecialRoom());
+        return;
+      }
+      this.run.team.forEach(m => {
+        if (!m) return;
+        const bid = m.baseId || getBaseId(m.id);
+        if (this.meta.unlocked[bid]) {
+          this.meta.unlocked[bid].candies = (this.meta.unlocked[bid].candies || 0) + 3;
+        }
+      });
+      this._saveMeta();
+      this._playSfx("item_found", { volume: 0.8 });
+      this._logBattle("Estación de Maestría: +3 Caramelos para cada miembro del equipo.", "item");
+      this._finishSpecialRoom();
     }
 
     // =========================================================================
@@ -9279,6 +10210,7 @@ window.PokeAbyss = window.PokeAbyss || {};
           <div class="shop-subpanel" style="text-align:center;">
             <p>Ya has sellado todos los pactos del Abismo.</p>
           </div>`;
+        this._refreshKbFocus();
         return;
       }
       overlay.innerHTML = `
@@ -9301,6 +10233,7 @@ window.PokeAbyss = window.PokeAbyss || {};
         <div class="pact-purify-note">Las maldiciones son reales y pueden purificarse más adelante en el Mercader Abisal por oro.</div>
       `;
       this._setDialog("El altar oscila entre poder y condena...", "Sella un pacto o rechaza la oferta.");
+      this._refreshKbFocus();
     }
 
     acceptPact(pactId) {
@@ -9333,7 +10266,8 @@ window.PokeAbyss = window.PokeAbyss || {};
         if (pool.length) {
           const picked = pool[Math.floor(Math.random() * pool.length)];
           this.run.relics.push(picked.id);
-          this._logBattle(`¡Pacto del Vacío otorgó ${picked.name}!`, "item");
+          this._setDialog(`¡Pacto del Vacío otorgó ${picked.name}!`, picked.desc);
+          this._logBattle(`¡Pacto del Vacío otorgó ${picked.name} — ${picked.desc}!`, "item");
         }
         this._finishSpecialRoom();
       } else if (pactId === "coleccionista") {
@@ -9351,6 +10285,7 @@ window.PokeAbyss = window.PokeAbyss || {};
       const overlay = document.getElementById("arena-overlay");
       this._setArenaOverlayMode("mode-pact");
       overlay.style.display = "flex";
+      this._overlayKbIdx = 0;
       overlay.innerHTML = `
         <div class="overlay-header">
           <span>🎒 PACTO DEL COLECCIONISTA · +1 MAXSTACK</span>
@@ -9367,6 +10302,7 @@ window.PokeAbyss = window.PokeAbyss || {};
             </div>`;
           }).join("")}
         </div>`;
+      this._refreshKbFocus();
     }
 
     selectCollectorItem(heldId) {
@@ -9380,6 +10316,28 @@ window.PokeAbyss = window.PokeAbyss || {};
     // =========================================================================
     // SALA COFRE / RELIQUIA
     // =========================================================================
+    _renderChestOverlay(choices) {
+      const overlay = document.getElementById("arena-overlay");
+      this._setArenaOverlayMode("mode-chest");
+      overlay.style.display = "flex";
+      this._overlayKbIdx = 0;
+      overlay.innerHTML = `
+        <div class="overlay-header">
+          <span>🧰 COFRE DEL ABISMO · ELIGE UN TESORO</span>
+          <button type="button" class="px-btn sm" onclick="game._finishSpecialRoom()">SALTAR ➔</button>
+        </div>
+        <div class="cards-grid">
+          ${choices.map((c, idx) => `
+            <div class="reward-card tier-${c.tier}" onclick="game.claimChestReward(${idx})">
+              ${this._formatLuckBadge(c)}
+              ${c.sprite ? `<img src="${c.sprite}" alt="${c.name}" onerror="this.style.display='none'" />` : `<div style="font-size:34px; line-height:1.1;">${c.glyph || "🧰"}</div>`}
+              <div style="font-family:var(--font-pixel); font-size:8px;">${c.name}</div>
+              <div style="font-size:15px; color:#cbd5e1;">${c.kind === "mint" ? `Cambia y desbloquea ${formatNatureHtml(c.mintNature)}` : c.desc}</div>
+            </div>`).join("")}
+        </div>`;
+      this._refreshKbFocus();
+    }
+
     _openTreasureChestRoom() {
       this.sceneMode = "chest";
       this._syncAmbientBackdrop("battle", { sky: "#2e2208", ground: "#181020" }, 0);
@@ -9397,24 +10355,7 @@ window.PokeAbyss = window.PokeAbyss || {};
       const extra = rollRewardChoices(this.run, Math.max(1, 3 - choices.length), { minTier: "epico" });
       extra.forEach(it => choices.push(it));
       this._pendingRewards = choices;
-
-      const overlay = document.getElementById("arena-overlay");
-      this._setArenaOverlayMode("mode-chest");
-      overlay.style.display = "flex";
-      overlay.innerHTML = `
-        <div class="overlay-header">
-          <span>🧰 COFRE DEL ABISMO · ELIGE UN TESORO</span>
-          <button type="button" class="px-btn sm" onclick="game._finishSpecialRoom()">SALTAR ➔</button>
-        </div>
-        <div class="cards-grid">
-          ${choices.map((c, idx) => `
-            <div class="reward-card tier-${c.tier}" onclick="game.claimChestReward(${idx})">
-              ${this._formatLuckBadge(c)}
-              ${c.sprite ? `<img src="${c.sprite}" alt="${c.name}" onerror="this.style.display='none'" />` : `<div style="font-size:34px; line-height:1.1;">${c.glyph || "🧰"}</div>`}
-              <div style="font-family:var(--font-pixel); font-size:8px;">${c.name}</div>
-              <div style="font-size:15px; color:#cbd5e1;">${c.kind === "mint" ? `Cambia y desbloquea ${formatNatureHtml(c.mintNature)}` : c.desc}</div>
-            </div>`).join("")}
-        </div>`;
+      this._renderChestOverlay(choices);
     }
 
     claimChestReward(idx) {
@@ -9422,7 +10363,12 @@ window.PokeAbyss = window.PokeAbyss || {};
       if (!item) { this._finishSpecialRoom(); return; }
       this._playSfx("item_major", { volume: 0.85, duckBgm: 0.30, duckMs: 2200 });
       if (this._itemNeedsTarget(item)) {
-        this.openPartyMenu(false, { item, onDone: () => this._finishSpecialRoom() });
+        const savedChoices = this._pendingRewards;
+        this.openPartyMenu(false, {
+          item,
+          onDone: () => this._finishSpecialRoom(),
+          onCancel: () => this._renderChestOverlay(savedChoices)
+        });
         return;
       }
       this._applyPickedItem(item);
@@ -10054,6 +11000,12 @@ window.PokeAbyss = window.PokeAbyss || {};
       const partyEl = document.getElementById("party-screen-overlay");
       if (partyEl && partyEl.style.display === "flex") return "party";
 
+      const oobBagEl = document.getElementById("oob-bag-overlay");
+      if (this._oobBagOpen || (oobBagEl && oobBagEl.style.display === "flex")) return "oob_bag";
+
+      const mapEl = document.getElementById("map-overlay");
+      if (this._mapOpen || (mapEl && mapEl.style.display === "flex")) return "map";
+
       if (document.getElementById("screen-run")?.classList.contains("active")) {
         const overlay = document.getElementById("arena-overlay");
         if (overlay && overlay.style.display === "flex") return "overlay";
@@ -10068,6 +11020,16 @@ window.PokeAbyss = window.PokeAbyss || {};
     _getVisibleOptionsItems() {
       return Array.from(document.querySelectorAll("#options-overlay .opt-kb-item:not(:disabled)"))
         .filter(el => el.offsetParent !== null);
+    }
+
+    _syncConsoleFocusMemory(idx) {
+      const sub = this._consoleSubmenu || "main";
+      if (sub === "main") this._lastConsoleMainIdx = idx;
+      else if (sub === "precombat") this._lastPreCombatIdx = idx;
+      else if (sub === "moves") this._lastMoveIdx = idx;
+      else if (sub === "bag") this._lastBagRootIdx = idx;
+      else if (sub === "bag_sub") this._lastBagSubIdx = idx;
+      else if (sub === "balls") this._lastBallsIdx = idx;
     }
 
     _refreshKbFocus() {
@@ -10093,6 +11055,16 @@ window.PokeAbyss = window.PokeAbyss || {};
         if (!slots.length) return;
         this._partyKbIdx = Math.max(0, Math.min(slots.length - 1, this._partyKbIdx || 0));
         slots[this._partyKbIdx].classList.add("kb-focus");
+      } else if (ctx === "oob_bag") {
+        const btns = Array.from(document.querySelectorAll("#oob-bag-overlay .oob-bag-btn:not(:disabled), #oob-bag-overlay button:not(:disabled)"));
+        if (!btns.length) return;
+        this._oobBagKbIdx = Math.max(0, Math.min(btns.length - 1, this._oobBagKbIdx || 0));
+        btns[this._oobBagKbIdx].classList.add("kb-focus");
+      } else if (ctx === "map") {
+        const nodes = Array.from(document.querySelectorAll("#map-overlay .map-node-wrap.is-reachable, #map-overlay .act-map-head button:not(:disabled)"));
+        if (!nodes.length) return;
+        this._mapKbIdx = Math.max(0, Math.min(nodes.length - 1, this._mapKbIdx || 0));
+        nodes[this._mapKbIdx].classList.add("kb-focus");
       } else if (ctx === "overlay") {
         const items = Array.from(document.querySelectorAll("#arena-overlay .reward-card:not(.sold), #arena-overlay button:not(:disabled)"));
         if (!items.length) return;
@@ -10204,11 +11176,40 @@ window.PokeAbyss = window.PokeAbyss || {};
         return;
       }
 
+      if (ctx === "oob_bag") {
+        if (key === "Escape") { this.closeMapBagMenu(); return; }
+        const btns = Array.from(document.querySelectorAll("#oob-bag-overlay .oob-bag-btn:not(:disabled), #oob-bag-overlay button:not(:disabled)"));
+        if (!btns.length) return;
+        let idx = this._oobBagKbIdx || 0;
+        if (key === "ArrowRight" || key === "ArrowDown") idx = (idx + 1) % btns.length;
+        if (key === "ArrowLeft" || key === "ArrowUp") idx = (idx - 1 + btns.length) % btns.length;
+        if (key === " " || key === "Enter") { btns[idx].click(); return; }
+        this._oobBagKbIdx = idx;
+        this._refreshKbFocus();
+        return;
+      }
+
+      if (ctx === "map") {
+        if (key === "Escape") {
+          if (this._mapPeekOnly) this.closeActMapPeek();
+          else this.openOptionsMenu();
+          return;
+        }
+        const nodes = Array.from(document.querySelectorAll("#map-overlay .map-node-wrap.is-reachable, #map-overlay .act-map-head button:not(:disabled)"));
+        if (!nodes.length) return;
+        let idx = this._mapKbIdx || 0;
+        if (key === "ArrowRight" || key === "ArrowDown") idx = (idx + 1) % nodes.length;
+        if (key === "ArrowLeft" || key === "ArrowUp") idx = (idx - 1 + nodes.length) % nodes.length;
+        if (key === " " || key === "Enter") { nodes[idx].click(); return; }
+        this._mapKbIdx = idx;
+        this._refreshKbFocus();
+        return;
+      }
+
       if (ctx === "overlay") {
         const items = Array.from(document.querySelectorAll("#arena-overlay .reward-card:not(.sold), #arena-overlay button:not(:disabled)"));
         if (key === "Escape") {
           if (this.sceneMode === "shop") this._finishSpecialRoom();
-          else if (this.sceneMode === "map" && this._mapPeekOnly) this.closeActMapPeek();
           else this.openOptionsMenu();
           return;
         }
@@ -10224,7 +11225,9 @@ window.PokeAbyss = window.PokeAbyss || {};
 
       if (ctx === "console") {
         if (key === "Escape") {
-          if (this._consoleSubmenu && this._consoleSubmenu !== "main") this._showMainCommands();
+          if (this._consoleSubmenu === "bag_sub") this.openBagMenu("root", this._bagOutOfBattle);
+          else if (this._consoleSubmenu === "bag" && this._bagOutOfBattle) this._showPreCombatCommands();
+          else if (this._consoleSubmenu && !["main", "precombat"].includes(this._consoleSubmenu)) this._showMainCommands();
           else this.openOptionsMenu();
           return;
         }
@@ -10235,8 +11238,13 @@ window.PokeAbyss = window.PokeAbyss || {};
         if (key === "ArrowLeft") idx = (idx - 1 + btns.length) % btns.length;
         if (key === "ArrowDown") idx = (idx + 2) % btns.length;
         if (key === "ArrowUp") idx = (idx - 2 + btns.length) % btns.length;
-        if (key === " " || key === "Enter") { btns[idx].click(); return; }
+        if (key === " " || key === "Enter") {
+          this._syncConsoleFocusMemory(idx);
+          btns[idx].click();
+          return;
+        }
         this._consoleKbIdx = idx;
+        this._syncConsoleFocusMemory(idx);
         this._refreshKbFocus();
         return;
       }
