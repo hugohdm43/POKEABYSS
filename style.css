@@ -5119,4 +5119,146 @@ img.shiny-t3 { filter: hue-rotate(305deg) saturate(1.4); }
   }
 }
 
+/* ----------------------------------------------------------------------------
+   TUTORIAL INTERACTIVO (#tutorial-overlay) — z-index por encima de todo
+   ---------------------------------------------------------------------------- */
+.hub-tutorial-btn {
+  border-color: #67e8f9;
+  color: #cffafe;
+  background: rgba(14, 116, 144, 0.35);
+  white-space: nowrap;
+}
+.hub-tutorial-btn:hover {
+  background: rgba(6, 182, 212, 0.45);
+  color: #ffffff;
+}
 
+.tutorial-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+}
+.tutorial-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(6, 4, 15, 0.72);
+  pointer-events: auto;
+}
+.tutorial-overlay.has-spotlight .tutorial-backdrop {
+  background: transparent;
+}
+.tutorial-spotlight {
+  position: fixed;
+  z-index: 10000;
+  border: 2px solid #fbbf24;
+  border-radius: 10px;
+  box-shadow:
+    0 0 0 9999px rgba(6, 4, 15, 0.76),
+    0 0 24px rgba(251, 191, 36, 0.7);
+  pointer-events: none;
+  transition: top 0.22s ease, left 0.22s ease, width 0.22s ease, height 0.22s ease;
+}
+.tutorial-card {
+  position: fixed;
+  z-index: 10001;
+  width: min(440px, calc(100vw - 24px));
+  max-height: calc(100vh - 28px);
+  overflow-y: auto;
+  background: linear-gradient(180deg, rgba(24, 15, 44, 0.98) 0%, rgba(11, 8, 22, 0.98) 100%);
+  border: 3px solid #a855f7;
+  border-radius: 10px;
+  box-shadow: 0 0 32px rgba(168, 85, 247, 0.45), 0 18px 40px rgba(0, 0, 0, 0.78);
+  padding: 16px;
+  color: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.tutorial-card.is-centered {
+  top: 50% !important;
+  left: 50% !important;
+  transform: translate(-50%, -50%);
+}
+.tutorial-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.tutorial-step-badge {
+  font-family: var(--font-pixel);
+  font-size: 8px;
+  color: #67e8f9;
+  letter-spacing: 0.5px;
+}
+.tutorial-skip-btn {
+  font-size: 7px !important;
+  padding: 4px 8px !important;
+}
+.tutorial-title {
+  font-family: var(--font-pixel);
+  font-size: 11px;
+  line-height: 1.45;
+  color: #fde047;
+}
+.tutorial-body {
+  font-family: var(--font-vt), "VT323", monospace;
+  font-size: 20px;
+  line-height: 1.28;
+  color: #e2e8f0;
+}
+.tutorial-body strong {
+  color: #fef08a;
+}
+.tutorial-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 2px;
+}
+.tutorial-dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tutorial-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #334155;
+  border: 1px solid #64748b;
+}
+.tutorial-dot.active {
+  background: #fbbf24;
+  border-color: #fef08a;
+  box-shadow: 0 0 8px rgba(251, 191, 36, 0.85);
+}
+.tutorial-dot.done {
+  background: #a855f7;
+  border-color: #d8b4fe;
+}
+.tutorial-nav {
+  display: flex;
+  gap: 8px;
+}
+
+@media (max-width: 640px) {
+  .tutorial-card {
+    width: calc(100vw - 20px);
+    padding: 13px;
+  }
+  .tutorial-body {
+    font-size: 18px;
+  }
+  .hub-tutorial-btn {
+    padding: 4px 7px !important;
+    font-size: 7px !important;
+  }
+}

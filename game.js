@@ -5596,6 +5596,12 @@ window.PokeAbyss = window.PokeAbyss || {};
       this.authMode = "login";
       this._optionsOpen = false;
       this._optionsKbIdx = 0;
+      this._tutorialActive = false;
+      this._tutorialStepIdx = 0;
+      this._startTutorialAfterLogin = false;
+      this._tutorialResizeBound = () => {
+        if (this._tutorialActive) this._renderTutorialStep();
+      };
       this._consoleSubmenu = "main";
       this._lastConsoleMainIdx = 0;
       this._lastPreCombatIdx = 0;
@@ -5821,6 +5827,7 @@ window.PokeAbyss = window.PokeAbyss || {};
         maxFloor: 1,
         packs: 1,
         packsByTier: { basico: 1, elite: 0, maestro: 0 },
+        tutorialCompleted: false,
         dexSeen: [...STARTER_IDS],
         unlocked: {}
       };
@@ -5847,6 +5854,9 @@ window.PokeAbyss = window.PokeAbyss || {};
             Array.isArray(parsed.dexSeen) ? parsed.dexSeen : []
           );
           const merged = { ...fallback, ...parsed, unlocked, dexSeen };
+          if (parsed.tutorialCompleted === undefined) {
+            merged.tutorialCompleted = true;
+          }
           if (!parsed.packsByTier) {
             const existing = Math.max(0, Number(parsed.packs) || 0);
             merged.packsByTier = { basico: existing, elite: 0, maestro: 0 };
@@ -6230,6 +6240,11 @@ window.PokeAbyss = window.PokeAbyss || {};
           this._setAuthError(res.error || "No se pudo iniciar sesión.");
           return;
         }
+        if (this.authMode === "register") {
+          this._startTutorialAfterLogin = true;
+          if (this.meta) this.meta.tutorialCompleted = false;
+          console.log("[Tutorial] registro correcto -> marcado _startTutorialAfterLogin = true y tutorialCompleted = false");
+        }
         this._playSfx("ding", { volume: 0.42 });
         this._enterAuthenticatedSession(res.session);
       } finally {
@@ -6240,6 +6255,10 @@ window.PokeAbyss = window.PokeAbyss || {};
     _enterAuthenticatedSession(session) {
       this.currentSession = session;
       this.meta = this._loadMetaForSession(session);
+      if (this._startTutorialAfterLogin === true) {
+        this.meta.tutorialCompleted = false;
+        this._saveMeta();
+      }
       const unlockedIds = Object.keys(this.meta.unlocked || {})
         .map(Number)
         .filter(n => Number.isFinite(n) && isBaseSpeciesSync(n));
@@ -6277,8 +6296,242 @@ window.PokeAbyss = window.PokeAbyss || {};
       this._updateBootAudioHint();
       this._refreshTopBar();
       this._syncSandboxAccess();
-      this._switchScreen("screen-title");
-      this.renderer.renderTitle(document.getElementById("title-canvas"));
+
+      const shouldAutoTutorial = (this._startTutorialAfterLogin === true || this.meta.tutorialCompleted === false);
+      if (shouldAutoTutorial) {
+        console.log("[Tutorial] preparando disparo automático en #screen-hub", {
+          startFlag: this._startTutorialAfterLogin,
+          tutorialCompleted: this.meta.tutorialCompleted
+        });
+        this._switchScreen("screen-hub");
+        renderHub(this);
+        setTimeout(() => {
+          console.log("[Tutorial] ejecutando startTutorial() tras 250ms");
+          this.startTutorial();
+        }, 250);
+      } else {
+        this._switchScreen("screen-title");
+        this.renderer.renderTitle(document.getElementById("title-canvas"));
+      }
+    }
+
+    _getTutorialSteps() {
+      return [
+        {
+          target: null,
+          title: "BIENVENIDO A POKÉABYSS",
+          body: "Conquista los <strong>300 pisos</strong> del Abismo en <strong>3 Actos</strong> llenos de biomas ramificados, salas especiales, entrenadores, Líderes, el Rival y 3 jefes de hito. Te guiaremos por lo esencial del Hub."
+        },
+        {
+          target: "#hub-mode-toggle",
+          title: "ALMAS Y POKÉDEX",
+          body: "Alterna entre tus especies desbloqueadas (<strong>ALMAS</strong>) y la <strong>POKÉDEX</strong> completa. Usa los filtros por coste, tipo y generación para encontrar a tus Pokémon ideales."
+        },
+        {
+          target: ".grimorio-panel",
+          title: "EL GRIMORIO",
+          body: "Aquí puedes revisar <strong>IVs</strong>, <strong>naturaleza</strong> (con mentas), habilidades, <strong>movimientos iniciales</strong> (nivel ≤5 + especiales desbloqueados) y gastar <strong>Caramelos</strong> en pasivas, movimientos o reducir el coste."
+        },
+        {
+          target: "#hub-team-slots",
+          title: "EQUIPO INICIAL (10 PTS)",
+          body: "Forma tu equipo de inicio respetando el límite de <strong>10 puntos</strong>. Usa <strong>EQUIPO RÁPIDO</strong> si quieres empezar en un clic. Los Pokémon Shiny aumentan la <strong>Suerte</strong> de tus recompensas."
+        },
+        {
+          target: ".spire-box",
+          title: "AGUJA DE ASCENSO Y SOBRES",
+          body: "Supera 9 biomas por Acto para enfrentar a <strong>P100 Yveltal</strong>, <strong>P200 Ultra-Necrozma</strong> y <strong>P300 Anti-Arceus</strong>. Cada 10 pisos ganas <strong>1 sobre TCG</strong> con rareza ligada al coste del Pokémon."
+        },
+        {
+          target: "#btn-start-run",
+          title: "¡CRUZA EL PORTAL!",
+          body: "Pulsa <strong>CRUZAR EL PORTAL</strong> para iniciar tu partida. Puedes repetir esta guía en cualquier momento con el botón <strong>? TUTORIAL</strong> o desde <strong>⚙ MENÚ → VER TUTORIAL</strong>."
+        }
+      ];
+    }
+
+    startTutorial(opts = {}) {
+      const force = !!(opts && opts.force);
+      const overlay = document.getElementById("tutorial-overlay");
+      if (!overlay) {
+        console.log("[Tutorial] ERROR: no se encontró #tutorial-overlay en el DOM");
+        return false;
+      }
+      if (!force && this.meta && this.meta.tutorialCompleted === true) {
+        console.log("[Tutorial] omitido (tutorialCompleted === true y force !== true)");
+        return false;
+      }
+
+      this._startTutorialAfterLogin = false;
+      if (this._optionsOpen) this.closeOptionsMenu();
+
+      // Asegurar que el Hub está visible si existen las referencias principales
+      const hubEl = document.getElementById("screen-hub");
+      if (hubEl && !hubEl.classList.contains("active") && this.currentSession) {
+        this._switchScreen("screen-hub");
+        renderHub(this);
+      }
+
+      this._tutorialActive = true;
+      this._tutorialStepIdx = 0;
+      overlay.style.display = "flex";
+      window.removeEventListener("resize", this._tutorialResizeBound);
+      window.addEventListener("resize", this._tutorialResizeBound);
+      console.log("[Tutorial] inicio", { force, stepIdx: 0, totalSteps: this._getTutorialSteps().length });
+      this._renderTutorialStep();
+      return true;
+    }
+
+    _renderTutorialStep() {
+      const overlay = document.getElementById("tutorial-overlay");
+      const spotlight = document.getElementById("tutorial-spotlight");
+      const card = document.getElementById("tutorial-card");
+      if (!overlay || !card) {
+        console.log("[Tutorial] ERROR: faltan elementos #tutorial-overlay o #tutorial-card");
+        return;
+      }
+
+      const steps = this._getTutorialSteps();
+      const idx = Math.max(0, Math.min(steps.length - 1, this._tutorialStepIdx || 0));
+      this._tutorialStepIdx = idx;
+      const step = steps[idx];
+
+      const badgeEl = document.getElementById("tutorial-step-badge");
+      const titleEl = document.getElementById("tutorial-title");
+      const bodyEl = document.getElementById("tutorial-body");
+      const dotsEl = document.getElementById("tutorial-dots");
+      const prevBtn = document.getElementById("tutorial-prev-btn");
+      const nextBtn = document.getElementById("tutorial-next-btn");
+
+      if (badgeEl) badgeEl.textContent = `PASO ${idx + 1} / ${steps.length}`;
+      if (titleEl) titleEl.textContent = step.title;
+      if (bodyEl) bodyEl.innerHTML = step.body;
+      if (dotsEl) {
+        dotsEl.innerHTML = steps.map((_, i) =>
+          `<span class="tutorial-dot ${i === idx ? "active" : (i < idx ? "done" : "")}"></span>`
+        ).join("");
+      }
+      if (prevBtn) prevBtn.disabled = idx === 0;
+      if (nextBtn) nextBtn.textContent = idx === steps.length - 1 ? "FINALIZAR ✓" : "SIGUIENTE ▶";
+
+      console.log(`[Tutorial] paso ${idx + 1}/${steps.length}: ${step.title}`, { target: step.target || "centro" });
+
+      // Fallback seguro: si target no existe o tiene width/height === 0, mostrar tarjeta centrada sin foco roto
+      const targetEl = step.target ? document.querySelector(step.target) : null;
+      const rect = (targetEl && typeof targetEl.getBoundingClientRect === "function")
+        ? targetEl.getBoundingClientRect()
+        : null;
+      const hasValidTarget = !!(targetEl && rect && rect.width > 0 && rect.height > 0);
+
+      if (!hasValidTarget) {
+        console.log("[Tutorial] target no visible o ausente -> fallback tarjeta centrada", { target: step.target || null });
+        if (spotlight) spotlight.style.display = "none";
+        overlay.classList.remove("has-spotlight");
+        card.classList.add("is-centered");
+        card.style.top = "";
+        card.style.left = "";
+        card.style.transform = "";
+        return;
+      }
+
+      const pad = 6;
+      const vw = window.innerWidth || 1280;
+      const vh = window.innerHeight || 720;
+      const sLeft = Math.max(4, Math.round(rect.left - pad));
+      const sTop = Math.max(4, Math.round(rect.top - pad));
+      const sWidth = Math.max(24, Math.min(vw - sLeft - 4, Math.round(rect.width + pad * 2)));
+      const sHeight = Math.max(24, Math.min(vh - sTop - 4, Math.round(rect.height + pad * 2)));
+
+      if (spotlight) {
+        spotlight.style.display = "block";
+        spotlight.style.left = `${sLeft}px`;
+        spotlight.style.top = `${sTop}px`;
+        spotlight.style.width = `${sWidth}px`;
+        spotlight.style.height = `${sHeight}px`;
+      }
+      overlay.classList.add("has-spotlight");
+
+      // Posicionar la tarjeta cerca del spotlight si hay espacio; si no, centrarla de forma segura
+      const cardRect = typeof card.getBoundingClientRect === "function"
+        ? card.getBoundingClientRect()
+        : { width: 420, height: 220 };
+      const cw = Math.min(vw - 24, cardRect.width > 0 ? cardRect.width : 420);
+      const ch = Math.min(vh - 28, cardRect.height > 0 ? cardRect.height : 220);
+
+      const spaceBelow = vh - (sTop + sHeight);
+      const spaceAbove = sTop;
+      const spaceRight = vw - (sLeft + sWidth);
+      const spaceLeft = sLeft;
+
+      let cTop = null;
+      let cLeft = Math.round(Math.max(12, Math.min(vw - cw - 12, sLeft + sWidth / 2 - cw / 2)));
+
+      if (spaceBelow >= ch + 18) {
+        cTop = Math.round(sTop + sHeight + 12);
+      } else if (spaceAbove >= ch + 18) {
+        cTop = Math.round(sTop - ch - 12);
+      } else if (spaceRight >= cw + 20) {
+        cLeft = Math.round(sLeft + sWidth + 12);
+        cTop = Math.round(Math.max(12, Math.min(vh - ch - 12, sTop + sHeight / 2 - ch / 2)));
+      } else if (spaceLeft >= cw + 20) {
+        cLeft = Math.round(sLeft - cw - 12);
+        cTop = Math.round(Math.max(12, Math.min(vh - ch - 12, sTop + sHeight / 2 - ch / 2)));
+      }
+
+      if (cTop === null) {
+        card.classList.add("is-centered");
+        card.style.top = "";
+        card.style.left = "";
+        card.style.transform = "";
+      } else {
+        card.classList.remove("is-centered");
+        card.style.left = `${Math.max(12, Math.min(vw - cw - 12, cLeft))}px`;
+        card.style.top = `${Math.max(12, Math.min(vh - ch - 12, cTop))}px`;
+        card.style.transform = "none";
+      }
+    }
+
+    nextTutorialStep() {
+      if (!this._tutorialActive) return;
+      const total = this._getTutorialSteps().length;
+      if (this._tutorialStepIdx + 1 >= total) {
+        this.finishTutorial("completed");
+        return;
+      }
+      this._tutorialStepIdx++;
+      console.log(`[Tutorial] avanzar -> paso ${this._tutorialStepIdx + 1}/${total}`);
+      this._renderTutorialStep();
+    }
+
+    prevTutorialStep() {
+      if (!this._tutorialActive || this._tutorialStepIdx <= 0) return;
+      this._tutorialStepIdx--;
+      console.log(`[Tutorial] retroceder -> paso ${this._tutorialStepIdx + 1}`);
+      this._renderTutorialStep();
+    }
+
+    skipTutorial() {
+      console.log(`[Tutorial] salto solicitado en paso ${(this._tutorialStepIdx || 0) + 1}`);
+      this.finishTutorial("skipped");
+    }
+
+    finishTutorial(reason = "completed") {
+      const overlay = document.getElementById("tutorial-overlay");
+      const spotlight = document.getElementById("tutorial-spotlight");
+      if (overlay) {
+        overlay.style.display = "none";
+        overlay.classList.remove("has-spotlight");
+      }
+      if (spotlight) spotlight.style.display = "none";
+      this._tutorialActive = false;
+      this._startTutorialAfterLogin = false;
+      window.removeEventListener("resize", this._tutorialResizeBound);
+      if (this.meta) {
+        this.meta.tutorialCompleted = true;
+        if (this.currentSession) this._saveMeta();
+      }
+      console.log(`[Tutorial] fin (${reason})`);
+      this._refreshKbFocus();
     }
 
     _isSandboxAllowed() {
@@ -6404,10 +6657,13 @@ window.PokeAbyss = window.PokeAbyss || {};
       this.cancelLogout();
 
       // Cerrar cualquier overlay abierto de la partida
-      ["party-screen-overlay", "party-action-menu", "pokemon-summary-overlay", "arena-overlay", "map-overlay", "oob-bag-overlay", "move-learn-overlay", "combat-log-drawer"].forEach(id => {
+      ["party-screen-overlay", "party-action-menu", "pokemon-summary-overlay", "arena-overlay", "map-overlay", "oob-bag-overlay", "move-learn-overlay", "combat-log-drawer", "tutorial-overlay"].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.style.display = "none";
       });
+      this._tutorialActive = false;
+      this._startTutorialAfterLogin = false;
+      window.removeEventListener("resize", this._tutorialResizeBound);
       this._summaryState = null;
       this._partyActionTarget = null;
       this._partyForced = false;
@@ -12443,6 +12699,8 @@ window.PokeAbyss = window.PokeAbyss || {};
       const bootEl = document.getElementById("boot-auth-overlay");
       if (bootEl && bootEl.classList.contains("active")) return "auth";
 
+      if (this._tutorialActive) return "tutorial";
+
       if (this._optionsOpen) return "options";
 
       const evoEl = document.getElementById("evolution-overlay");
@@ -12564,6 +12822,13 @@ window.PokeAbyss = window.PokeAbyss || {};
 
       const isNav = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " ", "Enter", "Escape", "i", "I"].includes(key);
       if (isNav) e.preventDefault();
+
+      if (ctx === "tutorial") {
+        if (key === "Escape") { this.skipTutorial(); return; }
+        if (key === "ArrowRight" || key === " " || key === "Enter") { this.nextTutorialStep(); return; }
+        if (key === "ArrowLeft") { this.prevTutorialStep(); return; }
+        return;
+      }
 
       if (ctx === "options") {
         if (key === "Escape") { this.closeOptionsMenu(); return; }

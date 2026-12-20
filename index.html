@@ -233,6 +233,7 @@
               <button class="filter-tab" data-filter="cost79" onclick="game.setHubFilter('cost79')">COSTE 7-9</button>
             </div>
             <div class="collection-counter" id="hub-collection-count">ALMAS: 27 / 1025</div>
+            <button type="button" class="px-btn sm hub-tutorial-btn" id="hub-tutorial-btn" onclick="game.startTutorial({ force: true })" title="Ver tutorial interactivo">? TUTORIAL</button>
           </div>
 
           <div class="hub-search-row">
@@ -520,6 +521,7 @@
           <button class="px-btn sm opt-kb-item" id="opt-go-title-btn" onclick="game.closeOptionsMenu(); game.goTitle();">MENÚ</button>
           <button class="px-btn sm opt-kb-item" id="opt-open-hub-btn" onclick="game.closeOptionsMenu(); game.openHub();">ALMAS / EQUIPO</button>
           <button class="px-btn sm gold opt-kb-item" id="opt-open-tcg-btn" onclick="game.closeOptionsMenu(); game.openTcg();">SOBRES TCG (<span id="top-pack-count">0</span>)</button>
+          <button class="px-btn sm opt-kb-item" id="opt-tutorial-btn" onclick="game.closeOptionsMenu(); game.startTutorial({ force: true });">VER TUTORIAL</button>
           <button class="px-btn sm crimson opt-kb-item" id="opt-sandbox-btn" style="display:none;" onclick="game.toggleSandbox(); game.closeOptionsMenu();">⚙ SANDBOX</button>
         </div>
       </div>
@@ -583,6 +585,27 @@
         </div>
 
         <button class="px-btn primary opt-kb-item" id="opt-resume-btn" onclick="game.closeOptionsMenu()">VOLVER AL JUEGO</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TUTORIAL INTERACTIVO -->
+  <div id="tutorial-overlay" class="tutorial-overlay" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="tutorial-title">
+    <div class="tutorial-backdrop" id="tutorial-backdrop"></div>
+    <div class="tutorial-spotlight" id="tutorial-spotlight" style="display:none;"></div>
+    <div class="tutorial-card is-centered" id="tutorial-card">
+      <div class="tutorial-card-head">
+        <span class="tutorial-step-badge" id="tutorial-step-badge">PASO 1 / 6</span>
+        <button type="button" class="px-btn sm tutorial-skip-btn" id="tutorial-skip-btn" onclick="game.skipTutorial()">SALTAR ✕</button>
+      </div>
+      <div class="tutorial-title" id="tutorial-title">BIENVENIDO A POKÉABYSS</div>
+      <div class="tutorial-body" id="tutorial-body"></div>
+      <div class="tutorial-footer">
+        <div class="tutorial-dots" id="tutorial-dots"></div>
+        <div class="tutorial-nav">
+          <button type="button" class="px-btn sm" id="tutorial-prev-btn" onclick="game.prevTutorialStep()">◀ ATRÁS</button>
+          <button type="button" class="px-btn sm gold" id="tutorial-next-btn" onclick="game.nextTutorialStep()">SIGUIENTE ▶</button>
+        </div>
       </div>
     </div>
   </div>
