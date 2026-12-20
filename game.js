@@ -2950,7 +2950,7 @@ window.PokeAbyss = window.PokeAbyss || {};
 window.PokeAbyss = window.PokeAbyss || {};
 
 (function (ns) {
-  const { TYPE_COLORS, PACTS, getHeldItemInfo, getSpriteUrl, getBackSpriteUrl, getShinyMeta } = ns.Catalog;
+  const { TYPE_COLORS, TYPE_EN_TO_ES, PACTS, getHeldItemInfo, getSpriteUrl, getBackSpriteUrl, getShinyMeta } = ns.Catalog;
   const { getTypeEffectiveness, countHeld, getBossShieldsRemaining } = ns.BattleMath;
 
   class BattleRenderer {
@@ -2968,6 +2968,8 @@ window.PokeAbyss = window.PokeAbyss || {};
         shakeEnemy: 0,
         particles: [],
         projectiles: [],
+        effects: [],
+        videoEffects: [],
         ballProgress: 0,
         ballActive: false,
         enemyAlpha: 1,
@@ -2982,10 +2984,17 @@ window.PokeAbyss = window.PokeAbyss || {};
         enemyLunge: 0,
         hitFlashPlayer: 0,
         hitFlashEnemy: 0,
+        lastArchetype: null,
+        lastIntensity: 1,
         lastFrameTs: 0
       };
       this.MAX_PARTICLES = 90;
       this._lastCoords = { pX: 400, pFootY: 436, eX: 595, eFootY: 254, eSize: 176, pSize: 196, scaleX: 1, scaleY: 1 };
+      this._vfxVideoCache = {};
+      this._bossVideoCache = {};
+      this._activeBossVideoKey = null;
+      this._vfxTintCanvas = null;
+      this._vfxTintCtx = null;
       this._preloadPromise = null;
     }
 
@@ -3171,6 +3180,362 @@ window.PokeAbyss = window.PokeAbyss || {};
       this.animState.playerAlpha = 1;
     }
 
+    _normalizeMoveType(rawType) {
+      const s = String(rawType || "normal")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .trim();
+      const map = {
+        normal: "normal",
+        fuego: "fire", fire: "fire",
+        agua: "water", water: "water",
+        planta: "grass", grass: "grass",
+        electrico: "electric", electric: "electric",
+        hielo: "ice", ice: "ice",
+        lucha: "fighting", fighting: "fighting",
+        veneno: "poison", poison: "poison",
+        tierra: "ground", ground: "ground",
+        volador: "flying", flying: "flying",
+        psiquico: "psychic", psychic: "psychic",
+        bicho: "bug", bug: "bug",
+        roca: "rock", rock: "rock",
+        fantasma: "ghost", ghost: "ghost",
+        dragon: "dragon",
+        siniestro: "dark", dark: "dark",
+        acero: "steel", steel: "steel",
+        hada: "fairy", fairy: "fairy"
+      };
+      return map[s] || "normal";
+    }
+
+    _getTypeColor(rawType) {
+      if (rawType && TYPE_COLORS[rawType]) return TYPE_COLORS[rawType];
+      const norm = this._normalizeMoveType(rawType);
+      const esKey = TYPE_EN_TO_ES[norm];
+      return (esKey && TYPE_COLORS[esKey]) || "#fbbf24";
+    }
+
+    _slugifyMoveId(move) {
+      const raw = (move && (move.id || move.name)) || "";
+      return String(raw)
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9]+/g, "_")
+        .replace(/^_+|_+$/g, "");
+    }
+
+    _hexToRgba(hex, alpha = 1) {
+      const a = Math.max(0, Math.min(1, alpha));
+      if (typeof hex === "string" && hex.startsWith("#")) {
+        const clean = hex.slice(1);
+        if (clean.length === 3) {
+          const r = parseInt(clean[0] + clean[0], 16);
+          const g = parseInt(clean[1] + clean[1], 16);
+          const b = parseInt(clean[2] + clean[2], 16);
+          return `rgba(${r},${g},${b},${a})`;
+        }
+        if (clean.length === 6) {
+          const r = parseInt(clean.slice(0, 2), 16);
+          const g = parseInt(clean.slice(2, 4), 16);
+          const b = parseInt(clean.slice(4, 6), 16);
+          return `rgba(${r},${g},${b},${a})`;
+        }
+      }
+      return `rgba(255,255,255,${a})`;
+    }
+
+    _classifyMoveVfx(move) {
+      const m = move || {};
+      const normType = this._normalizeMoveType(m.type);
+      const cat = String(m.cat || m.category || "physical").toLowerCase().trim();
+      const normName = String(m.id || m.name || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase();
+
+      // 1) Drain / absorción (flujo inverso defensor -> atacante)
+      if ((Number(m.drain) || 0) > 0 || (cat !== "status" && /(dren|absor|chupa|agotar|siphon|drain|leech|absorb|giga_drain|mega_drain|oblivion|mortifer)/.test(normName))) {
+        return "drain";
+      }
+      // 2) Estado / buff / cura
+      if (cat === "status" || m.isHeal || m.isSelfMove) {
+        return "status";
+      }
+      // 3) Llamas / fuego especial o aliento ígneo
+      if ((normType === "fire" && cat === "special") || (cat === "special" && normType !== "water" && normType !== "ice" && /(llama|aliento|ascua|ardiente|fuego|llamarada|inciner|sofoco|erupcion|ember|flame|fire|breath|inferno|flare)/.test(normName))) {
+        return "flame";
+      }
+      // 4) Torrente de agua especial
+      if (normType === "water" && cat === "special") {
+        return "water_jet";
+      }
+      // 5) Rayos / arcos eléctricos
+      if (normType === "electric") {
+        return "lightning";
+      }
+      // 6) Escarcha / cristales de hielo
+      if (normType === "ice") {
+        return "ice";
+      }
+      // 7) Terremoto / rocas
+      if (normType === "ground" || normType === "rock") {
+        return "quake";
+      }
+      // 8) Tajos / cortes / garras / colmillos / alas físicas
+      if (cat === "physical" && /(corte|cort|garra|tajo|colmillo|ala|hoja|tijera|mordis|tritur|picadura|pua|zarp|espada|cuchill|aereo|cuerno|picot|slash|claw|cut|fang|bite|crunch|wing|blade|razor|scissor|aerial)/.test(normName)) {
+        return "slash";
+      }
+      // 9) Haz / orbe especial genérico
+      if (cat === "special") {
+        return "beam";
+      }
+      // 10) Embestida física genérica
+      return "tackle";
+    }
+
+    _getOrProbeVideo(cache, cacheKey, candidates, options = {}) {
+      if (cache[cacheKey]) return cache[cacheKey];
+      const entry = { status: "loading", video: null, src: null };
+      cache[cacheKey] = entry;
+
+      if (!candidates || !candidates.length || typeof document === "undefined" || typeof document.createElement !== "function") {
+        entry.status = "missing";
+        return entry;
+      }
+
+      const loop = !!options.loop;
+      let video;
+      try {
+        video = document.createElement("video");
+      } catch (_) {
+        entry.status = "missing";
+        return entry;
+      }
+      if (!video || typeof video.addEventListener !== "function") {
+        entry.status = "missing";
+        return entry;
+      }
+
+      video.muted = true;
+      video.playsInline = true;
+      video.loop = loop;
+      video.preload = "auto";
+      if (typeof video.setAttribute === "function") {
+        try {
+          video.setAttribute("muted", "");
+          video.setAttribute("playsinline", "");
+        } catch (_) {}
+      }
+      entry.video = video;
+
+      let idx = 0;
+      const cleanup = () => {
+        if (typeof video.removeEventListener === "function") {
+          video.removeEventListener("loadeddata", onReady);
+          video.removeEventListener("canplay", onReady);
+          video.removeEventListener("error", onError);
+        }
+      };
+      const onReady = () => {
+        if (entry.status === "ready") return;
+        entry.status = "ready";
+        entry.src = candidates[idx];
+        cleanup();
+        if (loop && typeof video.play === "function") {
+          try {
+            const p = video.play();
+            if (p && typeof p.catch === "function") p.catch(() => {});
+          } catch (_) {}
+        }
+      };
+      const onError = () => {
+        idx++;
+        if (idx >= candidates.length) {
+          entry.status = "missing";
+          entry.video = null;
+          cleanup();
+          return;
+        }
+        try {
+          video.src = candidates[idx];
+          if (typeof video.load === "function") video.load();
+        } catch (_) {
+          onError();
+        }
+      };
+
+      video.addEventListener("loadeddata", onReady);
+      video.addEventListener("canplay", onReady);
+      video.addEventListener("error", onError);
+
+      try {
+        video.src = candidates[0];
+        if (typeof video.load === "function") video.load();
+        if (video.readyState >= 2) onReady();
+      } catch (_) {
+        onError();
+      }
+      return entry;
+    }
+
+    _resolveMoveVfxVideo(archetype, moveSlug) {
+      if (moveSlug) {
+        const customKey = `move_${moveSlug}`;
+        const customEntry = this._getOrProbeVideo(
+          this._vfxVideoCache,
+          customKey,
+          [`assets/vfx/${customKey}.webm`, `assets/vfx/${customKey}.mp4`],
+          { loop: false }
+        );
+        if (customEntry && customEntry.status === "ready" && customEntry.video) {
+          return { entry: customEntry, tintable: false, isCustom: true };
+        }
+      }
+      const archKey = `vfx_${archetype}`;
+      const archEntry = this._getOrProbeVideo(
+        this._vfxVideoCache,
+        archKey,
+        [`assets/vfx/${archKey}.webm`, `assets/vfx/${archKey}.mp4`],
+        { loop: false }
+      );
+      if (archEntry && archEntry.status === "ready" && archEntry.video) {
+        const tintable = ["slash", "beam", "drain", "status", "tackle"].includes(archetype);
+        return { entry: archEntry, tintable, isCustom: false };
+      }
+      return null;
+    }
+
+    _pauseActiveBossVideo() {
+      const prevKey = this._activeBossVideoKey;
+      if (!prevKey) return;
+      const prev = this._bossVideoCache && this._bossVideoCache[prevKey];
+      if (prev && prev.video && typeof prev.video.pause === "function") {
+        try { prev.video.pause(); } catch (_) {}
+      }
+      this._activeBossVideoKey = null;
+    }
+
+    _getBossLoopVideo(bossKey) {
+      if (!bossKey) {
+        this._pauseActiveBossVideo();
+        return null;
+      }
+      if (this._activeBossVideoKey && this._activeBossVideoKey !== bossKey) {
+        this._pauseActiveBossVideo();
+      }
+      const entry = this._getOrProbeVideo(
+        this._bossVideoCache,
+        bossKey,
+        [`assets/vfx/${bossKey}.webm`, `assets/vfx/${bossKey}.mp4`],
+        { loop: true }
+      );
+      this._activeBossVideoKey = bossKey;
+      if (entry && entry.status === "ready" && entry.video) {
+        if (entry.video.paused && typeof entry.video.play === "function") {
+          try {
+            const p = entry.video.play();
+            if (p && typeof p.catch === "function") p.catch(() => {});
+          } catch (_) {}
+        }
+        return entry.video;
+      }
+      return null;
+    }
+
+    _drawVideoWithScreenAndTint(ctx, video, dx, dy, dw, dh, tintColor = null, alpha = 1) {
+      if (!video) return;
+      ctx.save();
+      ctx.globalCompositeOperation = "screen";
+      ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+      if (tintColor && typeof document !== "undefined" && typeof document.createElement === "function") {
+        let usedOffscreen = false;
+        try {
+          const ow = Math.max(16, Math.min(512, Math.round(dw)));
+          const oh = Math.max(16, Math.min(512, Math.round(dh)));
+          if (!this._vfxTintCanvas) {
+            this._vfxTintCanvas = document.createElement("canvas");
+            this._vfxTintCtx = this._vfxTintCanvas.getContext ? this._vfxTintCanvas.getContext("2d") : null;
+          }
+          const tc = this._vfxTintCanvas;
+          const tctx = this._vfxTintCtx;
+          if (tc && tctx) {
+            if (tc.width !== ow) tc.width = ow;
+            if (tc.height !== oh) tc.height = oh;
+            tctx.save();
+            tctx.globalCompositeOperation = "source-over";
+            tctx.clearRect(0, 0, ow, oh);
+            tctx.drawImage(video, 0, 0, ow, oh);
+            tctx.globalCompositeOperation = "source-atop";
+            tctx.globalAlpha = 0.55;
+            tctx.fillStyle = tintColor;
+            tctx.fillRect(0, 0, ow, oh);
+            tctx.restore();
+            ctx.drawImage(tc, dx, dy, dw, dh);
+            usedOffscreen = true;
+          }
+        } catch (_) {
+          usedOffscreen = false;
+        }
+        if (!usedOffscreen) {
+          ctx.drawImage(video, dx, dy, dw, dh);
+          this._drawSoftGlow(ctx, dx + dw * 0.5, dy + dh * 0.5, Math.max(dw, dh) * 0.45, tintColor, alpha * 0.42, false);
+        }
+      } else {
+        ctx.drawImage(video, dx, dy, dw, dh);
+      }
+      ctx.restore();
+    }
+
+    _drawSoftGlow(ctx, x, y, r, color, alpha = 1, coreWhite = true) {
+      const rad = Math.max(1, r);
+      const a = Math.max(0, Math.min(1, alpha));
+      const g = ctx.createRadialGradient(x, y, 0, x, y, rad);
+      if (coreWhite) {
+        g.addColorStop(0, `rgba(255,255,255,${a})`);
+        g.addColorStop(0.28, this._hexToRgba(color, a * 0.85));
+        g.addColorStop(0.65, this._hexToRgba(color, a * 0.32));
+        g.addColorStop(1, this._hexToRgba(color, 0));
+      } else {
+        g.addColorStop(0, this._hexToRgba(color, a * 0.9));
+        g.addColorStop(0.5, this._hexToRgba(color, a * 0.38));
+        g.addColorStop(1, this._hexToRgba(color, 0));
+      }
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(x, y, rad, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    _buildLightningBolt(x1, y1, x2, y2, displace, depth = 4) {
+      const subdivide = (ax, ay, bx, by, disp, d) => {
+        if (d <= 0) return [{ x: ax, y: ay }, { x: bx, y: by }];
+        const mx = (ax + bx) * 0.5 + (Math.random() - 0.5) * disp;
+        const my = (ay + by) * 0.5 + (Math.random() - 0.5) * disp;
+        const left = subdivide(ax, ay, mx, my, disp * 0.52, d - 1);
+        const right = subdivide(mx, my, bx, by, disp * 0.52, d - 1);
+        return left.slice(0, -1).concat(right);
+      };
+      const main = subdivide(x1, y1, x2, y2, displace, depth);
+      const forks = [];
+      const forkCount = 2 + (Math.random() < 0.6 ? 1 : 0);
+      for (let i = 0; i < forkCount; i++) {
+        const idx = 2 + Math.floor(Math.random() * Math.max(1, main.length - 5));
+        const origin = main[idx];
+        if (!origin) continue;
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const ang = Math.atan2(dy, dx) + (Math.random() < 0.5 ? -1 : 1) * (0.45 + Math.random() * 0.5);
+        const len = (Math.hypot(dx, dy) || 120) * (0.22 + Math.random() * 0.22);
+        const ex = origin.x + Math.cos(ang) * len;
+        const ey = origin.y + Math.sin(ang) * len;
+        forks.push(subdivide(origin.x, origin.y, ex, ey, displace * 0.45, Math.max(2, depth - 1)));
+      }
+      return { main, forks };
+    }
+
     _spawnParticle(p) {
       const list = this.animState.particles;
       if (list.length >= this.MAX_PARTICLES) {
@@ -3193,37 +3558,46 @@ window.PokeAbyss = window.PokeAbyss || {};
       const s = this._lastCoords.scaleY || 1;
       const crit = !!options.crit;
       const superEff = (options.effectiveness || 1) > 1;
-      const intensity = (crit ? 1.35 : 1) * (superEff ? 1.15 : 1);
+      const powerScale = Math.max(0.6, Math.min(1.6, Number(options.intensity) || 1));
+      const mult = (crit ? 1.32 : 1) * (superEff ? 1.14 : 1) * powerScale;
+
+      // Destello radial suave en el centro del impacto
+      this._spawnParticle({
+        x: cx, y: cy, vx: 0, vy: 0,
+        size: 18 * s * mult, endSize: 64 * s * mult,
+        life: 0.24, maxLife: 0.24,
+        color, kind: "plume", angle: 0, spin: 0
+      });
 
       // Anillo expansivo (doble anillo en crítico o supereficaz)
       this._spawnParticle({
         x: cx, y: cy, vx: 0, vy: 0,
-        size: 16 * s, endSize: (crit || superEff ? 128 : 94) * s,
+        size: 14 * s * powerScale, endSize: (crit || superEff ? 128 : 92) * s * powerScale,
         life: 0.42, maxLife: 0.42,
         color, kind: "ring", angle: 0, spin: 0
       });
       if (crit || superEff) {
         this._spawnParticle({
           x: cx, y: cy, vx: 0, vy: 0,
-          size: 8 * s, endSize: 162 * s,
+          size: 8 * s * powerScale, endSize: 162 * s * powerScale,
           life: 0.56, maxLife: 0.56,
           color: accent, kind: "ring", angle: 0, spin: 0
         });
       }
 
       // Chispas direccionales
-      const sparkCount = crit ? 18 : superEff ? 14 : 11;
+      const sparkCount = Math.min(22, Math.round((crit ? 16 : superEff ? 13 : 10) * Math.max(0.7, Math.min(1.3, powerScale))));
       for (let i = 0; i < sparkCount; i++) {
         const ang = (Math.PI * 2 * i) / sparkCount + (Math.random() - 0.5) * 0.45;
-        const spd = (150 + Math.random() * 210) * s * intensity;
+        const spd = (145 + Math.random() * 205) * s * mult;
         this._spawnParticle({
           x: cx, y: cy,
           vx: Math.cos(ang) * spd,
           vy: Math.sin(ang) * spd,
-          size: (7 + Math.random() * 8) * s,
+          size: (7 + Math.random() * 8) * s * Math.min(1.35, powerScale),
           endSize: 0,
-          life: 0.28 + Math.random() * 0.24,
-          maxLife: 0.52,
+          life: 0.28 + Math.random() * 0.22,
+          maxLife: 0.50,
           color: i % 3 === 0 ? "#ffffff" : i % 2 === 0 ? color : accent,
           kind: "spark",
           angle: ang,
@@ -3236,12 +3610,12 @@ window.PokeAbyss = window.PokeAbyss || {};
         const shardCount = crit ? 8 : 5;
         for (let i = 0; i < shardCount; i++) {
           const ang = Math.random() * Math.PI * 2;
-          const spd = (120 + Math.random() * 170) * s;
+          const spd = (120 + Math.random() * 170) * s * Math.min(1.35, powerScale);
           this._spawnParticle({
             x: cx, y: cy,
             vx: Math.cos(ang) * spd,
             vy: Math.sin(ang) * spd - 45 * s,
-            size: (6 + Math.random() * 6) * s,
+            size: (6 + Math.random() * 6) * s * Math.min(1.3, powerScale),
             endSize: 1 * s,
             life: 0.42 + Math.random() * 0.28,
             maxLife: 0.70,
@@ -3255,16 +3629,37 @@ window.PokeAbyss = window.PokeAbyss || {};
     }
 
     triggerAttackFx(moveType, targetIsEnemy, options = {}) {
-      const mType = moveType || "Normal";
-      const color = TYPE_COLORS[mType] || "#fbbf24";
+      const mType = (options.move && options.move.type) || moveType || "Normal";
+      const moveObj = options.move
+        ? {
+            ...options.move,
+            type: mType,
+            cat: options.move.cat || options.move.category || options.cat || "physical",
+            isHeal: options.isHeal !== undefined ? options.isHeal : !!options.move.healPct,
+            isSelfMove: options.isSelfMove !== undefined ? options.isSelfMove : !!(options.move.healPct || options.move.focusEnergy || options.move.selfBoost)
+          }
+        : {
+            type: mType,
+            cat: options.cat || "physical",
+            power: options.power,
+            isHeal: !!options.isHeal,
+            isSelfMove: !!options.isSelfMove
+          };
+
       const crit = !!options.crit;
       const eff = options.effectiveness !== undefined ? options.effectiveness : 1;
-      const cat = options.cat || "physical";
-      const power = Number(options.power) || 60;
-      const accent = this._getNeonAccent(mType, crit, eff);
+      const power = Number(moveObj.power) || 60;
+      const intensity = Math.max(0.6, Math.min(1.6, power / 80));
+      const color = this._getTypeColor(mType);
+      const accent = this._getNeonAccent(TYPE_EN_TO_ES[this._normalizeMoveType(mType)] || mType, crit, eff);
+      const archetype = this._classifyMoveVfx(moveObj);
+      const moveSlug = this._slugifyMoveId(moveObj);
+
+      this.animState.lastArchetype = archetype;
+      this.animState.lastIntensity = intensity;
+
       const c = this._lastCoords;
       const s = c.scaleY || 1;
-
       const eCx = c.eX;
       const eCy = c.eFootY - (c.eSize || 176) * 0.42;
       const pCx = c.pX;
@@ -3272,16 +3667,116 @@ window.PokeAbyss = window.PokeAbyss || {};
       const targetEnemy = !!targetIsEnemy;
       const atkCx = targetEnemy ? pCx : eCx;
       const atkCy = targetEnemy ? pCy : eCy;
+      const atkFootY = targetEnemy ? c.pFootY : c.eFootY;
       const tgtCx = targetEnemy ? eCx : pCx;
       const tgtCy = targetEnemy ? eCy : pCy;
+      const tgtFootY = targetEnemy ? c.eFootY : c.pFootY;
 
-      // 1) ESTADO / BUFF / CURA: anillos ascendentes y motas brillantes
-      if (cat === "status" || options.isHeal || options.isSelfMove) {
-        const focusOnSelf = !!(options.isHeal || options.isSelfMove);
+      const triggerHitReaction = (shakeBase, flashBase, lunge = false) => {
+        if (lunge) {
+          if (targetEnemy) this.animState.playerLunge = 1;
+          else this.animState.enemyLunge = 1;
+        }
+        const hitShake = Math.round((crit ? shakeBase * 1.4 : shakeBase) * Math.max(0.8, Math.min(1.3, intensity)));
+        if (targetEnemy) {
+          this.animState.shakeEnemy = Math.max(this.animState.shakeEnemy, hitShake);
+          this.animState.hitFlashEnemy = 1;
+        } else {
+          this.animState.shakePlayer = Math.max(this.animState.shakePlayer, hitShake);
+          this.animState.hitFlashPlayer = 1;
+        }
+        if (crit || eff > 1) {
+          this.animState.cameraShake = Math.max(this.animState.cameraShake, crit ? 18 : Math.round(11 * Math.min(1.3, intensity)));
+          this.animState.flashAlpha = Math.max(this.animState.flashAlpha, crit ? 0.36 : flashBase);
+          this.animState.flashColor = crit ? "#fef08a" : color;
+        } else {
+          this.animState.cameraShake = Math.max(this.animState.cameraShake, Math.round(5 * intensity));
+        }
+      };
+
+      // Intentar reproducir vídeo real reutilizable (assets/vfx/move_<id>.webm o vfx_<archetype>.webm)
+      const videoMatch = this._resolveMoveVfxVideo(archetype, moveSlug);
+      if (videoMatch && videoMatch.entry && videoMatch.entry.video) {
+        const vid = videoMatch.entry.video;
+        try { vid.currentTime = 0; } catch (_) {}
+        if (typeof vid.play === "function") {
+          try {
+            const p = vid.play();
+            if (p && typeof p.catch === "function") p.catch(() => {});
+          } catch (_) {}
+        }
+        const isDirectional = archetype === "flame" || archetype === "water_jet" || archetype === "beam" || archetype === "lightning" || archetype === "drain";
+        const fromX = archetype === "drain" ? tgtCx : atkCx;
+        const fromY = archetype === "drain" ? tgtCy : atkCy;
+        const toX = archetype === "drain" ? atkCx : tgtCx;
+        const toY = archetype === "drain" ? atkCy : tgtCy;
+        const focusOnSelf = archetype === "status" && !!(moveObj.isHeal || moveObj.isSelfMove);
+        this.animState.videoEffects.push({
+          video: vid,
+          archetype,
+          fromX, fromY, toX, toY,
+          cx: focusOnSelf ? atkCx : tgtCx,
+          cy: focusOnSelf ? atkCy : tgtCy,
+          directional: isDirectional,
+          angle: Math.atan2(toY - fromY, toX - fromX),
+          dist: Math.max(120 * s, Math.hypot(toX - fromX, toY - fromY)),
+          intensity,
+          tintColor: videoMatch.tintable ? (moveObj.isHeal ? "#4ade80" : color) : null,
+          life: archetype === "status" ? 0.85 : 0.72,
+          maxLife: archetype === "status" ? 0.85 : 0.72
+        });
+        if (archetype !== "status") {
+          triggerHitReaction(14, 0.20, archetype === "slash" || archetype === "tackle");
+        }
+        return;
+      }
+
+      // Fallback procedimental orgánico por arquetipo (sin cuadrados ni círculos planos)
+      if (archetype === "drain") {
+        // Flujo inverso: DEL defensor HACIA el atacante
+        this.animState.effects.push({
+          kind: "drain_stream",
+          fromX: tgtCx, fromY: tgtCy,
+          toX: atkCx, toY: atkCy,
+          color, accent: "#4ade80",
+          intensity,
+          life: 0.78, maxLife: 0.78,
+          seed: Math.random() * 10
+        });
+        const wispCount = Math.round(12 * intensity);
+        for (let i = 0; i < wispCount; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const dist = (24 + Math.random() * 34) * s;
+          this._spawnParticle({
+            x: tgtCx + Math.cos(ang) * dist,
+            y: tgtCy + Math.sin(ang) * dist,
+            vx: (atkCx - tgtCx) * 1.4 + (Math.random() - 0.5) * 40 * s,
+            vy: (atkCy - tgtCy) * 1.4 + (Math.random() - 0.5) * 40 * s,
+            size: (6 + Math.random() * 6) * s * Math.min(1.25, intensity),
+            endSize: 1.5 * s,
+            life: 0.52 + Math.random() * 0.24,
+            maxLife: 0.76,
+            color: i % 3 === 0 ? "#bbf7d0" : color,
+            kind: "orb", angle: 0, spin: 0
+          });
+        }
+        triggerHitReaction(10, 0.16, false);
+        return;
+      }
+
+      if (archetype === "status") {
+        const focusOnSelf = !!(moveObj.isHeal || moveObj.isSelfMove);
         const fxX = focusOnSelf ? atkCx : tgtCx;
-        const fxBaseY = (focusOnSelf ? (targetEnemy ? c.pFootY : c.eFootY) : (targetEnemy ? c.eFootY : c.pFootY));
-        const fxColor = options.isHeal ? "#4ade80" : color;
-        const fxAccent = options.isHeal ? "#fef08a" : accent;
+        const fxBaseY = focusOnSelf ? atkFootY : tgtFootY;
+        const fxColor = moveObj.isHeal ? "#4ade80" : color;
+        const fxAccent = moveObj.isHeal ? "#fef08a" : accent;
+        this.animState.effects.push({
+          kind: "status_spiral",
+          x: fxX, footY: fxBaseY,
+          color: fxColor, accent: fxAccent,
+          intensity,
+          life: 0.76, maxLife: 0.76
+        });
         for (let r = 0; r < 2; r++) {
           this._spawnParticle({
             x: fxX, y: fxBaseY - (18 + r * 32) * s,
@@ -3299,8 +3794,8 @@ window.PokeAbyss = window.PokeAbyss || {};
             x: ox, y: oy,
             vx: (Math.random() - 0.5) * 32 * s,
             vy: -(75 + Math.random() * 90) * s,
-            size: (4 + Math.random() * 5) * s,
-            endSize: 0.5 * s,
+            size: (5 + Math.random() * 5) * s,
+            endSize: 0.8 * s,
             life: 0.55 + Math.random() * 0.35,
             maxLife: 0.90,
             color: i % 2 === 0 ? fxColor : fxAccent,
@@ -3310,13 +3805,197 @@ window.PokeAbyss = window.PokeAbyss || {};
         return;
       }
 
-      // 2) ESPECIAL / PROYECTIL: orbe o haz de energía viajando del atacante al rival
-      if (cat === "special") {
-        const isBeam = power >= 85 || crit;
-        // Pequeño anillo de carga en el atacante
+      if (archetype === "flame") {
+        this.animState.effects.push({
+          kind: "flame_jet",
+          fromX: atkCx, fromY: atkCy,
+          toX: tgtCx, toY: tgtCy,
+          color: "#ef4444", accent: "#fde047",
+          intensity,
+          life: 0.62, maxLife: 0.62,
+          seed: Math.random() * 10
+        });
+        const plumeCount = Math.round(14 * intensity);
+        for (let i = 0; i < plumeCount; i++) {
+          const frac = i / Math.max(1, plumeCount - 1);
+          const px = atkCx + (tgtCx - atkCx) * (0.28 + frac * 0.78) + (Math.random() - 0.5) * 28 * s * intensity;
+          const py = atkCy + (tgtCy - atkCy) * (0.28 + frac * 0.78) + (Math.random() - 0.5) * 24 * s * intensity;
+          this._spawnParticle({
+            x: px, y: py,
+            vx: (Math.random() - 0.5) * 55 * s,
+            vy: -(55 + Math.random() * 85) * s * intensity,
+            size: (14 + Math.random() * 16) * s * intensity,
+            endSize: (34 + Math.random() * 20) * s * intensity,
+            life: 0.38 + Math.random() * 0.24,
+            maxLife: 0.62,
+            color: i % 3 === 0 ? "#fde047" : i % 2 === 0 ? "#f97316" : "#ef4444",
+            kind: "plume", angle: 0, spin: 0
+          });
+        }
+        this._spawnImpactBurst(tgtCx, tgtCy, "#f97316", "#fde047", { crit, effectiveness: eff, intensity });
+        triggerHitReaction(13, 0.20, false);
+        return;
+      }
+
+      if (archetype === "water_jet") {
+        this.animState.effects.push({
+          kind: "water_jet",
+          fromX: atkCx, fromY: atkCy,
+          toX: tgtCx, toY: tgtCy,
+          color: "#0ea5e9", accent: "#67e8f9",
+          intensity,
+          life: 0.58, maxLife: 0.58,
+          seed: Math.random() * 10
+        });
+        const dropCount = Math.round(14 * intensity);
+        for (let i = 0; i < dropCount; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = (110 + Math.random() * 190) * s * intensity;
+          this._spawnParticle({
+            x: tgtCx + (Math.random() - 0.5) * 24 * s,
+            y: tgtCy + (Math.random() - 0.5) * 20 * s,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 65 * s,
+            size: (6 + Math.random() * 6) * s * Math.min(1.3, intensity),
+            endSize: 2 * s,
+            life: 0.36 + Math.random() * 0.22,
+            maxLife: 0.58,
+            color: i % 3 === 0 ? "#e0f2fe" : i % 2 === 0 ? "#67e8f9" : "#3b82f6",
+            kind: "droplet", angle: ang, spin: 0
+          });
+        }
+        this._spawnImpactBurst(tgtCx, tgtCy, "#38bdf8", "#e0f2fe", { crit, effectiveness: eff, intensity });
+        triggerHitReaction(13, 0.18, false);
+        return;
+      }
+
+      if (archetype === "lightning") {
+        const bolt = this._buildLightningBolt(atkCx, atkCy, tgtCx, tgtCy, 64 * s * intensity, 4);
+        this.animState.effects.push({
+          kind: "lightning_bolt",
+          fromX: atkCx, fromY: atkCy,
+          toX: tgtCx, toY: tgtCy,
+          color: "#facc15", accent: "#e0f2fe",
+          intensity,
+          bolt,
+          regenAccum: 0,
+          life: 0.38, maxLife: 0.38
+        });
+        this._spawnImpactBurst(tgtCx, tgtCy, "#facc15", "#ffffff", { crit, effectiveness: eff, intensity });
+        this.animState.flashAlpha = Math.max(this.animState.flashAlpha, (crit ? 0.42 : 0.24) * Math.min(1.25, intensity));
+        this.animState.flashColor = "#fef9c3";
+        triggerHitReaction(16, 0.28, false);
+        return;
+      }
+
+      if (archetype === "ice") {
+        this.animState.effects.push({
+          kind: "ice_gust",
+          fromX: atkCx, fromY: atkCy,
+          toX: tgtCx, toY: tgtCy,
+          color: "#38bdf8", accent: "#e0f2fe",
+          intensity,
+          life: 0.62, maxLife: 0.62,
+          seed: Math.random() * 10
+        });
+        const crystCount = Math.round(12 * intensity);
+        for (let i = 0; i < crystCount; i++) {
+          const frac = i / Math.max(1, crystCount - 1);
+          const ox = atkCx + (tgtCx - atkCx) * (0.35 + frac * 0.65) + (Math.random() - 0.5) * 44 * s;
+          const oy = atkCy + (tgtCy - atkCy) * (0.35 + frac * 0.65) + (Math.random() - 0.5) * 40 * s;
+          this._spawnParticle({
+            x: ox, y: oy,
+            vx: (tgtCx - atkCx) * 0.25 + (Math.random() - 0.5) * 90 * s,
+            vy: (Math.random() - 0.5) * 90 * s - 24 * s,
+            size: (9 + Math.random() * 9) * s * Math.min(1.3, intensity),
+            endSize: 2 * s,
+            life: 0.46 + Math.random() * 0.28,
+            maxLife: 0.74,
+            color: i % 3 === 0 ? "#ffffff" : i % 2 === 0 ? "#bae6fd" : "#38bdf8",
+            kind: "crystal",
+            angle: Math.random() * Math.PI,
+            spin: (Math.random() - 0.5) * 6
+          });
+        }
+        this._spawnImpactBurst(tgtCx, tgtCy, "#7dd3fc", "#ffffff", { crit, effectiveness: eff, intensity });
+        triggerHitReaction(13, 0.20, false);
+        return;
+      }
+
+      if (archetype === "quake") {
+        this.animState.effects.push({
+          kind: "quake_wave",
+          x: tgtCx, y: tgtFootY,
+          color, accent: "#fde68a",
+          intensity,
+          life: 0.68, maxLife: 0.68
+        });
+        const rockCount = Math.min(14, Math.max(8, Math.round(9 * intensity)));
+        for (let i = 0; i < rockCount; i++) {
+          const spread = (Math.random() - 0.5) * 140 * (c.scaleX || 1) * Math.min(1.25, intensity);
+          this._spawnParticle({
+            x: tgtCx + spread * 0.4,
+            y: tgtFootY - 6 * s,
+            vx: spread * 1.15,
+            vy: -(190 + Math.random() * 140) * s * Math.min(1.3, intensity),
+            size: (8 + Math.random() * 9) * s * Math.min(1.25, intensity),
+            endSize: (6 + Math.random() * 5) * s,
+            life: 0.58 + Math.random() * 0.26,
+            maxLife: 0.84,
+            color: i % 3 === 0 ? "#d6b384" : i % 2 === 0 ? color : "#78532a",
+            kind: "rock",
+            angle: Math.random() * Math.PI * 2,
+            spin: (Math.random() - 0.5) * 8
+          });
+        }
+        for (let i = 0; i < 6; i++) {
+          this._spawnParticle({
+            x: tgtCx + (Math.random() - 0.5) * 110 * s,
+            y: tgtFootY - 8 * s,
+            vx: (Math.random() - 0.5) * 70 * s,
+            vy: -(35 + Math.random() * 45) * s,
+            size: (20 + Math.random() * 16) * s * intensity,
+            endSize: (46 + Math.random() * 20) * s * intensity,
+            life: 0.52 + Math.random() * 0.20,
+            maxLife: 0.72,
+            color: "#b89b6e",
+            kind: "plume", angle: 0, spin: 0
+          });
+        }
+        this.animState.cameraShake = Math.max(this.animState.cameraShake, Math.round(14 * intensity));
+        triggerHitReaction(16, 0.16, false);
+        return;
+      }
+
+      if (archetype === "slash") {
+        const slashCount = crit ? 3 : power >= 85 ? 3 : 2;
+        for (let i = 0; i < slashCount; i++) {
+          const baseAng = (targetEnemy ? -0.55 : 0.55) + (i - (slashCount - 1) / 2) * 0.42;
+          this._spawnParticle({
+            x: tgtCx + (i - 0.5) * 14 * s,
+            y: tgtCy + (i - 0.5) * 12 * s,
+            vx: 0, vy: 0,
+            size: (68 + i * 12) * s * intensity * (crit ? 1.18 : 1),
+            endSize: (96 + i * 14) * s * intensity * (crit ? 1.22 : 1),
+            life: 0.28 + i * 0.05,
+            maxLife: 0.38,
+            color: i === 0 ? "#ffffff" : i === 1 ? color : accent,
+            kind: "slash",
+            angle: baseAng,
+            spin: (targetEnemy ? 2.4 : -2.4)
+          });
+        }
+        this._spawnImpactBurst(tgtCx, tgtCy, color, accent, { crit, effectiveness: eff, intensity });
+        triggerHitReaction(14, 0.22, true);
+        return;
+      }
+
+      if (archetype === "beam") {
+        const isBeam = power >= 80 || crit;
+        // Anillo y brillo de carga en el atacante
         this._spawnParticle({
           x: atkCx, y: atkCy, vx: 0, vy: 0,
-          size: 46 * s, endSize: 10 * s,
+          size: 46 * s * Math.min(1.3, intensity), endSize: 10 * s,
           life: 0.22, maxLife: 0.22,
           color: accent, kind: "ring", angle: 0, spin: 0
         });
@@ -3328,11 +4007,11 @@ window.PokeAbyss = window.PokeAbyss || {};
           color,
           trailColor: accent,
           style: isBeam ? "beam" : "orb",
+          intensity,
           crit,
           effectiveness: eff,
           targetIsEnemy: targetEnemy
         });
-        // Sacudida inicial sutil si es crítico o supereficaz
         if (crit || eff > 1) {
           this.animState.cameraShake = Math.max(this.animState.cameraShake, crit ? 10 : 7);
           this.animState.flashAlpha = Math.max(this.animState.flashAlpha, crit ? 0.24 : 0.14);
@@ -3341,42 +4020,9 @@ window.PokeAbyss = window.PokeAbyss || {};
         return;
       }
 
-      // 3) FÍSICO / CORTE / CONTACTO: embestida + tajos luminosos + chispas direccionales
-      if (targetEnemy) {
-        this.animState.playerLunge = 1;
-        this.animState.shakeEnemy = Math.max(this.animState.shakeEnemy, crit ? 20 : 14);
-        this.animState.hitFlashEnemy = 1;
-      } else {
-        this.animState.enemyLunge = 1;
-        this.animState.shakePlayer = Math.max(this.animState.shakePlayer, crit ? 20 : 14);
-        this.animState.hitFlashPlayer = 1;
-      }
-
-      const slashCount = crit ? 3 : 2;
-      for (let i = 0; i < slashCount; i++) {
-        const baseAng = (targetEnemy ? -0.55 : 0.55) + (i - (slashCount - 1) / 2) * 0.42;
-        this._spawnParticle({
-          x: tgtCx + (i - 0.5) * 14 * s,
-          y: tgtCy + (i - 0.5) * 12 * s,
-          vx: 0, vy: 0,
-          size: (68 + i * 12) * s * (crit ? 1.2 : 1),
-          endSize: (96 + i * 14) * s * (crit ? 1.25 : 1),
-          life: 0.26 + i * 0.05,
-          maxLife: 0.36,
-          color: i === 0 ? "#ffffff" : i === 1 ? color : accent,
-          kind: "slash",
-          angle: baseAng,
-          spin: (targetEnemy ? 2.4 : -2.4)
-        });
-      }
-      this._spawnImpactBurst(tgtCx, tgtCy, color, accent, { crit, effectiveness: eff });
-      if (crit || eff > 1) {
-        this.animState.cameraShake = Math.max(this.animState.cameraShake, crit ? 18 : 11);
-        this.animState.flashAlpha = Math.max(this.animState.flashAlpha, crit ? 0.38 : 0.22);
-        this.animState.flashColor = crit ? "#fef08a" : color;
-      } else {
-        this.animState.cameraShake = Math.max(this.animState.cameraShake, 6);
-      }
+      // 10) TACKLE: embestida física + onda de impacto + chispas del tipo
+      this._spawnImpactBurst(tgtCx, tgtCy, color, accent, { crit, effectiveness: eff, intensity });
+      triggerHitReaction(14, 0.20, true);
     }
 
     triggerShieldBreakFx(color = "#fef08a", glitch = false) {
@@ -3429,6 +4075,33 @@ window.PokeAbyss = window.PokeAbyss || {};
     }
 
     _drawBossVortex(ctx, eX, eFootY, bossCenterY, scaleX, scaleY, t, bossAura, activeEnemy) {
+      let bossKey = null;
+      if (bossAura === "dark_aura") bossKey = "boss_yveltal";
+      else if (bossAura === "prism_barrier") bossKey = (activeEnemy && activeEnemy.bossPhase === "eclipse") ? "boss_necrozma_eclipse" : "boss_necrozma_light";
+      else if (bossAura === "inverse_reflex") bossKey = "boss_antiarceus";
+
+      const bossVideo = this._getBossLoopVideo(bossKey);
+      if (bossVideo) {
+        const vw = Math.round((bossKey === "boss_antiarceus" ? 360 : 320) * scaleX);
+        const vh = Math.round((bossKey === "boss_antiarceus" ? 300 : 260) * scaleY);
+        const tint = bossKey === "boss_antiarceus"
+          ? (this._getTypeColor(activeEnemy && activeEnemy.types && activeEnemy.types[0]) || "#a855f7")
+          : null;
+        this._drawVideoWithScreenAndTint(ctx, bossVideo, eX - vw * 0.5, bossCenterY - vh * 0.5, vw, vh, tint, 0.92);
+        // Pulso sutil en la plataforma para anclar al jefe
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        const pulse = 0.5 + 0.5 * Math.sin(t * 2.8);
+        const ringColor = bossKey === "boss_yveltal" ? "#dc2626" : bossKey === "boss_necrozma_eclipse" ? "#a855f7" : bossKey === "boss_necrozma_light" ? "#facc15" : (tint || "#22d3ee");
+        ctx.strokeStyle = this._hexToRgba(ringColor, 0.36 + pulse * 0.28);
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.ellipse(eX, eFootY, (116 + pulse * 10) * scaleX, (32 + pulse * 4) * scaleY, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+        return;
+      }
+
       if (bossAura === "dark_aura") {
         const shieldsLeft = getBossShieldsRemaining(activeEnemy);
         const critical = shieldsLeft === 1;
@@ -3488,7 +4161,7 @@ window.PokeAbyss = window.PokeAbyss || {};
         }
         ctx.restore();
 
-        // Aura en la plataforma + brasas flotantes
+        // Aura en la plataforma + brasas flotantes con brillo radial suave
         ctx.save();
         ctx.globalCompositeOperation = "lighter";
         const rx = (critical ? 138 : 116) * scaleX * (1 + pulse * 0.08);
@@ -3511,10 +4184,8 @@ window.PokeAbyss = window.PokeAbyss || {};
           const ex = eX + Math.sin(t * 2.1 + i * 2.4) * (critical ? 102 : 80) * scaleX;
           const ey = eFootY - phase * (critical ? 185 : 140) * scaleY;
           const ea = (1 - phase) * (critical ? 0.88 : 0.60);
-          ctx.fillStyle = i % 3 === 0 ? `rgba(254, 202, 202, ${ea})` : i % 3 === 1 ? `rgba(239, 68, 68, ${ea})` : `rgba(127, 29, 29, ${ea})`;
-          ctx.beginPath();
-          ctx.arc(ex, ey, (critical ? 3.5 : 2.6) * scaleY, 0, Math.PI * 2);
-          ctx.fill();
+          const col = i % 3 === 0 ? "#fecaca" : i % 3 === 1 ? "#ef4444" : "#991b1b";
+          this._drawSoftGlow(ctx, ex, ey, (critical ? 9 : 7) * scaleY, col, ea, i % 3 === 0);
         }
         ctx.restore();
       } else if (bossAura === "prism_barrier") {
@@ -3594,7 +4265,7 @@ window.PokeAbyss = window.PokeAbyss || {};
         }
         ctx.restore();
 
-        // Aura en plataforma + partículas orbitales
+        // Aura en plataforma + partículas orbitales con brillo radial suave
         ctx.save();
         ctx.globalCompositeOperation = "lighter";
         const rx = (isEclipse ? 130 : 122) * scaleX * (1 + pulse * 0.07);
@@ -3624,12 +4295,10 @@ window.PokeAbyss = window.PokeAbyss || {};
           const lift = ((t * (isEclipse ? 38 : 26) + i * 19) % 160) * scaleY;
           const py = eFootY - 12 * scaleY - lift;
           const pa = 0.32 + 0.6 * Math.abs(Math.sin(t * (isEclipse ? 4.2 : 2.6) + i));
-          ctx.fillStyle = isEclipse
-            ? (i % 2 === 0 ? `rgba(192,132,252,${pa})` : `rgba(34,211,238,${pa})`)
-            : (i % 2 === 0 ? `rgba(254,240,138,${pa})` : `rgba(251,191,36,${pa})`);
-          ctx.beginPath();
-          ctx.arc(orbitX, py, (isEclipse ? 3.2 : 2.8) * scaleY, 0, Math.PI * 2);
-          ctx.fill();
+          const col = isEclipse
+            ? (i % 2 === 0 ? "#c084fc" : "#22d3ee")
+            : (i % 2 === 0 ? "#fef08a" : "#fbbf24");
+          this._drawSoftGlow(ctx, orbitX, py, (isEclipse ? 8.5 : 7.5) * scaleY, col, pa, true);
         }
         ctx.restore();
       } else if (bossAura === "inverse_reflex") {
@@ -3693,16 +4362,14 @@ window.PokeAbyss = window.PokeAbyss || {};
         }
         if (typeof ctx.setLineDash === "function") ctx.setLineDash([]);
 
-        // 18 partículas luminosas orbitando
+        // 18 partículas luminosas orbitando con halo radial suave
         for (let i = 0; i < 18; i++) {
           const ang = t * 1.65 + (i / 18) * Math.PI * 2;
           const ox = Math.cos(ang) * portalR * 0.86;
           const oy = Math.sin(ang) * portalR * 0.42;
-          ctx.fillStyle = i % 3 === 0 ? col1 : i % 3 === 1 ? col2 : "#fef08a";
-          ctx.globalAlpha = 0.58 + 0.4 * Math.abs(Math.sin(t * 3 + i));
-          ctx.beginPath();
-          ctx.arc(ox, oy, 3.6 * scaleY, 0, Math.PI * 2);
-          ctx.fill();
+          const col = i % 3 === 0 ? col1 : i % 3 === 1 ? col2 : "#fef08a";
+          const oa = 0.58 + 0.4 * Math.abs(Math.sin(t * 3 + i));
+          this._drawSoftGlow(ctx, ox, oy, 9 * scaleY, col, oa, true);
         }
         ctx.restore();
 
@@ -3724,75 +4391,327 @@ window.PokeAbyss = window.PokeAbyss || {};
 
     _updateAndDrawCombatFx(ctx, dt) {
       const s = this._lastCoords.scaleY || 1;
+      const vidFx = this.animState.videoEffects || (this.animState.videoEffects = []);
+      const fx = this.animState.effects || (this.animState.effects = []);
       const projs = this.animState.projectiles;
       const parts = this.animState.particles;
 
-      if (!projs.length && !parts.length) return;
+      if (!vidFx.length && !fx.length && !projs.length && !parts.length) return;
+
+      // 0) Vídeos reales reutilizables (assets/vfx/*.webm/.mp4) con mezcla "screen" + tinte opcional
+      for (let i = vidFx.length - 1; i >= 0; i--) {
+        const v = vidFx[i];
+        v.life -= dt;
+        const ended = v.video && v.video.ended;
+        if (v.life <= 0 || ended) {
+          if (v.video && typeof v.video.pause === "function") {
+            try { v.video.pause(); } catch (_) {}
+          }
+          vidFx.splice(i, 1);
+          continue;
+        }
+        const frac = Math.max(0, Math.min(1, v.life / Math.max(0.001, v.maxLife)));
+        const fade = Math.min(1, frac * 3.5);
+        if (v.directional) {
+          const beamLen = v.dist * Math.max(0.85, Math.min(1.25, v.intensity * 0.92));
+          const beamH = 132 * s * Math.max(0.65, Math.min(1.45, v.intensity));
+          ctx.save();
+          ctx.translate(v.fromX, v.fromY);
+          ctx.rotate(v.angle);
+          this._drawVideoWithScreenAndTint(ctx, v.video, -16 * s, -beamH * 0.5, beamLen + 32 * s, beamH, v.tintColor, fade);
+          ctx.restore();
+        } else {
+          const sz = (v.archetype === "quake" ? 270 : v.archetype === "status" ? 220 : 210) * s * Math.max(0.7, Math.min(1.45, v.intensity));
+          this._drawVideoWithScreenAndTint(ctx, v.video, v.cx - sz * 0.5, v.cy - sz * 0.5, sz, sz, v.tintColor, fade);
+        }
+      }
+
+      if (!fx.length && !projs.length && !parts.length) return;
 
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
 
-      // 1) Proyectiles especiales (orbes / haces de energía)
+      // 1) Efectos orgánicos por arquetipo (Bézier, gradientes radiales, rayos recursivos, ondas)
+      for (let i = fx.length - 1; i >= 0; i--) {
+        const e = fx[i];
+        e.life -= dt;
+        if (e.life <= 0) {
+          fx.splice(i, 1);
+          continue;
+        }
+        const frac = Math.max(0, Math.min(1, e.life / Math.max(0.001, e.maxLife)));
+        const prog = 1 - frac;
+        const int = Math.max(0.6, Math.min(1.6, e.intensity || 1));
+
+        if (e.kind === "drain_stream") {
+          const dx = e.toX - e.fromX;
+          const dy = e.toY - e.fromY;
+          const len = Math.hypot(dx, dy) || 1;
+          const nx = -dy / len;
+          const ny = dx / len;
+          const headP = Math.min(1, prog * 1.45);
+          const tailP = Math.max(0, prog * 1.25 - 0.55);
+
+          // 3 zarcillos ondulantes que fluyen DEL defensor HACIA el atacante
+          for (let k = 0; k < 3; k++) {
+            const side = k === 0 ? 0 : k === 1 ? 1 : -1;
+            const amp = (28 + k * 14) * s * int * Math.sin(prog * 9 + k * 2.1 + (e.seed || 0));
+            const sx = e.fromX + dx * tailP;
+            const sy = e.fromY + dy * tailP;
+            const ex = e.fromX + dx * headP;
+            const ey = e.fromY + dy * headP;
+            const cpx = (sx + ex) * 0.5 + nx * (side * 34 * s + amp);
+            const cpy = (sy + ey) * 0.5 + ny * (side * 34 * s + amp);
+            ctx.save();
+            ctx.globalAlpha = frac * (k === 0 ? 0.85 : 0.62);
+            ctx.strokeStyle = k === 0 ? "#bbf7d0" : k === 1 ? e.color : e.accent;
+            ctx.lineWidth = (k === 0 ? 7 : 4.5) * s * int * frac;
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(sx, sy);
+            ctx.quadraticCurveTo(cpx, cpy, ex, ey);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // Orbe suave viajando hacia el atacante + pulso de curación al llegar
+          const bx = e.fromX + dx * headP;
+          const by = e.fromY + dy * headP;
+          this._drawSoftGlow(ctx, bx, by, 22 * s * int, e.color, frac * 0.9, true);
+          if (prog > 0.35) {
+            this._drawSoftGlow(ctx, e.toX, e.toY, 48 * s * Math.min(1.25, int) * (prog - 0.25), e.accent, frac * 0.72, false);
+          }
+        } else if (e.kind === "flame_jet") {
+          const dx = e.toX - e.fromX;
+          const dy = e.toY - e.fromY;
+          const len = Math.hypot(dx, dy) || 1;
+          const nx = -dy / len;
+          const ny = dx / len;
+          const reach = Math.min(1, prog * 2.2);
+          const tx = e.fromX + dx * reach;
+          const ty = e.fromY + dy * reach;
+
+          // Lenguas de fuego en capas (carmesí -> naranja -> dorado -> blanco)
+          const layers = [
+            { col: "#b91c1c", w: 46, a: 0.52, sway: 32 },
+            { col: "#f97316", w: 30, a: 0.74, sway: 22 },
+            { col: "#fde047", w: 16, a: 0.90, sway: 12 },
+            { col: "#ffffff", w: 7, a: 0.92, sway: 6 }
+          ];
+          layers.forEach((ly, idx) => {
+            const wave = Math.sin(prog * 18 + idx * 1.7 + (e.seed || 0)) * ly.sway * s * int;
+            ctx.save();
+            ctx.globalAlpha = frac * ly.a;
+            ctx.strokeStyle = ly.col;
+            ctx.lineWidth = Math.max(2, ly.w * s * int * (0.45 + frac * 0.65));
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(e.fromX, e.fromY);
+            ctx.quadraticCurveTo(
+              e.fromX + dx * 0.45 * reach + nx * wave,
+              e.fromY + dy * 0.45 * reach + ny * wave - 16 * s * int,
+              tx,
+              ty + Math.cos(prog * 14 + idx) * 8 * s
+            );
+            ctx.stroke();
+            ctx.restore();
+          });
+          this._drawSoftGlow(ctx, tx, ty, 58 * s * int * (0.7 + frac * 0.4), "#f97316", frac * 0.88, true);
+        } else if (e.kind === "water_jet") {
+          const dx = e.toX - e.fromX;
+          const dy = e.toY - e.fromY;
+          const len = Math.hypot(dx, dy) || 1;
+          const nx = -dy / len;
+          const ny = dx / len;
+          const reach = Math.min(1, prog * 2.4);
+          const tx = e.fromX + dx * reach;
+          const ty = e.fromY + dy * reach;
+
+          const layers = [
+            { col: "#0284c7", w: 40, a: 0.60, sway: 24 },
+            { col: "#38bdf8", w: 26, a: 0.78, sway: -16 },
+            { col: "#e0f2fe", w: 12, a: 0.92, sway: 10 }
+          ];
+          layers.forEach((ly, idx) => {
+            const wave = Math.sin(prog * 20 + idx * 2.0 + (e.seed || 0)) * ly.sway * s * int;
+            ctx.save();
+            ctx.globalAlpha = frac * ly.a;
+            ctx.strokeStyle = ly.col;
+            ctx.lineWidth = Math.max(2, ly.w * s * int * (0.5 + frac * 0.55));
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(e.fromX, e.fromY);
+            ctx.quadraticCurveTo(
+              e.fromX + dx * 0.5 * reach + nx * wave,
+              e.fromY + dy * 0.5 * reach + ny * wave,
+              tx, ty
+            );
+            ctx.stroke();
+            ctx.restore();
+          });
+          this._drawSoftGlow(ctx, tx, ty, 50 * s * int, "#67e8f9", frac * 0.82, true);
+        } else if (e.kind === "lightning_bolt") {
+          e.regenAccum = (e.regenAccum || 0) + dt;
+          if (e.regenAccum >= 0.065) {
+            e.regenAccum = 0;
+            e.bolt = this._buildLightningBolt(e.fromX, e.fromY, e.toX, e.toY, 64 * s * int, 4);
+          }
+          const drawPoly = (pts, col, lw, a) => {
+            if (!pts || pts.length < 2) return;
+            ctx.save();
+            ctx.globalAlpha = a;
+            ctx.strokeStyle = col;
+            ctx.lineWidth = lw;
+            ctx.lineJoin = "round";
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(pts[0].x, pts[0].y);
+            for (let k = 1; k < pts.length; k++) ctx.lineTo(pts[k].x, pts[k].y);
+            ctx.stroke();
+            ctx.restore();
+          };
+          if (e.bolt) {
+            const flicker = 0.72 + Math.random() * 0.28;
+            drawPoly(e.bolt.main, "#facc15", 13 * s * int * frac, frac * 0.48 * flicker);
+            drawPoly(e.bolt.main, "#fde047", 6.5 * s * int * frac, frac * 0.82 * flicker);
+            drawPoly(e.bolt.main, "#ffffff", 2.8 * s * int, frac * 0.96 * flicker);
+            (e.bolt.forks || []).forEach(fp => {
+              drawPoly(fp, "#facc15", 4.5 * s * int * frac, frac * 0.52 * flicker);
+              drawPoly(fp, "#ffffff", 1.8 * s * int, frac * 0.75 * flicker);
+            });
+          }
+          this._drawSoftGlow(ctx, e.toX, e.toY, 72 * s * int * (0.65 + frac * 0.4), "#fef08a", frac * 0.85, true);
+        } else if (e.kind === "ice_gust") {
+          const dx = e.toX - e.fromX;
+          const dy = e.toY - e.fromY;
+          const len = Math.hypot(dx, dy) || 1;
+          const nx = -dy / len;
+          const ny = dx / len;
+          const reach = Math.min(1, prog * 2.1);
+          for (let k = 0; k < 3; k++) {
+            const wave = Math.sin(prog * 10 + k * 2.2 + (e.seed || 0)) * (26 + k * 10) * s * int;
+            const ex = e.fromX + dx * reach;
+            const ey = e.fromY + dy * reach;
+            ctx.save();
+            ctx.globalAlpha = frac * (0.48 - k * 0.10);
+            ctx.strokeStyle = k === 0 ? "#e0f2fe" : k === 1 ? "#7dd3fc" : "#38bdf8";
+            ctx.lineWidth = (18 - k * 4) * s * int * frac;
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(e.fromX, e.fromY);
+            ctx.quadraticCurveTo(
+              e.fromX + dx * 0.48 * reach + nx * wave,
+              e.fromY + dy * 0.48 * reach + ny * wave,
+              ex, ey
+            );
+            ctx.stroke();
+            ctx.restore();
+          }
+          this._drawSoftGlow(ctx, e.toX, e.toY, 54 * s * int, "#bae6fd", frac * 0.78, true);
+        } else if (e.kind === "quake_wave") {
+          for (let r = 0; r < 3; r++) {
+            const rp = Math.max(0, Math.min(1, prog * 1.4 - r * 0.18));
+            if (rp <= 0) continue;
+            const rx = (28 + rp * 145) * s * int;
+            const ry = (10 + rp * 44) * s * int;
+            ctx.save();
+            ctx.globalAlpha = (1 - rp) * 0.78;
+            ctx.strokeStyle = r === 0 ? e.accent : e.color;
+            ctx.lineWidth = Math.max(1.5, (7.5 - r * 1.8) * (1 - rp) * s);
+            ctx.beginPath();
+            ctx.ellipse(e.x, e.y, rx, ry, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+          this._drawSoftGlow(ctx, e.x, e.y, 70 * s * int * (0.4 + prog * 0.6), e.color, frac * 0.42, false);
+        } else if (e.kind === "status_spiral") {
+          const lift = prog * 150 * s;
+          for (let k = 0; k < 2; k++) {
+            const a0 = prog * 7 + k * Math.PI;
+            const r = 46 * s * (1 - prog * 0.25);
+            const sx = e.x + Math.cos(a0) * r;
+            const sy = e.footY - lift * 0.35;
+            const cx = e.x + Math.cos(a0 + 2.1) * r * 1.25;
+            const cy = e.footY - lift * 0.78;
+            const ex = e.x + Math.cos(a0 + 4.1) * r * 0.75;
+            const ey = e.footY - lift * 1.18;
+            ctx.save();
+            ctx.globalAlpha = frac * 0.72;
+            ctx.strokeStyle = k === 0 ? e.color : e.accent;
+            ctx.lineWidth = 4.5 * s * frac;
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(sx, sy);
+            ctx.quadraticCurveTo(cx, cy, ex, ey);
+            ctx.stroke();
+            ctx.restore();
+          }
+          this._drawSoftGlow(ctx, e.x, e.footY - lift * 0.45, 58 * s, e.color, frac * 0.38, false);
+        }
+      }
+
+      // 2) Proyectiles especiales orgánicos (orbes / haces de energía con gradientes suaves)
       for (let i = projs.length - 1; i >= 0; i--) {
         const pr = projs[i];
         pr.progress += pr.speed * dt;
         const p = Math.min(1, pr.progress);
+        const pInt = Math.max(0.6, Math.min(1.6, pr.intensity || 1));
         const arcLift = pr.style === "beam" ? 0 : Math.sin(p * Math.PI) * 28 * s;
         const x = pr.fromX + (pr.toX - pr.fromX) * p;
         const y = pr.fromY + (pr.toY - pr.fromY) * p - arcLift;
 
         if (pr.style === "beam") {
-          const tailP = Math.max(0, p - 0.52);
+          const tailP = Math.max(0, p - 0.56);
           const tx = pr.fromX + (pr.toX - pr.fromX) * tailP;
           const ty = pr.fromY + (pr.toY - pr.fromY) * tailP;
+          const midX = (tx + x) * 0.5;
+          const midY = (ty + y) * 0.5 + Math.sin(p * 24) * 6 * s;
+          ctx.save();
+          ctx.lineCap = "round";
           ctx.strokeStyle = pr.color;
-          ctx.lineWidth = (pr.crit ? 22 : 16) * s;
-          ctx.globalAlpha = 0.65;
+          ctx.lineWidth = (pr.crit ? 26 : 18) * s * pInt;
+          ctx.globalAlpha = 0.54;
           ctx.beginPath();
           ctx.moveTo(tx, ty);
-          ctx.lineTo(x, y);
+          ctx.quadraticCurveTo(midX, midY, x, y);
+          ctx.stroke();
+          ctx.strokeStyle = pr.trailColor;
+          ctx.lineWidth = (pr.crit ? 14 : 10) * s * pInt;
+          ctx.globalAlpha = 0.78;
+          ctx.beginPath();
+          ctx.moveTo(tx, ty);
+          ctx.quadraticCurveTo(midX, midY, x, y);
           ctx.stroke();
           ctx.strokeStyle = "#ffffff";
-          ctx.lineWidth = (pr.crit ? 9 : 6) * s;
-          ctx.globalAlpha = 0.92;
+          ctx.lineWidth = (pr.crit ? 7 : 5) * s * pInt;
+          ctx.globalAlpha = 0.94;
           ctx.beginPath();
           ctx.moveTo(tx, ty);
-          ctx.lineTo(x, y);
+          ctx.quadraticCurveTo(midX, midY, x, y);
           ctx.stroke();
+          ctx.restore();
+          this._drawSoftGlow(ctx, x, y, 30 * s * pInt, pr.color, 0.92, true);
         } else {
-          // Estela + orbe brillante
+          // Estela de halos radiales suaves + orbe luminoso
           for (let tr = 1; tr <= 3; tr++) {
-            const tp = Math.max(0, p - tr * 0.06);
+            const tp = Math.max(0, p - tr * 0.065);
             const tLift = Math.sin(tp * Math.PI) * 28 * s;
             const tx = pr.fromX + (pr.toX - pr.fromX) * tp;
             const ty = pr.fromY + (pr.toY - pr.fromY) * tp - tLift;
-            ctx.fillStyle = tr === 1 ? pr.trailColor : pr.color;
-            ctx.globalAlpha = 0.55 - tr * 0.14;
-            ctx.beginPath();
-            ctx.arc(tx, ty, (13 - tr * 2.5) * s, 0, Math.PI * 2);
-            ctx.fill();
+            this._drawSoftGlow(ctx, tx, ty, (20 - tr * 3.5) * s * pInt, tr === 1 ? pr.trailColor : pr.color, 0.62 - tr * 0.14, false);
           }
-          ctx.fillStyle = pr.color;
-          ctx.globalAlpha = 0.85;
-          ctx.beginPath();
-          ctx.arc(x, y, 16 * s, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = "#ffffff";
-          ctx.globalAlpha = 0.95;
-          ctx.beginPath();
-          ctx.arc(x, y, 8 * s, 0, Math.PI * 2);
-          ctx.fill();
+          this._drawSoftGlow(ctx, x, y, 28 * s * pInt, pr.color, 0.95, true);
         }
 
-        // Dejar estela ligera de chispas/motas
+        // Dejar estela ligera de motas suaves
         if (Math.random() < 0.65) {
           this._spawnParticle({
             x: x + (Math.random() - 0.5) * 14 * s,
             y: y + (Math.random() - 0.5) * 14 * s,
             vx: (Math.random() - 0.5) * 40 * s,
             vy: (Math.random() - 0.5) * 40 * s,
-            size: (3.5 + Math.random() * 3.5) * s,
-            endSize: 0.5 * s,
+            size: (4.5 + Math.random() * 4) * s,
+            endSize: 0.8 * s,
             life: 0.22 + Math.random() * 0.12,
             maxLife: 0.34,
             color: Math.random() < 0.5 ? pr.trailColor : pr.color,
@@ -3811,18 +4730,21 @@ window.PokeAbyss = window.PokeAbyss || {};
           this.animState.cameraShake = Math.max(this.animState.cameraShake, pr.crit ? 18 : pr.effectiveness > 1 ? 12 : 7);
           this.animState.flashAlpha = Math.max(this.animState.flashAlpha, pr.crit ? 0.36 : pr.effectiveness > 1 ? 0.22 : 0.10);
           this.animState.flashColor = pr.crit ? "#fef08a" : pr.color;
-          this._spawnImpactBurst(pr.toX, pr.toY, pr.color, pr.trailColor, { crit: pr.crit, effectiveness: pr.effectiveness });
+          this._spawnImpactBurst(pr.toX, pr.toY, pr.color, pr.trailColor, { crit: pr.crit, effectiveness: pr.effectiveness, intensity: pInt });
           projs.splice(i, 1);
         }
       }
 
-      // 2) Partículas (spark, orb, ring, shard, slash)
+      // 3) Partículas orgánicas (ring, spark, shard, slash, orb, plume, droplet, crystal, rock)
       for (let i = parts.length - 1; i >= 0; i--) {
         const pt = parts[i];
         pt.life -= dt;
         if (pt.life <= 0) {
           parts.splice(i, 1);
           continue;
+        }
+        if (pt.kind === "rock" || pt.kind === "droplet") {
+          pt.vy += 420 * s * dt;
         }
         pt.x += pt.vx * dt;
         pt.y += pt.vy * dt;
@@ -3844,6 +4766,7 @@ window.PokeAbyss = window.PokeAbyss || {};
           const dy = Math.sin(pt.angle) * len;
           ctx.strokeStyle = pt.color;
           ctx.lineWidth = Math.max(1.5, 3.2 * frac * s);
+          ctx.lineCap = "round";
           ctx.beginPath();
           ctx.moveTo(pt.x - dx * 0.5, pt.y - dy * 0.5);
           ctx.lineTo(pt.x + dx * 0.5, pt.y + dy * 0.5);
@@ -3863,27 +4786,69 @@ window.PokeAbyss = window.PokeAbyss || {};
           ctx.fill();
           ctx.restore();
         } else if (pt.kind === "slash") {
+          // Media luna afilada con curvas Bézier (extremos puntiagudos)
           ctx.save();
           ctx.translate(pt.x, pt.y);
           ctx.rotate(pt.angle);
-          ctx.strokeStyle = pt.color;
-          ctx.lineWidth = Math.max(2, (7.5 * frac) * s);
-          ctx.beginPath();
-          ctx.arc(0, 0, Math.max(8, curSize * 0.65), -0.95, 0.95);
-          ctx.stroke();
-          ctx.restore();
-        } else {
-          // "orb"
-          const r = Math.max(1.5, curSize);
+          const r = Math.max(12, curSize * 0.65);
+          const w = Math.max(4, 15 * frac * s);
           ctx.fillStyle = pt.color;
           ctx.beginPath();
-          ctx.arc(pt.x, pt.y, r * 1.6, 0, Math.PI * 2);
+          ctx.moveTo(-r * 0.9, -r * 0.25);
+          ctx.quadraticCurveTo(0, -r * 0.75 - w, r * 0.9, -r * 0.25);
+          ctx.quadraticCurveTo(0, -r * 0.45 + w * 0.45, -r * 0.9, -r * 0.25);
+          ctx.closePath();
           ctx.fill();
-          ctx.fillStyle = "#ffffff";
-          ctx.globalAlpha = Math.max(0, Math.min(1, frac * 0.9));
+          ctx.restore();
+        } else if (pt.kind === "plume") {
+          this._drawSoftGlow(ctx, pt.x, pt.y, Math.max(4, curSize), pt.color, frac * 0.72, false);
+        } else if (pt.kind === "droplet") {
+          ctx.save();
+          ctx.translate(pt.x, pt.y);
+          ctx.rotate(Math.atan2(pt.vy, pt.vx) + Math.PI * 0.5);
+          const sz = Math.max(2.5, curSize);
+          ctx.fillStyle = pt.color;
           ctx.beginPath();
-          ctx.arc(pt.x, pt.y, r * 0.65, 0, Math.PI * 2);
+          ctx.moveTo(0, -sz * 1.5);
+          ctx.quadraticCurveTo(sz * 0.95, 0, 0, sz * 0.85);
+          ctx.quadraticCurveTo(-sz * 0.95, 0, 0, -sz * 1.5);
+          ctx.closePath();
           ctx.fill();
+          ctx.restore();
+        } else if (pt.kind === "crystal") {
+          ctx.save();
+          ctx.translate(pt.x, pt.y);
+          ctx.rotate(pt.angle);
+          const sz = Math.max(3, curSize);
+          ctx.fillStyle = pt.color;
+          ctx.beginPath();
+          for (let k = 0; k < 6; k++) {
+            const ka = (k * Math.PI) / 3;
+            const kr = k % 2 === 0 ? sz * 1.25 : sz * 0.65;
+            if (k === 0) ctx.moveTo(Math.cos(ka) * kr, Math.sin(ka) * kr);
+            else ctx.lineTo(Math.cos(ka) * kr, Math.sin(ka) * kr);
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        } else if (pt.kind === "rock") {
+          ctx.save();
+          ctx.translate(pt.x, pt.y);
+          ctx.rotate(pt.angle);
+          const sz = Math.max(3, curSize);
+          ctx.fillStyle = pt.color;
+          ctx.beginPath();
+          ctx.moveTo(0, -sz * 1.15);
+          ctx.lineTo(sz * 0.95, -sz * 0.35);
+          ctx.lineTo(sz * 0.72, sz * 0.85);
+          ctx.lineTo(-sz * 0.65, sz * 0.95);
+          ctx.lineTo(-sz * 1.05, -sz * 0.15);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        } else {
+          // "orb": brillo radial suave (sin círculos sólidos planos)
+          this._drawSoftGlow(ctx, pt.x, pt.y, Math.max(3.5, curSize * 2.1), pt.color, frac * 0.92, true);
         }
       }
 
@@ -4251,6 +5216,8 @@ window.PokeAbyss = window.PokeAbyss || {};
           bossOffY = Math.sin(t * 2.0) * 9 * scaleY;
           bossScale = 1 + Math.sin(t * 2.6) * 0.02;
           this._drawBossVortex(ctx, eX, eFootY, bossCenterY + bossOffY, scaleX, scaleY, t, bossAura, activeEnemy);
+        } else {
+          this._pauseActiveBossVideo();
         }
 
         // Decay de embestidas (lunge) y flash blanco de impacto
@@ -9460,6 +10427,7 @@ window.PokeAbyss = window.PokeAbyss || {};
               const isHealMove = !!move.healPct;
               const isSelfBuff = !!(move.healPct || move.focusEnergy || move.selfBoost);
               this.renderer.triggerAttackFx(move.type, attackerIsPlayer, {
+                move,
                 cat: "status",
                 isHeal: isHealMove,
                 isSelfMove: isSelfBuff
@@ -9524,6 +10492,7 @@ window.PokeAbyss = window.PokeAbyss || {};
             });
 
             this.renderer.triggerAttackFx(move.type, attackerIsPlayer, {
+              move,
               cat: move.cat,
               power: move.power,
               crit: res.crit,
