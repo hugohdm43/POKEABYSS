@@ -2966,8 +2966,8 @@ window.PokeAbyss = window.PokeAbyss || {};
       this.animState = {
         shakePlayer: 0,
         shakeEnemy: 0,
-        fxType: null,
-        fxTimer: 0,
+        particles: [],
+        projectiles: [],
         ballProgress: 0,
         ballActive: false,
         enemyAlpha: 1,
@@ -2975,9 +2975,17 @@ window.PokeAbyss = window.PokeAbyss || {};
         cameraZoom: 1,
         cameraShake: 0,
         flashTimer: 0,
+        flashAlpha: 0,
         flashColor: "#ffffff",
-        glitchTimer: 0
+        glitchTimer: 0,
+        playerLunge: 0,
+        enemyLunge: 0,
+        hitFlashPlayer: 0,
+        hitFlashEnemy: 0,
+        lastFrameTs: 0
       };
+      this.MAX_PARTICLES = 90;
+      this._lastCoords = { pX: 400, pFootY: 436, eX: 595, eFootY: 254, eSize: 176, pSize: 196, scaleX: 1, scaleY: 1 };
       this._preloadPromise = null;
     }
 
@@ -3163,25 +3171,723 @@ window.PokeAbyss = window.PokeAbyss || {};
       this.animState.playerAlpha = 1;
     }
 
-    triggerAttackFx(moveType, targetIsEnemy) {
-      this.animState.fxType = moveType || "Normal";
-      this.animState.fxTimer = 18;
-      this.animState.fxTargetIsEnemy = !!targetIsEnemy;
-      if (targetIsEnemy) this.animState.shakeEnemy = 14;
-      else this.animState.shakePlayer = 14;
+    _spawnParticle(p) {
+      const list = this.animState.particles;
+      if (list.length >= this.MAX_PARTICLES) {
+        const dropIdx = list.findIndex(x => x.kind !== "ring");
+        list.splice(dropIdx !== -1 ? dropIdx : 0, 1);
+      }
+      list.push(p);
+    }
+
+    _getNeonAccent(moveType, crit = false, effectiveness = 1) {
+      if (crit) return "#fde047";
+      if (effectiveness > 1) return "#67e8f9";
+      if (moveType === "Siniestro" || moveType === "Fantasma" || moveType === "Psíquico" || moveType === "Veneno") return "#c084fc";
+      if (moveType === "Fuego" || moveType === "Lucha" || moveType === "Eléctrico") return "#fde047";
+      if (moveType === "Agua" || moveType === "Hielo" || moveType === "Volador") return "#67e8f9";
+      return "#fef08a";
+    }
+
+    _spawnImpactBurst(cx, cy, color, accent, options = {}) {
+      const s = this._lastCoords.scaleY || 1;
+      const crit = !!options.crit;
+      const superEff = (options.effectiveness || 1) > 1;
+      const intensity = (crit ? 1.35 : 1) * (superEff ? 1.15 : 1);
+
+      // Anillo expansivo (doble anillo en crítico o supereficaz)
+      this._spawnParticle({
+        x: cx, y: cy, vx: 0, vy: 0,
+        size: 16 * s, endSize: (crit || superEff ? 128 : 94) * s,
+        life: 0.42, maxLife: 0.42,
+        color, kind: "ring", angle: 0, spin: 0
+      });
+      if (crit || superEff) {
+        this._spawnParticle({
+          x: cx, y: cy, vx: 0, vy: 0,
+          size: 8 * s, endSize: 162 * s,
+          life: 0.56, maxLife: 0.56,
+          color: accent, kind: "ring", angle: 0, spin: 0
+        });
+      }
+
+      // Chispas direccionales
+      const sparkCount = crit ? 18 : superEff ? 14 : 11;
+      for (let i = 0; i < sparkCount; i++) {
+        const ang = (Math.PI * 2 * i) / sparkCount + (Math.random() - 0.5) * 0.45;
+        const spd = (150 + Math.random() * 210) * s * intensity;
+        this._spawnParticle({
+          x: cx, y: cy,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          size: (7 + Math.random() * 8) * s,
+          endSize: 0,
+          life: 0.28 + Math.random() * 0.24,
+          maxLife: 0.52,
+          color: i % 3 === 0 ? "#ffffff" : i % 2 === 0 ? color : accent,
+          kind: "spark",
+          angle: ang,
+          spin: 0
+        });
+      }
+
+      // Fragmentos luminosos en críticos o supereficaces
+      if (crit || superEff) {
+        const shardCount = crit ? 8 : 5;
+        for (let i = 0; i < shardCount; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = (120 + Math.random() * 170) * s;
+          this._spawnParticle({
+            x: cx, y: cy,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 45 * s,
+            size: (6 + Math.random() * 6) * s,
+            endSize: 1 * s,
+            life: 0.42 + Math.random() * 0.28,
+            maxLife: 0.70,
+            color: i % 2 === 0 ? accent : color,
+            kind: "shard",
+            angle: ang,
+            spin: (Math.random() - 0.5) * 9
+          });
+        }
+      }
+    }
+
+    triggerAttackFx(moveType, targetIsEnemy, options = {}) {
+      const mType = moveType || "Normal";
+      const color = TYPE_COLORS[mType] || "#fbbf24";
+      const crit = !!options.crit;
+      const eff = options.effectiveness !== undefined ? options.effectiveness : 1;
+      const cat = options.cat || "physical";
+      const power = Number(options.power) || 60;
+      const accent = this._getNeonAccent(mType, crit, eff);
+      const c = this._lastCoords;
+      const s = c.scaleY || 1;
+
+      const eCx = c.eX;
+      const eCy = c.eFootY - (c.eSize || 176) * 0.42;
+      const pCx = c.pX;
+      const pCy = c.pFootY - (c.pSize || 196) * 0.44;
+      const targetEnemy = !!targetIsEnemy;
+      const atkCx = targetEnemy ? pCx : eCx;
+      const atkCy = targetEnemy ? pCy : eCy;
+      const tgtCx = targetEnemy ? eCx : pCx;
+      const tgtCy = targetEnemy ? eCy : pCy;
+
+      // 1) ESTADO / BUFF / CURA: anillos ascendentes y motas brillantes
+      if (cat === "status" || options.isHeal || options.isSelfMove) {
+        const focusOnSelf = !!(options.isHeal || options.isSelfMove);
+        const fxX = focusOnSelf ? atkCx : tgtCx;
+        const fxBaseY = (focusOnSelf ? (targetEnemy ? c.pFootY : c.eFootY) : (targetEnemy ? c.eFootY : c.pFootY));
+        const fxColor = options.isHeal ? "#4ade80" : color;
+        const fxAccent = options.isHeal ? "#fef08a" : accent;
+        for (let r = 0; r < 2; r++) {
+          this._spawnParticle({
+            x: fxX, y: fxBaseY - (18 + r * 32) * s,
+            vx: 0, vy: -95 * s,
+            size: (44 + r * 14) * s, endSize: (78 + r * 16) * s,
+            life: 0.56 + r * 0.14, maxLife: 0.70,
+            color: r === 0 ? fxColor : fxAccent,
+            kind: "ring", angle: 0, spin: 0
+          });
+        }
+        for (let i = 0; i < 12; i++) {
+          const ox = fxX + (Math.random() - 0.5) * 96 * (c.scaleX || 1);
+          const oy = fxBaseY - Math.random() * 64 * s;
+          this._spawnParticle({
+            x: ox, y: oy,
+            vx: (Math.random() - 0.5) * 32 * s,
+            vy: -(75 + Math.random() * 90) * s,
+            size: (4 + Math.random() * 5) * s,
+            endSize: 0.5 * s,
+            life: 0.55 + Math.random() * 0.35,
+            maxLife: 0.90,
+            color: i % 2 === 0 ? fxColor : fxAccent,
+            kind: "orb", angle: 0, spin: 0
+          });
+        }
+        return;
+      }
+
+      // 2) ESPECIAL / PROYECTIL: orbe o haz de energía viajando del atacante al rival
+      if (cat === "special") {
+        const isBeam = power >= 85 || crit;
+        // Pequeño anillo de carga en el atacante
+        this._spawnParticle({
+          x: atkCx, y: atkCy, vx: 0, vy: 0,
+          size: 46 * s, endSize: 10 * s,
+          life: 0.22, maxLife: 0.22,
+          color: accent, kind: "ring", angle: 0, spin: 0
+        });
+        this.animState.projectiles.push({
+          fromX: atkCx, fromY: atkCy,
+          toX: tgtCx, toY: tgtCy,
+          progress: 0,
+          speed: isBeam ? 4.4 : 3.4,
+          color,
+          trailColor: accent,
+          style: isBeam ? "beam" : "orb",
+          crit,
+          effectiveness: eff,
+          targetIsEnemy: targetEnemy
+        });
+        // Sacudida inicial sutil si es crítico o supereficaz
+        if (crit || eff > 1) {
+          this.animState.cameraShake = Math.max(this.animState.cameraShake, crit ? 10 : 7);
+          this.animState.flashAlpha = Math.max(this.animState.flashAlpha, crit ? 0.24 : 0.14);
+          this.animState.flashColor = crit ? "#fef08a" : color;
+        }
+        return;
+      }
+
+      // 3) FÍSICO / CORTE / CONTACTO: embestida + tajos luminosos + chispas direccionales
+      if (targetEnemy) {
+        this.animState.playerLunge = 1;
+        this.animState.shakeEnemy = Math.max(this.animState.shakeEnemy, crit ? 20 : 14);
+        this.animState.hitFlashEnemy = 1;
+      } else {
+        this.animState.enemyLunge = 1;
+        this.animState.shakePlayer = Math.max(this.animState.shakePlayer, crit ? 20 : 14);
+        this.animState.hitFlashPlayer = 1;
+      }
+
+      const slashCount = crit ? 3 : 2;
+      for (let i = 0; i < slashCount; i++) {
+        const baseAng = (targetEnemy ? -0.55 : 0.55) + (i - (slashCount - 1) / 2) * 0.42;
+        this._spawnParticle({
+          x: tgtCx + (i - 0.5) * 14 * s,
+          y: tgtCy + (i - 0.5) * 12 * s,
+          vx: 0, vy: 0,
+          size: (68 + i * 12) * s * (crit ? 1.2 : 1),
+          endSize: (96 + i * 14) * s * (crit ? 1.25 : 1),
+          life: 0.26 + i * 0.05,
+          maxLife: 0.36,
+          color: i === 0 ? "#ffffff" : i === 1 ? color : accent,
+          kind: "slash",
+          angle: baseAng,
+          spin: (targetEnemy ? 2.4 : -2.4)
+        });
+      }
+      this._spawnImpactBurst(tgtCx, tgtCy, color, accent, { crit, effectiveness: eff });
+      if (crit || eff > 1) {
+        this.animState.cameraShake = Math.max(this.animState.cameraShake, crit ? 18 : 11);
+        this.animState.flashAlpha = Math.max(this.animState.flashAlpha, crit ? 0.38 : 0.22);
+        this.animState.flashColor = crit ? "#fef08a" : color;
+      } else {
+        this.animState.cameraShake = Math.max(this.animState.cameraShake, 6);
+      }
     }
 
     triggerShieldBreakFx(color = "#fef08a", glitch = false) {
-      this.animState.cameraShake = 14;
+      const col = color || "#fef08a";
+      this.animState.cameraShake = Math.max(this.animState.cameraShake, 18);
       this.animState.flashTimer = 10;
-      this.animState.flashColor = color || "#fef08a";
+      this.animState.flashAlpha = Math.max(this.animState.flashAlpha, 0.52);
+      this.animState.flashColor = col;
       if (glitch) {
         this.animState.glitchTimer = Math.max(this.animState.glitchTimer || 0, 16);
+      }
+      // Explosión de doble anillo + fragmentos en la posición del jefe
+      const c = this._lastCoords;
+      const s = c.scaleY || 1;
+      const cx = c.eX;
+      const cy = c.eFootY - (c.eSize || 196) * 0.42;
+      this._spawnParticle({
+        x: cx, y: cy, vx: 0, vy: 0,
+        size: 18 * s, endSize: 170 * s,
+        life: 0.52, maxLife: 0.52,
+        color: col, kind: "ring", angle: 0, spin: 0
+      });
+      this._spawnParticle({
+        x: cx, y: cy, vx: 0, vy: 0,
+        size: 10 * s, endSize: 225 * s,
+        life: 0.68, maxLife: 0.68,
+        color: "#ffffff", kind: "ring", angle: 0, spin: 0
+      });
+      for (let i = 0; i < 16; i++) {
+        const ang = (Math.PI * 2 * i) / 16 + (Math.random() - 0.5) * 0.25;
+        const spd = (170 + Math.random() * 210) * s;
+        this._spawnParticle({
+          x: cx, y: cy,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          size: (7 + Math.random() * 6) * s,
+          endSize: 1 * s,
+          life: 0.45 + Math.random() * 0.25,
+          maxLife: 0.70,
+          color: i % 3 === 0 ? "#ffffff" : i % 2 === 0 ? col : "#67e8f9",
+          kind: i % 2 === 0 ? "shard" : "spark",
+          angle: ang,
+          spin: (Math.random() - 0.5) * 10
+        });
       }
     }
 
     triggerGlitchFx(frames = 12) {
       this.animState.glitchTimer = Math.max(this.animState.glitchTimer || 0, frames);
+    }
+
+    _drawBossVortex(ctx, eX, eFootY, bossCenterY, scaleX, scaleY, t, bossAura, activeEnemy) {
+      if (bossAura === "dark_aura") {
+        const shieldsLeft = getBossShieldsRemaining(activeEnemy);
+        const critical = shieldsLeft === 1;
+        const pulse = 0.5 + 0.5 * Math.sin(t * (critical ? 5.6 : 2.8));
+        const vortexR = (critical ? 148 : 126) * scaleY;
+
+        // Sombra profunda detrás para resaltar el brillo neón
+        ctx.save();
+        const darkCore = ctx.createRadialGradient(eX, bossCenterY, 6, eX, bossCenterY, vortexR * 1.15);
+        darkCore.addColorStop(0, "rgba(18, 0, 8, 0.72)");
+        darkCore.addColorStop(0.6, "rgba(69, 10, 10, 0.34)");
+        darkCore.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = darkCore;
+        ctx.beginPath();
+        ctx.ellipse(eX, bossCenterY, vortexR * 1.18, vortexR * 0.88, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Vórtice carmesí/oscuro giratorio aditivo detrás de Yveltal
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        ctx.translate(eX, bossCenterY);
+        ctx.scale(1, 0.74);
+
+        const armCount = critical ? 6 : 5;
+        const spin = t * (critical ? 2.4 : 1.35);
+        for (let i = 0; i < armCount; i++) {
+          const baseA = spin + (i * Math.PI * 2) / armCount;
+          ctx.strokeStyle = i % 2 === 0
+            ? `rgba(220, 38, 38, ${critical ? 0.62 : 0.44})`
+            : `rgba(190, 18, 60, ${critical ? 0.5 : 0.32})`;
+          ctx.lineWidth = (critical ? 5.5 : 4) * scaleY;
+          ctx.beginPath();
+          const sx = Math.cos(baseA) * vortexR * 0.16;
+          const sy = Math.sin(baseA) * vortexR * 0.16;
+          const cx = Math.cos(baseA + 0.95) * vortexR * 0.72;
+          const cy = Math.sin(baseA + 0.95) * vortexR * 0.72;
+          const ex = Math.cos(baseA + 1.85) * vortexR * 1.02;
+          const ey = Math.sin(baseA + 1.85) * vortexR * 1.02;
+          ctx.moveTo(sx, sy);
+          ctx.quadraticCurveTo(cx, cy, ex, ey);
+          ctx.stroke();
+        }
+
+        // Anillos elípticos inclinados
+        for (let r = 0; r < 2; r++) {
+          ctx.save();
+          ctx.rotate(t * (r === 0 ? 0.9 : -1.25));
+          ctx.strokeStyle = r === 0
+            ? `rgba(248, 113, 113, ${0.38 + pulse * 0.25})`
+            : `rgba(153, 27, 27, ${0.42 + pulse * 0.22})`;
+          ctx.lineWidth = (r === 0 ? 3 : 2.2) * scaleY;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, vortexR * (0.68 + r * 0.26), vortexR * (0.48 + r * 0.18), 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+        ctx.restore();
+
+        // Aura en la plataforma + brasas flotantes
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        const rx = (critical ? 138 : 116) * scaleX * (1 + pulse * 0.08);
+        const ry = (critical ? 42 : 34) * scaleY * (1 + pulse * 0.1);
+        const grad = ctx.createRadialGradient(eX, eFootY, 8, eX, eFootY, rx);
+        grad.addColorStop(0, critical ? `rgba(239, 68, 68, ${0.52 + pulse * 0.25})` : `rgba(185, 28, 28, ${0.36 + pulse * 0.22})`);
+        grad.addColorStop(0.55, critical ? `rgba(127, 29, 29, ${0.32 + pulse * 0.18})` : `rgba(69, 10, 10, ${0.22 + pulse * 0.14})`);
+        grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.ellipse(eX, eFootY, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = critical ? `rgba(248, 113, 113, ${0.6 + pulse * 0.35})` : `rgba(220, 38, 38, ${0.32 + pulse * 0.26})`;
+        ctx.lineWidth = critical ? 3.5 : 2.2;
+        ctx.stroke();
+
+        const emberCount = critical ? 20 : 12;
+        for (let i = 0; i < emberCount; i++) {
+          const phase = (t * (critical ? 1.15 : 0.65) + i * 0.37) % 1;
+          const ex = eX + Math.sin(t * 2.1 + i * 2.4) * (critical ? 102 : 80) * scaleX;
+          const ey = eFootY - phase * (critical ? 185 : 140) * scaleY;
+          const ea = (1 - phase) * (critical ? 0.88 : 0.60);
+          ctx.fillStyle = i % 3 === 0 ? `rgba(254, 202, 202, ${ea})` : i % 3 === 1 ? `rgba(239, 68, 68, ${ea})` : `rgba(127, 29, 29, ${ea})`;
+          ctx.beginPath();
+          ctx.arc(ex, ey, (critical ? 3.5 : 2.6) * scaleY, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      } else if (bossAura === "prism_barrier") {
+        const isEclipse = activeEnemy.bossPhase === "eclipse";
+        const pulse = 0.5 + 0.5 * Math.sin(t * (isEclipse ? 4.4 : 2.5));
+        const haloR = (isEclipse ? 142 : 132) * scaleY;
+
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        ctx.translate(eX, bossCenterY);
+
+        if (isEclipse) {
+          // Estado Eclipse: vórtice vibrante violeta / cian
+          ctx.scale(1, 0.78);
+          const spin = t * 2.2;
+          for (let i = 0; i < 6; i++) {
+            const baseA = spin + (i * Math.PI * 2) / 6;
+            ctx.strokeStyle = i % 2 === 0 ? "rgba(168, 85, 247, 0.62)" : "rgba(34, 211, 238, 0.55)";
+            ctx.lineWidth = 4.5 * scaleY;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(baseA) * haloR * 0.14, Math.sin(baseA) * haloR * 0.14);
+            ctx.quadraticCurveTo(
+              Math.cos(baseA + 1.0) * haloR * 0.72,
+              Math.sin(baseA + 1.0) * haloR * 0.72,
+              Math.cos(baseA + 1.95) * haloR * 1.05,
+              Math.sin(baseA + 1.95) * haloR * 1.05
+            );
+            ctx.stroke();
+          }
+          for (let r = 0; r < 2; r++) {
+            ctx.save();
+            ctx.rotate(t * (r === 0 ? 1.4 : -1.8));
+            ctx.strokeStyle = r === 0 ? `rgba(192, 132, 252, ${0.5 + pulse * 0.35})` : `rgba(103, 232, 249, ${0.46 + pulse * 0.3})`;
+            ctx.lineWidth = 2.6 * scaleY;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, haloR * (0.65 + r * 0.28), haloR * (0.5 + r * 0.2), 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+        } else {
+          // Estado Luz: halo geométrico dorado con rayos
+          const rays = 8;
+          ctx.save();
+          ctx.rotate(t * 0.55);
+          for (let i = 0; i < rays; i++) {
+            const a = (i * Math.PI * 2) / rays;
+            const len = (i % 2 === 0 ? 1.18 : 0.88) * haloR;
+            const spread = 0.085;
+            ctx.fillStyle = i % 2 === 0 ? `rgba(254, 240, 138, ${0.34 + pulse * 0.2})` : `rgba(251, 191, 36, ${0.24 + pulse * 0.16})`;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(Math.cos(a - spread) * len * 0.45, Math.sin(a - spread) * len * 0.45);
+            ctx.lineTo(Math.cos(a) * len, Math.sin(a) * len);
+            ctx.lineTo(Math.cos(a + spread) * len * 0.45, Math.sin(a + spread) * len * 0.45);
+            ctx.closePath();
+            ctx.fill();
+          }
+          ctx.restore();
+
+          // Doble rombo / polígono prismático contrarrotatorio
+          for (let poly = 0; poly < 2; poly++) {
+            ctx.save();
+            ctx.rotate(t * (poly === 0 ? 0.75 : -0.65) + poly * Math.PI / 4);
+            const pr = haloR * (0.62 + poly * 0.16);
+            ctx.strokeStyle = poly === 0 ? `rgba(254, 240, 138, ${0.62 + pulse * 0.28})` : `rgba(245, 158, 11, ${0.46 + pulse * 0.25})`;
+            ctx.lineWidth = (poly === 0 ? 3 : 2) * scaleY;
+            ctx.beginPath();
+            for (let k = 0; k < 4; k++) {
+              const ka = (k * Math.PI) / 2;
+              if (k === 0) ctx.moveTo(Math.cos(ka) * pr, Math.sin(ka) * pr);
+              else ctx.lineTo(Math.cos(ka) * pr, Math.sin(ka) * pr);
+            }
+            ctx.closePath();
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+        ctx.restore();
+
+        // Aura en plataforma + partículas orbitales
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        const rx = (isEclipse ? 130 : 122) * scaleX * (1 + pulse * 0.07);
+        const ry = (isEclipse ? 36 : 34) * scaleY * (1 + pulse * 0.09);
+        const grad = ctx.createRadialGradient(eX, eFootY, 8, eX, eFootY, rx);
+        if (isEclipse) {
+          grad.addColorStop(0, `rgba(147, 51, 234, ${0.48 + pulse * 0.22})`);
+          grad.addColorStop(0.55, `rgba(34, 211, 238, ${0.24 + pulse * 0.16})`);
+          grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+        } else {
+          grad.addColorStop(0, `rgba(253, 224, 71, ${0.48 + pulse * 0.22})`);
+          grad.addColorStop(0.55, `rgba(245, 158, 11, ${0.24 + pulse * 0.14})`);
+          grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+        }
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.ellipse(eX, eFootY, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = isEclipse ? `rgba(192, 132, 252, ${0.55 + pulse * 0.35})` : `rgba(254, 240, 138, ${0.5 + pulse * 0.35})`;
+        ctx.lineWidth = isEclipse ? 3 : 2.4;
+        ctx.stroke();
+
+        const pCount = isEclipse ? 18 : 16;
+        for (let i = 0; i < pCount; i++) {
+          const ang = t * (isEclipse ? 2.1 : 1.0) + (i / pCount) * Math.PI * 2;
+          const orbitX = eX + Math.cos(ang) * (isEclipse ? 92 : 100) * scaleX;
+          const lift = ((t * (isEclipse ? 38 : 26) + i * 19) % 160) * scaleY;
+          const py = eFootY - 12 * scaleY - lift;
+          const pa = 0.32 + 0.6 * Math.abs(Math.sin(t * (isEclipse ? 4.2 : 2.6) + i));
+          ctx.fillStyle = isEclipse
+            ? (i % 2 === 0 ? `rgba(192,132,252,${pa})` : `rgba(34,211,238,${pa})`)
+            : (i % 2 === 0 ? `rgba(254,240,138,${pa})` : `rgba(251,191,36,${pa})`);
+          ctx.beginPath();
+          ctx.arc(orbitX, py, (isEclipse ? 3.2 : 2.8) * scaleY, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      } else if (bossAura === "inverse_reflex") {
+        const t1 = activeEnemy.types?.[0] || "Siniestro";
+        const t2 = activeEnemy.types?.[1] || t1;
+        const col1 = TYPE_COLORS[t1] || "#a855f7";
+        const col2 = TYPE_COLORS[t2] || "#22d3ee";
+        const portalR = 148 * scaleY;
+
+        // Núcleo oscuro abisal estilo portada
+        ctx.save();
+        const voidGrad = ctx.createRadialGradient(eX, bossCenterY, 8, eX, bossCenterY, portalR * 1.15);
+        voidGrad.addColorStop(0, "rgba(8, 2, 22, 0.85)");
+        voidGrad.addColorStop(0.55, "rgba(28, 12, 54, 0.42)");
+        voidGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = voidGrad;
+        ctx.beginPath();
+        ctx.ellipse(eX, bossCenterY, portalR * 1.12, portalR * 0.96, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Portal abisal completo con brazos espirales y anillos rúnicos dinámicos según enemy.types
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        ctx.translate(eX, bossCenterY);
+
+        const spiralArms = 6;
+        for (let i = 0; i < spiralArms; i++) {
+          const baseA = t * 1.7 + (i * Math.PI * 2) / spiralArms;
+          ctx.strokeStyle = i % 3 === 0 ? col1 : i % 3 === 1 ? col2 : "#fde047";
+          ctx.globalAlpha = i % 3 === 2 ? 0.36 : 0.56;
+          ctx.lineWidth = (i % 3 === 2 ? 2.5 : 4.2) * scaleY;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(baseA) * portalR * 0.14, Math.sin(baseA) * portalR * 0.14);
+          ctx.quadraticCurveTo(
+            Math.cos(baseA + 0.95) * portalR * 0.72,
+            Math.sin(baseA + 0.95) * portalR * 0.72,
+            Math.cos(baseA + 1.9) * portalR * 1.04,
+            Math.sin(baseA + 1.9) * portalR * 1.04
+          );
+          ctx.stroke();
+        }
+
+        // 3 anillos rúnicos contrarrotatorios
+        for (let rIdx = 0; rIdx < 3; rIdx++) {
+          ctx.save();
+          const spd = rIdx === 0 ? 0.85 : rIdx === 1 ? -1.15 : 0.5;
+          ctx.rotate(t * spd + rIdx * 0.7);
+          const rx = portalR * (0.58 + rIdx * 0.22);
+          const ry = portalR * (0.42 + rIdx * 0.19);
+          ctx.strokeStyle = rIdx === 0 ? col1 : rIdx === 1 ? col2 : "#fde047";
+          ctx.globalAlpha = rIdx === 2 ? 0.48 : 0.68;
+          ctx.lineWidth = (rIdx === 0 ? 3 : 2.2) * scaleY;
+          if (typeof ctx.setLineDash === "function") {
+            ctx.setLineDash(rIdx === 1 ? [12, 8] : rIdx === 2 ? [6, 10] : []);
+          }
+          ctx.beginPath();
+          ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+        if (typeof ctx.setLineDash === "function") ctx.setLineDash([]);
+
+        // 18 partículas luminosas orbitando
+        for (let i = 0; i < 18; i++) {
+          const ang = t * 1.65 + (i / 18) * Math.PI * 2;
+          const ox = Math.cos(ang) * portalR * 0.86;
+          const oy = Math.sin(ang) * portalR * 0.42;
+          ctx.fillStyle = i % 3 === 0 ? col1 : i % 3 === 1 ? col2 : "#fef08a";
+          ctx.globalAlpha = 0.58 + 0.4 * Math.abs(Math.sin(t * 3 + i));
+          ctx.beginPath();
+          ctx.arc(ox, oy, 3.6 * scaleY, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // Anillos cromáticos en la plataforma
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        for (let rIdx = 0; rIdx < 2; rIdx++) {
+          const rp = 0.5 + 0.5 * Math.sin(t * (2.2 + rIdx * 0.9) + rIdx * Math.PI);
+          ctx.strokeStyle = rIdx === 0 ? col1 : col2;
+          ctx.globalAlpha = 0.45 + rp * 0.35;
+          ctx.lineWidth = rIdx === 0 ? 3 : 2;
+          ctx.beginPath();
+          ctx.ellipse(eX, eFootY, (110 + rIdx * 28 + rp * 12) * scaleX, (28 + rIdx * 8 + rp * 4) * scaleY, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+
+    _updateAndDrawCombatFx(ctx, dt) {
+      const s = this._lastCoords.scaleY || 1;
+      const projs = this.animState.projectiles;
+      const parts = this.animState.particles;
+
+      if (!projs.length && !parts.length) return;
+
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+
+      // 1) Proyectiles especiales (orbes / haces de energía)
+      for (let i = projs.length - 1; i >= 0; i--) {
+        const pr = projs[i];
+        pr.progress += pr.speed * dt;
+        const p = Math.min(1, pr.progress);
+        const arcLift = pr.style === "beam" ? 0 : Math.sin(p * Math.PI) * 28 * s;
+        const x = pr.fromX + (pr.toX - pr.fromX) * p;
+        const y = pr.fromY + (pr.toY - pr.fromY) * p - arcLift;
+
+        if (pr.style === "beam") {
+          const tailP = Math.max(0, p - 0.52);
+          const tx = pr.fromX + (pr.toX - pr.fromX) * tailP;
+          const ty = pr.fromY + (pr.toY - pr.fromY) * tailP;
+          ctx.strokeStyle = pr.color;
+          ctx.lineWidth = (pr.crit ? 22 : 16) * s;
+          ctx.globalAlpha = 0.65;
+          ctx.beginPath();
+          ctx.moveTo(tx, ty);
+          ctx.lineTo(x, y);
+          ctx.stroke();
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = (pr.crit ? 9 : 6) * s;
+          ctx.globalAlpha = 0.92;
+          ctx.beginPath();
+          ctx.moveTo(tx, ty);
+          ctx.lineTo(x, y);
+          ctx.stroke();
+        } else {
+          // Estela + orbe brillante
+          for (let tr = 1; tr <= 3; tr++) {
+            const tp = Math.max(0, p - tr * 0.06);
+            const tLift = Math.sin(tp * Math.PI) * 28 * s;
+            const tx = pr.fromX + (pr.toX - pr.fromX) * tp;
+            const ty = pr.fromY + (pr.toY - pr.fromY) * tp - tLift;
+            ctx.fillStyle = tr === 1 ? pr.trailColor : pr.color;
+            ctx.globalAlpha = 0.55 - tr * 0.14;
+            ctx.beginPath();
+            ctx.arc(tx, ty, (13 - tr * 2.5) * s, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.fillStyle = pr.color;
+          ctx.globalAlpha = 0.85;
+          ctx.beginPath();
+          ctx.arc(x, y, 16 * s, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#ffffff";
+          ctx.globalAlpha = 0.95;
+          ctx.beginPath();
+          ctx.arc(x, y, 8 * s, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Dejar estela ligera de chispas/motas
+        if (Math.random() < 0.65) {
+          this._spawnParticle({
+            x: x + (Math.random() - 0.5) * 14 * s,
+            y: y + (Math.random() - 0.5) * 14 * s,
+            vx: (Math.random() - 0.5) * 40 * s,
+            vy: (Math.random() - 0.5) * 40 * s,
+            size: (3.5 + Math.random() * 3.5) * s,
+            endSize: 0.5 * s,
+            life: 0.22 + Math.random() * 0.12,
+            maxLife: 0.34,
+            color: Math.random() < 0.5 ? pr.trailColor : pr.color,
+            kind: "orb", angle: 0, spin: 0
+          });
+        }
+
+        if (pr.progress >= 1) {
+          if (pr.targetIsEnemy) {
+            this.animState.shakeEnemy = Math.max(this.animState.shakeEnemy, pr.crit ? 20 : 14);
+            this.animState.hitFlashEnemy = 1;
+          } else {
+            this.animState.shakePlayer = Math.max(this.animState.shakePlayer, pr.crit ? 20 : 14);
+            this.animState.hitFlashPlayer = 1;
+          }
+          this.animState.cameraShake = Math.max(this.animState.cameraShake, pr.crit ? 18 : pr.effectiveness > 1 ? 12 : 7);
+          this.animState.flashAlpha = Math.max(this.animState.flashAlpha, pr.crit ? 0.36 : pr.effectiveness > 1 ? 0.22 : 0.10);
+          this.animState.flashColor = pr.crit ? "#fef08a" : pr.color;
+          this._spawnImpactBurst(pr.toX, pr.toY, pr.color, pr.trailColor, { crit: pr.crit, effectiveness: pr.effectiveness });
+          projs.splice(i, 1);
+        }
+      }
+
+      // 2) Partículas (spark, orb, ring, shard, slash)
+      for (let i = parts.length - 1; i >= 0; i--) {
+        const pt = parts[i];
+        pt.life -= dt;
+        if (pt.life <= 0) {
+          parts.splice(i, 1);
+          continue;
+        }
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.angle += (pt.spin || 0) * dt;
+        const frac = pt.life / Math.max(0.001, pt.maxLife);
+        const prog = 1 - frac;
+        const curSize = pt.size + ((pt.endSize !== undefined ? pt.endSize : 0) - pt.size) * prog;
+
+        ctx.globalAlpha = Math.max(0, Math.min(1, frac));
+        if (pt.kind === "ring") {
+          ctx.strokeStyle = pt.color;
+          ctx.lineWidth = Math.max(1, (5.5 * frac + 1) * s);
+          ctx.beginPath();
+          ctx.ellipse(pt.x, pt.y, Math.max(1, curSize), Math.max(1, curSize * 0.42), 0, 0, Math.PI * 2);
+          ctx.stroke();
+        } else if (pt.kind === "spark") {
+          const len = Math.max(4, curSize * 2.1);
+          const dx = Math.cos(pt.angle) * len;
+          const dy = Math.sin(pt.angle) * len;
+          ctx.strokeStyle = pt.color;
+          ctx.lineWidth = Math.max(1.5, 3.2 * frac * s);
+          ctx.beginPath();
+          ctx.moveTo(pt.x - dx * 0.5, pt.y - dy * 0.5);
+          ctx.lineTo(pt.x + dx * 0.5, pt.y + dy * 0.5);
+          ctx.stroke();
+        } else if (pt.kind === "shard") {
+          ctx.save();
+          ctx.translate(pt.x, pt.y);
+          ctx.rotate(pt.angle);
+          ctx.fillStyle = pt.color;
+          const sz = Math.max(2, curSize);
+          ctx.beginPath();
+          ctx.moveTo(0, -sz * 1.4);
+          ctx.lineTo(sz * 0.75, 0);
+          ctx.lineTo(0, sz * 1.4);
+          ctx.lineTo(-sz * 0.75, 0);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        } else if (pt.kind === "slash") {
+          ctx.save();
+          ctx.translate(pt.x, pt.y);
+          ctx.rotate(pt.angle);
+          ctx.strokeStyle = pt.color;
+          ctx.lineWidth = Math.max(2, (7.5 * frac) * s);
+          ctx.beginPath();
+          ctx.arc(0, 0, Math.max(8, curSize * 0.65), -0.95, 0.95);
+          ctx.stroke();
+          ctx.restore();
+        } else {
+          // "orb"
+          const r = Math.max(1.5, curSize);
+          ctx.fillStyle = pt.color;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, r * 1.6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#ffffff";
+          ctx.globalAlpha = Math.max(0, Math.min(1, frac * 0.9));
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, r * 0.65, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      ctx.restore();
     }
 
     _drawCoverImage(img, w, h, alignY = 0.5) {
@@ -3439,6 +4145,17 @@ window.PokeAbyss = window.PokeAbyss || {};
       const pX = Math.round(pAnc.x * scaleX);
       const pFootY = Math.round(pAnc.footY * scaleY);
 
+      const nowMs = Date.now();
+      const rawDt = this.animState.lastFrameTs ? (nowMs - this.animState.lastFrameTs) / 1000 : 1 / 60;
+      const dt = Math.min(0.05, Math.max(0.008, rawDt));
+      this.animState.lastFrameTs = nowMs;
+      this._lastCoords = {
+        pX, pFootY, eX, eFootY,
+        eSize: Math.round((eAnc.size || 176) * scaleY),
+        pSize: Math.round((pAnc.size || 196) * scaleY),
+        scaleX, scaleY
+      };
+
       // Restaurar renderizado nítido pixel-art para sprites, aureolas y efectos
       ctx.imageSmoothingEnabled = false;
 
@@ -3513,45 +4230,15 @@ window.PokeAbyss = window.PokeAbyss || {};
         let bossTilt = 0;
         const bossCenterY = eFootY - Math.round(es * 0.42);
 
-        // Animaciones ambientales en tiempo real para los 3 jefes de hito
+        // Movimiento orgánico + vórtice/portal giratorio aditivo DETRÁS del jefe
         if (bossAura === "dark_aura") {
-          const shieldsLeft = getBossShieldsRemaining(activeEnemy);
-          const critical = shieldsLeft === 1;
-          const pulse = 0.5 + 0.5 * Math.sin(t * (critical ? 5.6 : 2.8));
+          const critical = getBossShieldsRemaining(activeEnemy) === 1;
           bossOffY = Math.sin(t * 2.2) * 8 * scaleY;
           bossScale = 1 + Math.sin(t * 2.2 + 0.6) * (critical ? 0.04 : 0.028);
           bossTilt = Math.sin(t * 1.4) * (critical ? 0.05 : 0.035);
-
-          // Aura carmesí/oscura pulsante bajo la plataforma
-          ctx.save();
-          const rx = (critical ? 136 : 114) * scaleX * (1 + pulse * 0.08);
-          const ry = (critical ? 40 : 32) * scaleY * (1 + pulse * 0.1);
-          const grad = ctx.createRadialGradient(eX, eFootY, 8, eX, eFootY, rx);
-          grad.addColorStop(0, critical ? `rgba(239, 68, 68, ${0.52 + pulse * 0.25})` : `rgba(185, 28, 28, ${0.34 + pulse * 0.22})`);
-          grad.addColorStop(0.55, critical ? `rgba(127, 29, 29, ${0.34 + pulse * 0.18})` : `rgba(69, 10, 10, ${0.22 + pulse * 0.14})`);
-          grad.addColorStop(1, "rgba(0, 0, 0, 0)");
-          ctx.fillStyle = grad;
-          ctx.beginPath();
-          ctx.ellipse(eX, eFootY, rx, ry, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.strokeStyle = critical ? `rgba(248, 113, 113, ${0.55 + pulse * 0.35})` : `rgba(220, 38, 38, ${0.28 + pulse * 0.26})`;
-          ctx.lineWidth = critical ? 3.5 : 2.2;
-          ctx.stroke();
-
-          // Ascuas abisales ascendentes (más intensas al quedar 1 escudo)
-          const emberCount = critical ? 18 : 10;
-          for (let i = 0; i < emberCount; i++) {
-            const phase = (t * (critical ? 1.15 : 0.65) + i * 0.37) % 1;
-            const ex = eX + Math.sin(t * 2.1 + i * 2.4) * (critical ? 96 : 74) * scaleX;
-            const ey = eFootY - phase * (critical ? 175 : 130) * scaleY;
-            const ea = (1 - phase) * (critical ? 0.85 : 0.55);
-            ctx.fillStyle = i % 3 === 0 ? `rgba(248,113,113,${ea})` : i % 3 === 1 ? `rgba(220,38,38,${ea})` : `rgba(24,0,10,${ea})`;
-            ctx.fillRect(ex - 2, ey - 2, critical ? 5 : 4, critical ? 5 : 4);
-          }
-          ctx.restore();
+          this._drawBossVortex(ctx, eX, eFootY, bossCenterY + bossOffY, scaleX, scaleY, t, bossAura, activeEnemy);
         } else if (bossAura === "prism_barrier") {
           const isEclipse = activeEnemy.bossPhase === "eclipse";
-          const pulse = 0.5 + 0.5 * Math.sin(t * (isEclipse ? 4.4 : 2.5));
           bossScale = 1 + Math.sin(t * (isEclipse ? 3.2 : 2.1)) * (isEclipse ? 0.03 : 0.024);
           if (isEclipse) {
             bossOffX = Math.sin(t * 38) * 2.2 * scaleX;
@@ -3559,91 +4246,22 @@ window.PokeAbyss = window.PokeAbyss || {};
           } else {
             bossOffY = Math.sin(t * 1.9) * 5 * scaleY;
           }
-
-          ctx.save();
-          const rx = (isEclipse ? 128 : 120) * scaleX * (1 + pulse * 0.07);
-          const ry = (isEclipse ? 36 : 33) * scaleY * (1 + pulse * 0.09);
-          const grad = ctx.createRadialGradient(eX, eFootY, 8, eX, eFootY, rx);
-          if (isEclipse) {
-            grad.addColorStop(0, `rgba(147, 51, 234, ${0.46 + pulse * 0.24})`);
-            grad.addColorStop(0.55, `rgba(59, 7, 100, ${0.32 + pulse * 0.16})`);
-            grad.addColorStop(1, "rgba(0, 0, 0, 0)");
-          } else {
-            grad.addColorStop(0, `rgba(253, 224, 71, ${0.44 + pulse * 0.22})`);
-            grad.addColorStop(0.55, `rgba(245, 158, 11, ${0.22 + pulse * 0.14})`);
-            grad.addColorStop(1, "rgba(0, 0, 0, 0)");
-          }
-          ctx.fillStyle = grad;
-          ctx.beginPath();
-          ctx.ellipse(eX, eFootY, rx, ry, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.strokeStyle = isEclipse ? `rgba(192, 132, 252, ${0.5 + pulse * 0.35})` : `rgba(254, 240, 138, ${0.45 + pulse * 0.35})`;
-          ctx.lineWidth = isEclipse ? 3 : 2.4;
-          ctx.stroke();
-
-          // Partículas doradas (Estado Luz) o chispas violeta/magenta (Estado Eclipse)
-          const pCount = isEclipse ? 18 : 16;
-          for (let i = 0; i < pCount; i++) {
-            const ang = t * (isEclipse ? 2.1 : 1.0) + (i / pCount) * Math.PI * 2;
-            const orbitX = eX + Math.cos(ang) * (isEclipse ? 88 : 96) * scaleX;
-            const lift = ((t * (isEclipse ? 38 : 26) + i * 19) % 150) * scaleY;
-            const py = eFootY - 12 * scaleY - lift;
-            const pa = 0.3 + 0.6 * Math.abs(Math.sin(t * (isEclipse ? 4.2 : 2.6) + i));
-            if (isEclipse) {
-              ctx.fillStyle = i % 2 === 0 ? `rgba(192,132,252,${pa})` : `rgba(232,121,249,${pa})`;
-              ctx.fillRect(orbitX - 2, py - 2, 5, 5);
-            } else {
-              ctx.fillStyle = i % 2 === 0 ? `rgba(254,240,138,${pa})` : `rgba(251,191,36,${pa})`;
-              ctx.fillRect(orbitX - 3, py, 7, 2);
-              ctx.fillRect(orbitX, py - 3, 2, 7);
-            }
-          }
-          ctx.restore();
+          this._drawBossVortex(ctx, eX, eFootY, bossCenterY + bossOffY, scaleX, scaleY, t, bossAura, activeEnemy);
         } else if (bossAura === "inverse_reflex") {
-          const t1 = activeEnemy.types?.[0] || "Siniestro";
-          const t2 = activeEnemy.types?.[1] || t1;
-          const col1 = TYPE_COLORS[t1] || "#a855f7";
-          const col2 = TYPE_COLORS[t2] || col1;
           bossOffY = Math.sin(t * 2.0) * 9 * scaleY;
           bossScale = 1 + Math.sin(t * 2.6) * 0.02;
-
-          ctx.save();
-          // Anillos concéntricos cromáticos con TYPE_COLORS de sus tipos actuales
-          for (let rIdx = 0; rIdx < 2; rIdx++) {
-            const rp = 0.5 + 0.5 * Math.sin(t * (2.2 + rIdx * 0.9) + rIdx * Math.PI);
-            ctx.strokeStyle = rIdx === 0 ? col1 : col2;
-            ctx.globalAlpha = 0.42 + rp * 0.32;
-            ctx.lineWidth = rIdx === 0 ? 3 : 2;
-            ctx.beginPath();
-            ctx.ellipse(eX, eFootY, (108 + rIdx * 28 + rp * 12) * scaleX, (28 + rIdx * 8 + rp * 4) * scaleY, 0, 0, Math.PI * 2);
-            ctx.stroke();
-          }
-          ctx.globalAlpha = 1;
-
-          // Anillo orbital vertical inclinado alrededor de Anti-Arceus
-          ctx.save();
-          ctx.translate(eX, bossCenterY + bossOffY);
-          ctx.rotate(Math.sin(t * 0.9) * 0.25);
-          ctx.strokeStyle = col1;
-          ctx.globalAlpha = 0.38;
-          ctx.lineWidth = 2.2;
-          ctx.beginPath();
-          ctx.ellipse(0, 0, 118 * scaleX, 34 * scaleY, 0, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.restore();
-
-          // 16 partículas orbitando con los colores de los 2 tipos actuales
-          for (let i = 0; i < 16; i++) {
-            const ang = t * 1.65 + (i / 16) * Math.PI * 2;
-            const ox = eX + Math.cos(ang) * 112 * scaleX;
-            const oy = bossCenterY + bossOffY + Math.sin(ang) * 44 * scaleY;
-            ctx.fillStyle = i % 2 === 0 ? col1 : col2;
-            ctx.globalAlpha = 0.55 + 0.4 * Math.abs(Math.sin(t * 3 + i));
-            ctx.fillRect(ox - 3, oy - 3, 6, 6);
-          }
-          ctx.globalAlpha = 1;
-          ctx.restore();
+          this._drawBossVortex(ctx, eX, eFootY, bossCenterY + bossOffY, scaleX, scaleY, t, bossAura, activeEnemy);
         }
+
+        // Decay de embestidas (lunge) y flash blanco de impacto
+        const eLunge = this.animState.enemyLunge || 0;
+        const pLunge = this.animState.playerLunge || 0;
+        const eLungeX = -Math.sin(eLunge * Math.PI) * 38 * scaleX;
+        const eLungeY = Math.sin(eLunge * Math.PI) * 18 * scaleY;
+        const pLungeX = Math.sin(pLunge * Math.PI) * 42 * scaleX;
+        const pLungeY = -Math.sin(pLunge * Math.PI) * 20 * scaleY;
+        if (this.animState.enemyLunge > 0) this.animState.enemyLunge = Math.max(0, this.animState.enemyLunge - dt * 4.5);
+        if (this.animState.playerLunge > 0) this.animState.playerLunge = Math.max(0, this.animState.playerLunge - dt * 4.5);
 
         if (!isPreCombatTrainer && this.sprites.enemy && this.animState.enemyAlpha > 0) {
           const sx = this.animState.shakeEnemy > 0 ? (Math.random() - 0.5) * 14 : 0;
@@ -3654,8 +4272,8 @@ window.PokeAbyss = window.PokeAbyss || {};
           const eShiny = getShinyMeta(this.spriteTiers.enemy);
           if (eShiny.filter !== "none") ctx.filter = eShiny.filter;
           const eb = this.spriteBounds.enemy || { bottomPadRatio: 0.24, centerOffsetX: 0 };
-          const drawEX = Math.round(eX - es * (0.5 + eb.centerOffsetX) + sx + bossOffX);
-          const drawEY = Math.round(eFootY - es * (1 - eb.bottomPadRatio) + bossOffY);
+          const drawEX = Math.round(eX - es * (0.5 + eb.centerOffsetX) + sx + bossOffX + eLungeX);
+          const drawEY = Math.round(eFootY - es * (1 - eb.bottomPadRatio) + bossOffY + eLungeY);
           const pivotX = drawEX + es * 0.5;
           const pivotY = drawEY + es * 0.5;
 
@@ -3677,12 +4295,32 @@ window.PokeAbyss = window.PokeAbyss || {};
           if (bossTilt !== 0) ctx.rotate(bossTilt);
           if (bossScale !== 1) ctx.scale(bossScale, bossScale);
           ctx.drawImage(this.sprites.enemy, -es * 0.5, -es * 0.5, es, es);
+
+          // Flash blanco aditivo al recibir golpe (100% CORS-safe)
+          if (this.animState.hitFlashEnemy > 0) {
+            ctx.save();
+            ctx.globalCompositeOperation = "lighter";
+            ctx.globalAlpha = Math.min(1, this.animState.hitFlashEnemy * 0.8);
+            ctx.filter = "none";
+            ctx.drawImage(this.sprites.enemy, -es * 0.5, -es * 0.5, es, es);
+            const hGrad = ctx.createRadialGradient(0, 0, 2, 0, 0, es * 0.52);
+            hGrad.addColorStop(0, `rgba(255,255,255,${this.animState.hitFlashEnemy * 0.72})`);
+            hGrad.addColorStop(1, "rgba(255,255,255,0)");
+            ctx.fillStyle = hGrad;
+            ctx.beginPath();
+            ctx.arc(0, 0, es * 0.52, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+            this.animState.hitFlashEnemy = Math.max(0, this.animState.hitFlashEnemy - dt * 5.2);
+          }
+
           ctx.filter = "none";
           ctx.restore();
 
           if (bossAura === "inverse_reflex" && this.animState.glitchTimer > 0) {
             ctx.save();
-            const gAlpha = (this.animState.glitchTimer / 16) * 0.45;
+            ctx.globalCompositeOperation = "lighter";
+            const gAlpha = (this.animState.glitchTimer / 16) * 0.52;
             for (let s = 0; s < 5; s++) {
               const sy = drawEY + Math.random() * es;
               const sh = 3 + Math.random() * 6;
@@ -3704,41 +4342,55 @@ window.PokeAbyss = window.PokeAbyss || {};
           if (pShiny.filter !== "none") ctx.filter = pShiny.filter;
           const ps = Math.round((pAnc.size || 196) * scaleY);
           const pb = this.spriteBounds.player || { bottomPadRatio: 0.24, centerOffsetX: 0 };
-          const drawPX = Math.round(pX - ps * (0.5 + pb.centerOffsetX) + px);
-          const drawPY = Math.round(pFootY - ps * (1 - pb.bottomPadRatio));
+          const drawPX = Math.round(pX - ps * (0.5 + pb.centerOffsetX) + px + pLungeX);
+          const drawPY = Math.round(pFootY - ps * (1 - pb.bottomPadRatio) + pLungeY);
           ctx.drawImage(this.sprites.player, drawPX, drawPY, ps, ps);
+
+          // Flash blanco aditivo al recibir golpe (100% CORS-safe)
+          if (this.animState.hitFlashPlayer > 0) {
+            const pCx = drawPX + ps * 0.5;
+            const pCy = drawPY + ps * 0.5;
+            ctx.save();
+            ctx.globalCompositeOperation = "lighter";
+            ctx.globalAlpha = Math.min(1, this.animState.hitFlashPlayer * 0.8);
+            ctx.filter = "none";
+            ctx.drawImage(this.sprites.player, drawPX, drawPY, ps, ps);
+            const hGrad = ctx.createRadialGradient(pCx, pCy, 2, pCx, pCy, ps * 0.52);
+            hGrad.addColorStop(0, `rgba(255,255,255,${this.animState.hitFlashPlayer * 0.72})`);
+            hGrad.addColorStop(1, "rgba(255,255,255,0)");
+            ctx.fillStyle = hGrad;
+            ctx.beginPath();
+            ctx.arc(pCx, pCy, ps * 0.52, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+            this.animState.hitFlashPlayer = Math.max(0, this.animState.hitFlashPlayer - dt * 5.2);
+          }
+
           ctx.filter = "none";
           ctx.restore();
         }
 
-        // Partículas elementales centradas en el objetivo real del ataque
-        if (this.animState.fxTimer > 0) {
-          this.animState.fxTimer--;
-          const col = TYPE_COLORS[this.animState.fxType] || "#fbbf24";
-          ctx.fillStyle = col;
-          const targetEnemy = this.animState.fxTargetIsEnemy !== false;
-          const fxCx = targetEnemy ? eX : pX;
-          const fxCy = (targetEnemy ? eFootY : pFootY) - Math.round(52 * scaleY);
-          for (let i = 0; i < 14; i++) {
-            const rx = fxCx + Math.sin(i * 1.7 + this.animState.fxTimer) * 65 * scaleX;
-            const ry = fxCy + Math.cos(i * 2.1 + this.animState.fxTimer) * 45 * scaleY;
-            ctx.fillRect(rx, ry, 10, 10);
-          }
-        }
+        // Proyectiles y partículas aditivas de ataques / ruptura de escudo
+        this._updateAndDrawCombatFx(ctx, dt);
       }
 
       // Restaurar transformación de cameraShake
       ctx.restore();
 
-      // Flash breve al romper un escudo de jefe
-      if (this.animState.flashTimer > 0) {
-        const fAlpha = (this.animState.flashTimer / 10) * 0.42;
-        ctx.save();
-        ctx.globalAlpha = fAlpha;
-        ctx.fillStyle = this.animState.flashColor || "#ffffff";
-        ctx.fillRect(0, 0, w, h);
-        ctx.restore();
-        this.animState.flashTimer--;
+      // Flash breve por impacto crítico, supereficaz o ruptura de escudo
+      if (this.animState.flashTimer > 0 || this.animState.flashAlpha > 0) {
+        const timerAlpha = this.animState.flashTimer > 0 ? (this.animState.flashTimer / 10) * 0.42 : 0;
+        const fAlpha = Math.max(timerAlpha, this.animState.flashAlpha || 0);
+        if (fAlpha > 0.005) {
+          ctx.save();
+          ctx.globalCompositeOperation = "lighter";
+          ctx.globalAlpha = Math.min(0.65, fAlpha);
+          ctx.fillStyle = this.animState.flashColor || "#ffffff";
+          ctx.fillRect(0, 0, w, h);
+          ctx.restore();
+        }
+        if (this.animState.flashTimer > 0) this.animState.flashTimer--;
+        if (this.animState.flashAlpha > 0) this.animState.flashAlpha = Math.max(0, this.animState.flashAlpha - dt * 2.4);
       }
     }
   }
@@ -8549,6 +9201,13 @@ window.PokeAbyss = window.PokeAbyss || {};
             }
 
             if (move.cat === "status") {
+              const isHealMove = !!move.healPct;
+              const isSelfBuff = !!(move.healPct || move.focusEnergy || move.selfBoost);
+              this.renderer.triggerAttackFx(move.type, attackerIsPlayer, {
+                cat: "status",
+                isHeal: isHealMove,
+                isSelfMove: isSelfBuff
+              });
               if (move.healPct) {
                 const healMult = attackerIsPlayer ? this._getPlayerHealMult() : 1.0;
                 const amt = Math.max(1, Math.floor(atk.maxHp * move.healPct * healMult));
@@ -8608,7 +9267,12 @@ window.PokeAbyss = window.PokeAbyss || {};
               partyTypes
             });
 
-            this.renderer.triggerAttackFx(move.type, attackerIsPlayer);
+            this.renderer.triggerAttackFx(move.type, attackerIsPlayer, {
+              cat: move.cat,
+              power: move.power,
+              crit: res.crit,
+              effectiveness: res.effectiveness
+            });
             if (res.abilityImmune) {
               if (res.abilityImmune.boost) {
                 Object.entries(res.abilityImmune.boost).forEach(([k, v]) => this._applyStageChange(def, k, v));
