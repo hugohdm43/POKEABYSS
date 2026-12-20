@@ -678,6 +678,20 @@ window.PokeAbyss = window.PokeAbyss || {};
     return entries.sort((a, b) => a.level - b.level);
   }
 
+  function getEligibleStartMoves(baseSpecies, unlockedSpecialMoves = []) {
+    const baseMoves = baseSpecies
+      ? getLearnsetForSpecies(baseSpecies).filter(e => e.level <= 5)
+      : [];
+    const unlocked = Array.isArray(unlockedSpecialMoves)
+      ? Array.from(new Set(unlockedSpecialMoves.filter(Boolean)))
+      : [];
+    const allowedNames = new Set([
+      ...baseMoves.map(e => e.name).filter(Boolean),
+      ...unlocked
+    ]);
+    return { baseMoves, unlocked, allowedNames };
+  }
+
   function buildDefaultMoves(types, level = 5, specialMovesArg = null, species = null) {
     const learnset = getLearnsetForSpecies(species || types);
     const unlocked = learnset.filter(e => e.level <= level).map(e => e.move);
@@ -1258,6 +1272,7 @@ window.PokeAbyss = window.PokeAbyss || {};
     getShinyMeta,
     getMoveByName,
     getLearnsetForSpecies,
+    getEligibleStartMoves,
     buildDefaultMoves,
     loadFullPokedex,
     isBaseSpecies,
@@ -2751,7 +2766,7 @@ window.PokeAbyss = window.PokeAbyss || {};
 window.PokeAbyss = window.PokeAbyss || {};
 
 (function (ns) {
-  const { TYPE_COLORS, NATURES, getSpriteUrl, getSpecialMoves, getEffectiveCost, getMoveByName, getLearnsetForSpecies, getShinyMeta, getBaseId, isBaseSpeciesSync } = ns.Catalog;
+  const { TYPE_COLORS, NATURES, getSpriteUrl, getSpecialMoves, getEffectiveCost, getMoveByName, getLearnsetForSpecies, getEligibleStartMoves, getShinyMeta, getBaseId, isBaseSpeciesSync } = ns.Catalog;
 
   // Corona piso 300: detecta minY y centro horizontal del 20% superior opaco (técnica _measureSpriteBounds)
   const _crownCacheKey = "pokeabyss_crown_pos_v1";
@@ -3029,28 +3044,31 @@ window.PokeAbyss = window.PokeAbyss || {};
     document.getElementById("grim-passive").textContent = u?.passiveUnlocked ? `${baseSp.passive || sp.passive} (Activa)` : `??? (Bloq.)`;
     document.getElementById("grim-nature").textContent = `${u?.nature || "Firme"} ↻`;
 
-    // Selector clicable de hasta 4 movimientos iniciales (especiales desbloqueados + learnset del Pokémon base)
+    // Selector clicable de hasta 4 movimientos iniciales (especiales desbloqueados + learnset base hasta nivel 5)
     const specialList = getSpecialMoves(baseSp);
     const unlockedArr = (u && Array.isArray(u.unlockedSpecialMoves))
       ? u.unlockedSpecialMoves
       : (u && u.eggUnlocked ? [specialList[0]] : []);
-    const selectedStart = (u && Array.isArray(u.selectedStartMoves)) ? u.selectedStartMoves : [];
+    const { baseMoves, unlocked: eligibleUnlocked, allowedNames } = getEligibleStartMoves(baseSp, unlockedArr);
+    const selectedStart = (u && Array.isArray(u.selectedStartMoves))
+      ? Array.from(new Set(u.selectedStartMoves.filter(name => allowedNames.has(name)))).slice(0, 4)
+      : [];
 
     const moveCountEl = document.getElementById("grim-moves-count");
     if (moveCountEl) {
       moveCountEl.textContent = selectedStart.length > 0
-        ? `${selectedStart.length}/4 · Esp ${unlockedArr.length}/4`
-        : `Auto · Esp ${unlockedArr.length}/4`;
+        ? `${selectedStart.length}/4 · Esp ${eligibleUnlocked.length}/4`
+        : `Auto · Esp ${eligibleUnlocked.length}/4`;
     }
 
     const chipEntries = [];
     const seenMoveNames = new Set();
-    unlockedArr.forEach(mvName => {
+    eligibleUnlocked.forEach(mvName => {
       if (!mvName || seenMoveNames.has(mvName)) return;
       seenMoveNames.add(mvName);
       chipEntries.push({ name: mvName, isSpecial: true, locked: false, move: getMoveByName(mvName) });
     });
-    getLearnsetForSpecies(baseSp).forEach(entry => {
+    baseMoves.forEach(entry => {
       const mvName = entry && entry.name;
       if (!mvName || seenMoveNames.has(mvName)) return;
       seenMoveNames.add(mvName);
@@ -3664,7 +3682,7 @@ window.PokeAbyss = window.PokeAbyss || {};
 window.PokeAbyss = window.PokeAbyss || {};
 
 (function (ns) {
-  const { TYPE_COLORS, BIOMES, ITEMS, RELICS, STARTER_IDS, SEED_POKEMON, NATURES, getSpriteUrl, buildDefaultMoves, loadFullPokedex, isBaseSpecies, isBaseSpeciesSync, getBaseId, resolveBaseId, registerBaseIdLink, hasCachedBaseId, getMoveByName, getShinyMeta, getSpecialMoves, getEvolutionInfo, fetchSpeciesById, getEffectiveCost, getLearnsetForSpecies } = ns.Catalog;
+  const { TYPE_COLORS, BIOMES, ITEMS, RELICS, STARTER_IDS, SEED_POKEMON, NATURES, getSpriteUrl, buildDefaultMoves, loadFullPokedex, isBaseSpecies, isBaseSpeciesSync, getBaseId, resolveBaseId, registerBaseIdLink, hasCachedBaseId, getMoveByName, getShinyMeta, getSpecialMoves, getEvolutionInfo, fetchSpeciesById, getEffectiveCost, getLearnsetForSpecies, getEligibleStartMoves } = ns.Catalog;
   const { computeStats, calculateDamage, computePokeRogueCapture, getCaptureChance, getFloorLevelProfile, getXpForNextLevel, calculateBattleExp, canInflictStatus, checkMoveAccuracy, hasTrait, countHeld, getAbilityImmunityEffect } = ns.BattleMath;
   const { PhaseManager } = ns.PhaseManager ? ns : { PhaseManager: ns.PhaseManager };
   const { chooseEnemyAction, getLuckInfo, rollRewardChoices, generateThreeDoors, generateNextBiomeDoors } = ns.AIRewards;
@@ -3761,9 +3779,14 @@ window.PokeAbyss = window.PokeAbyss || {};
       } else if (src.eggUnlocked && specList.length) {
         unlockedSpecialMoves = [specList[0]];
       }
-      const selectedStartMoves = Array.isArray(src.selectedStartMoves)
-        ? Array.from(new Set(src.selectedStartMoves.filter(Boolean))).slice(0, 4)
+      let selectedStartMoves = Array.isArray(src.selectedStartMoves)
+        ? Array.from(new Set(src.selectedStartMoves.filter(Boolean)))
         : [];
+      if (baseSp) {
+        const { allowedNames } = getEligibleStartMoves(baseSp, unlockedSpecialMoves);
+        selectedStartMoves = selectedStartMoves.filter(name => allowedNames.has(name));
+      }
+      selectedStartMoves = selectedStartMoves.slice(0, 4);
       return {
         catches: Math.max(0, Math.floor(Number(src.catches) || 0)),
         candies: Math.max(0, Math.floor(Number(src.candies) || 0)),
@@ -4728,10 +4751,12 @@ window.PokeAbyss = window.PokeAbyss || {};
       const unlockedSpec = Array.isArray(u.unlockedSpecialMoves)
         ? u.unlockedSpecialMoves
         : (u.eggUnlocked ? [specList[0]] : []);
-      const learnsetNames = new Set(getLearnsetForSpecies(baseSp).map(e => e.name));
-      if (!learnsetNames.has(moveName) && !unlockedSpec.includes(moveName)) return;
+      const { allowedNames } = getEligibleStartMoves(baseSp, unlockedSpec);
+      if (!allowedNames.has(moveName)) return;
 
-      if (!Array.isArray(u.selectedStartMoves)) u.selectedStartMoves = [];
+      u.selectedStartMoves = Array.isArray(u.selectedStartMoves)
+        ? Array.from(new Set(u.selectedStartMoves.filter(name => allowedNames.has(name)))).slice(0, 4)
+        : [];
       const idx = u.selectedStartMoves.indexOf(moveName);
       if (idx !== -1) {
         u.selectedStartMoves.splice(idx, 1);
@@ -5193,14 +5218,24 @@ window.PokeAbyss = window.PokeAbyss || {};
       const stats = computeStats(species, level, ivs, nature, shinyTier, isEnemy ? [] : relics, evs);
       const maxHp = Math.floor(stats.maxHp * (overrides.hpMult || 1));
 
+      const baseSp = (this.pokedex && this.pokedex.find(p => p.id === baseId))
+        || SEED_POKEMON.find(p => p.id === baseId)
+        || species;
       const unlockedSpecials = (!isEnemy && u)
         ? (Array.isArray(u.unlockedSpecialMoves) && u.unlockedSpecialMoves.length
             ? [...u.unlockedSpecialMoves]
-            : (u.eggUnlocked && species.eggMove ? [species.eggMove] : []))
+            : (u.eggUnlocked && (baseSp.eggMove || species.eggMove) ? [baseSp.eggMove || species.eggMove] : []))
         : [];
-      const chosenStartMoves = (!isEnemy && u && Array.isArray(u.selectedStartMoves) && u.selectedStartMoves.length > 0)
-        ? u.selectedStartMoves.slice(0, 4).map(name => getMoveByName(name)).filter(Boolean).map(mv => ({ ...mv, pp: mv.maxPp }))
+      const eligibleStartNames = (!isEnemy && u)
+        ? getEligibleStartMoves(baseSp, unlockedSpecials).allowedNames
+        : null;
+      const validStartMoves = (!isEnemy && u && Array.isArray(u.selectedStartMoves))
+        ? Array.from(new Set(u.selectedStartMoves.filter(name => eligibleStartNames.has(name)))).slice(0, 4)
         : [];
+      const chosenStartMoves = validStartMoves
+        .map(name => getMoveByName(name))
+        .filter(Boolean)
+        .map(mv => ({ ...mv, pp: mv.maxPp }));
       const initialMoves = chosenStartMoves.length > 0
         ? chosenStartMoves
         : buildDefaultMoves(overrides.types || species.types, level, unlockedSpecials.length ? unlockedSpecials : null, species);
