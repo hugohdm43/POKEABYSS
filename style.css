@@ -1242,7 +1242,10 @@ html, body {
 .tcg-card-stage.is-shiny        { transition-duration: 1.65s; }
 
 .tcg-card-stage.flipped {
-  transform: rotateY(180deg);
+  transform: rotateY(180deg) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+}
+.tcg-card-stage.flipped.is-tilting {
+  transition: transform 0.08s ease-out;
 }
 
 .tcg-card-stage.is-flipping.rarity-epica {
@@ -1299,37 +1302,131 @@ html, body {
   display: block;
 }
 
-/* Brillos seguros para 3D (sin filter ni mix-blend-mode) */
-.tcg-card-stage.rarity-especial .tcg-front-real {
-  box-shadow: 0 0 22px rgba(56, 189, 248, 0.85);
-  border-color: rgba(56, 189, 248, 0.8);
-}
-.tcg-card-stage.rarity-epica .tcg-front-real {
-  box-shadow: 0 0 28px rgba(192, 132, 252, 0.95);
-  border-color: rgba(192, 132, 252, 0.9);
-}
-.tcg-card-stage.rarity-fullart .tcg-front-real,
-.tcg-card-stage.is-shiny .tcg-front-real {
-  box-shadow: 0 0 34px rgba(251, 191, 36, 1);
-  border-color: rgba(251, 191, 36, 0.95);
+/* Brillos por rareza seguros para 3D (sin filter ni mix-blend-mode, respetando backface-visibility) */
+.tcg-card-stage.rarity-normal .tcg-front-real {
+  border-color: rgba(148, 163, 184, 0.42);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.55);
 }
 
+.tcg-card-stage.rarity-especial .tcg-front-real {
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.65);
+  border-color: rgba(56, 189, 248, 0.78);
+}
+.tcg-card-stage.rarity-especial .tcg-front-real::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+  pointer-events: none;
+  background: linear-gradient(
+    120deg,
+    rgba(255, 255, 255, 0) 30%,
+    rgba(125, 211, 252, 0.22) 48%,
+    rgba(255, 255, 255, 0.26) 52%,
+    rgba(255, 255, 255, 0) 70%
+  );
+  background-size: 240% 240%;
+  opacity: 0.45;
+  transition: opacity 0.25s ease;
+  animation: tcgHoloSoft 3.8s ease-in-out infinite;
+}
+.tcg-card-stage.rarity-especial.flipped:hover .tcg-front-real::after {
+  opacity: 0.9;
+}
+
+.tcg-card-stage.rarity-epica .tcg-front-real {
+  border-color: rgba(192, 132, 252, 0.92);
+  animation: tcgAuraEpic 2.6s ease-in-out infinite;
+}
+.tcg-card-stage.rarity-epica .tcg-front-real::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+  pointer-events: none;
+  background: linear-gradient(
+    125deg,
+    rgba(255, 255, 255, 0) 18%,
+    rgba(192, 132, 252, 0.26) 38%,
+    rgba(253, 224, 71, 0.30) 52%,
+    rgba(232, 121, 249, 0.24) 64%,
+    rgba(255, 255, 255, 0) 84%
+  );
+  background-size: 260% 260%;
+  animation: tcgHoloEpic 2.8s linear infinite;
+}
+
+.tcg-card-stage.rarity-fullart .tcg-front-real,
+.tcg-card-stage.is-shiny .tcg-front-real {
+  border-width: 3px;
+  animation: tcgBorderRainbow 3.0s linear infinite;
+}
 .tcg-card-stage.is-shiny .tcg-front-real::after,
 .tcg-card-stage.rarity-fullart .tcg-front-real::after {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: 10px;
-  background: linear-gradient(
-    125deg,
-    rgba(255, 255, 255, 0) 25%,
-    rgba(254, 240, 138, 0.28) 45%,
-    rgba(103, 232, 249, 0.25) 58%,
-    rgba(255, 255, 255, 0) 78%
-  );
-  background-size: 240% 240%;
+  background:
+    radial-gradient(
+      circle at var(--holo-x, 50%) var(--holo-y, 50%),
+      rgba(255, 255, 255, 0.32) 0%,
+      rgba(253, 224, 71, 0.14) 26%,
+      rgba(255, 255, 255, 0) 58%
+    ),
+    linear-gradient(
+      125deg,
+      rgba(255, 255, 255, 0) 10%,
+      rgba(251, 113, 133, 0.26) 26%,
+      rgba(253, 224, 71, 0.32) 40%,
+      rgba(74, 222, 128, 0.26) 54%,
+      rgba(56, 189, 248, 0.32) 68%,
+      rgba(192, 132, 252, 0.30) 82%,
+      rgba(255, 255, 255, 0) 94%
+    );
+  background-size: 100% 100%, 300% 300%;
   pointer-events: none;
-  animation: shinySweepV4 2.2s linear infinite;
+  animation: tcgFoilRainbow 2.4s linear infinite;
+}
+
+@keyframes tcgHoloSoft {
+  0% { background-position: 0% 0%; }
+  50% { background-position: 100% 100%; }
+  100% { background-position: 0% 0%; }
+}
+@keyframes tcgHoloEpic {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+@keyframes tcgAuraEpic {
+  0%, 100% {
+    border-color: rgba(192, 132, 252, 0.9);
+    box-shadow: 0 0 22px rgba(168, 85, 247, 0.72), 0 0 38px rgba(251, 191, 36, 0.35);
+  }
+  50% {
+    border-color: rgba(251, 191, 36, 0.95);
+    box-shadow: 0 0 28px rgba(251, 191, 36, 0.78), 0 0 46px rgba(192, 132, 252, 0.65);
+  }
+}
+@keyframes tcgFoilRainbow {
+  0% { background-position: 0% 0%, 0% 50%; }
+  50% { background-position: 0% 0%, 100% 50%; }
+  100% { background-position: 0% 0%, 0% 50%; }
+}
+@keyframes tcgBorderRainbow {
+  0%, 100% {
+    border-color: #fde047;
+    box-shadow: 0 0 26px rgba(253, 224, 71, 0.9), 0 0 48px rgba(244, 114, 182, 0.45);
+  }
+  33% {
+    border-color: #38bdf8;
+    box-shadow: 0 0 28px rgba(56, 189, 248, 0.92), 0 0 50px rgba(74, 222, 128, 0.48);
+  }
+  66% {
+    border-color: #e879f9;
+    box-shadow: 0 0 28px rgba(232, 121, 249, 0.95), 0 0 50px rgba(251, 191, 36, 0.52);
+  }
 }
 
 /* Fallback card if offline/TCGdex miss */
@@ -1393,12 +1490,25 @@ html, body {
   border-radius: 50%;
   background: #fde047;
   box-shadow: 0 0 10px #fde047;
-  transform: rotate(calc(var(--i) * 25.7deg)) translateY(0);
+  transform: rotate(var(--angle, calc(var(--i) * 25.7deg))) translateY(0);
   animation: burstOut 0.85s ease-out forwards;
 }
+.tcg-burst-layer.burst-epica i:nth-child(2n) {
+  background: #c084fc;
+  box-shadow: 0 0 10px #c084fc;
+}
+.tcg-burst-layer.burst-fullart i {
+  width: 10px;
+  height: 10px;
+  animation-duration: 1.15s;
+}
+.tcg-burst-layer.burst-fullart i:nth-child(4n+1) { background: #fde047; box-shadow: 0 0 12px #fde047; }
+.tcg-burst-layer.burst-fullart i:nth-child(4n+2) { background: #38bdf8; box-shadow: 0 0 12px #38bdf8; }
+.tcg-burst-layer.burst-fullart i:nth-child(4n+3) { background: #e879f9; box-shadow: 0 0 12px #e879f9; }
+.tcg-burst-layer.burst-fullart i:nth-child(4n)   { background: #4ade80; box-shadow: 0 0 12px #4ade80; }
 @keyframes burstOut {
-  0% { opacity: 1; transform: rotate(calc(var(--i) * 25.7deg)) translateY(0) scale(1.1); }
-  100% { opacity: 0; transform: rotate(calc(var(--i) * 25.7deg)) translateY(-210px) scale(0.2); }
+  0% { opacity: 1; transform: rotate(var(--angle, calc(var(--i) * 25.7deg))) translateY(0) scale(1.15); }
+  100% { opacity: 0; transform: rotate(var(--angle, calc(var(--i) * 25.7deg))) translateY(calc(-1 * var(--dist, 210px))) scale(0.2); }
 }
 
 /* Franja inferior con novedades del sobre (debajo de la carta) */

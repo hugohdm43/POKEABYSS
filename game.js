@@ -4059,8 +4059,9 @@ window.PokeAbyss = window.PokeAbyss || {};
       colorLabel: "Negro · P10–90",
       img: "assets/pack-basic.png",
       accent: "#4ade80",
+      costDesc: "Predominan costes 1–4",
       odds: {
-        normal: 76.0, especial: 20.0, epica: 3.5, fullart: 0.5,
+        normal: 48.0, especial: 37.0, epica: 12.0, fullart: 3.0,
         shiny: 0.8, move: 22.0, passive: 6.0, candies: "2–4", ivBonus: "+1 a 3 IVs"
       }
     },
@@ -4070,8 +4071,9 @@ window.PokeAbyss = window.PokeAbyss || {};
       colorLabel: "Gris · P100–190",
       img: "assets/pack-elite.png",
       accent: "#c084fc",
+      costDesc: "Predominan costes 3–6",
       odds: {
-        normal: 50.0, especial: 34.0, epica: 13.0, fullart: 3.0,
+        normal: 18.0, especial: 42.0, epica: 30.0, fullart: 10.0,
         shiny: 2.0, move: 38.0, passive: 14.0, candies: "4–7", ivBonus: "+2 a 4 IVs"
       }
     },
@@ -4081,8 +4083,9 @@ window.PokeAbyss = window.PokeAbyss || {};
       colorLabel: "Oro · P200+",
       img: "assets/pack-master.png",
       accent: "#fbbf24",
+      costDesc: "Predominan costes 5–9",
       odds: {
-        normal: 26.0, especial: 40.0, epica: 26.0, fullart: 8.0,
+        normal: 6.0, especial: 22.0, epica: 44.0, fullart: 28.0,
         shiny: 4.5, move: 58.0, passive: 28.0, candies: "6–10", ivBonus: "+3 a 6 IVs"
       }
     }
@@ -4395,10 +4398,10 @@ window.PokeAbyss = window.PokeAbyss || {};
   function renderOddsTab() {
     const tiers = ["basico", "elite", "maestro"];
     const rows = [
-      ["Rareza: Normal",       t => `${PACK_META[t].odds.normal.toFixed(1)}%`],
-      ["Rareza: Especial",     t => `${PACK_META[t].odds.especial.toFixed(1)}%`],
-      ["Rareza: Épica",        t => `${PACK_META[t].odds.epica.toFixed(1)}%`],
-      ["Rareza: Full Art / Legendaria", t => `${PACK_META[t].odds.fullart.toFixed(1)}%`],
+      ["Normal (Coste 1–2)",   t => `${PACK_META[t].odds.normal.toFixed(1)}%`],
+      ["Especial (Coste 3–4)", t => `${PACK_META[t].odds.especial.toFixed(1)}%`],
+      ["Épica (Coste 5–6)",    t => `${PACK_META[t].odds.epica.toFixed(1)}%`],
+      ["Full Art (Coste 7+)",  t => `${PACK_META[t].odds.fullart.toFixed(1)}%`],
       ["Variante Shiny ★",     t => `${PACK_META[t].odds.shiny.toFixed(1)}%`],
       ["Nuevo Mov. Especial (1/4→4/4)", t => `${PACK_META[t].odds.move.toFixed(0)}%`],
       ["Pasiva / Habilidad",   t => `${PACK_META[t].odds.passive.toFixed(0)}%`],
@@ -4414,7 +4417,7 @@ window.PokeAbyss = window.PokeAbyss || {};
               <th>RECOMPENSA</th>
               ${tiers.map(t => `<th style="color:${PACK_META[t].accent};">
                 <img src="${PACK_META[t].img}" alt="${PACK_META[t].name}" class="odds-pack-mini" /><br/>
-                ${PACK_META[t].name}<br/><span class="odds-tier-sub">${PACK_META[t].colorLabel}</span>
+                ${PACK_META[t].name}<br/><span class="odds-tier-sub">${PACK_META[t].colorLabel} · ${PACK_META[t].costDesc || ""}</span>
               </th>`).join("")}
             </tr>
           </thead>
@@ -4428,6 +4431,7 @@ window.PokeAbyss = window.PokeAbyss || {};
           </tbody>
         </table>
         <div class="tcg-odds-note">
+          • La rareza de la carta se asigna directamente según el <strong>coste del Pokémon base</strong> (1–2 Normal · 3–4 Especial · 5–6 Épica · 7+ Full Art).<br/>
           • Cada múltiplo de 10 pisos otorga <strong>1 sobre</strong> del tramo correspondiente (P10–90 Negro · P100–190 Gris · P200+ Oro).<br/>
           • Si la especie es nueva, la desbloqueas al instante. Si ya la tienes, fusiona siempre tus mejores IVs y puede desbloquear 1 movimiento especial o su pasiva.
         </div>
@@ -4541,8 +4545,11 @@ window.PokeAbyss = window.PokeAbyss || {};
         `</div>`
       : `<div class="tcg-bottom-hint">Pulsa la carta (o Espacio/Enter) para girarla</div>`;
 
-    const particlesHtml = (c.flipped && (c.rarity === "epica" || c.rarity === "fullart" || c.shinyTier > 0))
-      ? `<div class="tcg-burst-layer">${Array.from({ length: 14 }, (_, i) => `<i style="--i:${i}"></i>`).join("")}</div>`
+    const isHighBurst = (c.rarity === "fullart" || c.shinyTier > 0);
+    const burstCount = isHighBurst ? 24 : (c.rarity === "epica" ? 14 : 0);
+    const burstClass = isHighBurst ? "burst-fullart" : "burst-epica";
+    const particlesHtml = (c.flipped && burstCount > 0)
+      ? `<div class="tcg-burst-layer ${burstClass}">${Array.from({ length: burstCount }, (_, i) => `<i style="--i:${i};--angle:${(i * (360 / burstCount)).toFixed(2)}deg;--dist:${isHighBurst ? (190 + (i % 3) * 32) : (165 + (i % 2) * 28)}px;"></i>`).join("")}</div>`
       : "";
 
     const actionHtml = c.flipped
@@ -4571,6 +4578,40 @@ window.PokeAbyss = window.PokeAbyss || {};
     `;
   }
 
+  function attachCardTiltHandlers(game) {
+    const c = game.currentTcgCard;
+    if (!c || !c.flipped) return;
+    if (c.rarity !== "fullart" && !(c.shinyTier > 0)) return;
+    const stageEl = document.querySelector(".tcg-card-stage");
+    if (!stageEl || stageEl._tiltBound) return;
+    stageEl._tiltBound = true;
+
+    const resetTilt = () => {
+      stageEl.style.setProperty("--tilt-x", "0deg");
+      stageEl.style.setProperty("--tilt-y", "0deg");
+      stageEl.style.setProperty("--holo-x", "50%");
+      stageEl.style.setProperty("--holo-y", "50%");
+      stageEl.classList.remove("is-tilting");
+    };
+
+    stageEl.addEventListener("pointermove", (e) => {
+      const rect = stageEl.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const px = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      const py = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+      const tiltY = ((px - 0.5) * 18).toFixed(2);
+      const tiltX = ((0.5 - py) * 16).toFixed(2);
+      stageEl.style.setProperty("--tilt-x", `${tiltX}deg`);
+      stageEl.style.setProperty("--tilt-y", `${tiltY}deg`);
+      stageEl.style.setProperty("--holo-x", `${(px * 100).toFixed(1)}%`);
+      stageEl.style.setProperty("--holo-y", `${(py * 100).toFixed(1)}%`);
+      stageEl.classList.add("is-tilting");
+    });
+    stageEl.addEventListener("pointerleave", resetTilt);
+    stageEl.addEventListener("pointercancel", resetTilt);
+    stageEl.addEventListener("pointerup", resetTilt);
+  }
+
   function renderTcgScreen(game) {
     const pbt = game.meta.packsByTier || { basico: 0, elite: 0, maestro: 0 };
     const total = (pbt.basico || 0) + (pbt.elite || 0) + (pbt.maestro || 0);
@@ -4596,6 +4637,7 @@ window.PokeAbyss = window.PokeAbyss || {};
 
     if (game.tcgPhase === "reveal" && game.currentTcgCard) {
       stage.innerHTML = renderRevealStage(game);
+      attachCardTiltHandlers(game);
       return;
     }
 
@@ -6319,8 +6361,8 @@ window.PokeAbyss = window.PokeAbyss || {};
       const card = await this._generateOneTcgCard(tier);
       this.currentTcgCard = card;
 
-      // Empezar a precargar imagen real de TCGdex en paralelo (sin cortar la animación de giro)
-      this._fetchTcgdexImage(card.species).then(url => {
+      // Empezar a precargar imagen real de TCGdex en paralelo según la rareza asignada
+      this._fetchTcgdexImage(card.species, card.rarity).then(url => {
         if (url && this.currentTcgCard === card) {
           card.tcgImageUrl = url;
           const front = document.querySelector(".tcg-front-real");
@@ -6336,24 +6378,107 @@ window.PokeAbyss = window.PokeAbyss || {};
       }, 650);
     }
 
-    async _fetchTcgdexImage(species) {
+    _classifyTcgdexCard(detail) {
+      if (!detail || typeof detail !== "object") return { tier: "normal", rank: 0, exact: false };
+      const r = String(detail.rarity || "").trim().toLowerCase();
+      const v = detail.variants || {};
+
+      // Orden de mayor a menor rareza para evitar colisiones (ej. "shiny ultra rare" -> fullart)
+      if (
+        r.includes("special illustration rare") ||
+        r.includes("illustration rare") ||
+        r.includes("hyper rare") ||
+        r.includes("secret rare") ||
+        r.includes("full art") ||
+        r.includes("shiny ultra rare") ||
+        r.includes("crown")
+      ) {
+        return { tier: "fullart", rank: 3, exact: true };
+      }
+      if (
+        r.includes("ultra rare") ||
+        r.includes("double rare") ||
+        r.includes("rare holo ex") ||
+        r.includes("ace spec") ||
+        r.includes("shiny") ||
+        /\b(vmax|vstar|gx|ex|v)\b/.test(r)
+      ) {
+        return { tier: "epica", rank: 2, exact: true };
+      }
+      if (r.includes("common") || r.includes("uncommon")) {
+        return { tier: "normal", rank: 0, exact: true };
+      }
+      if (r.includes("rare") || r.includes("holo") || r.includes("reverse")) {
+        return { tier: "especial", rank: 1, exact: true };
+      }
+      // Si falta rarity o no es estándar, apoyarse en variants
+      if (v.normal === true && !v.holo) {
+        return { tier: "normal", rank: 0, exact: true };
+      }
+      if (v.holo === true || v.reverse === true) {
+        return { tier: "especial", rank: 1, exact: true };
+      }
+      return { tier: "normal", rank: 0, exact: false };
+    }
+
+    async _fetchTcgdexImage(species, rarity = "normal") {
       if (!species) return null;
-      const key = `${species.id}_${species.name}`;
+      const rar = ["normal", "especial", "epica", "fullart"].includes(rarity) ? rarity : "normal";
+      const rankMap = { normal: 0, especial: 1, epica: 2, fullart: 3 };
+      const targetRank = rankMap[rar];
+      const key = `${species.id}_${rar}`;
       if (this._tcgdexCache[key] !== undefined) return this._tcgdexCache[key];
+
       const cleanName = encodeURIComponent(species.name.replace(/\s*\(.*\)/, "").trim());
       for (const lang of ["es", "en"]) {
         try {
           const res = await fetch(`https://api.tcgdex.net/v2/${lang}/cards?name=${cleanName}`);
           if (!res.ok) continue;
           const list = await res.json();
-          if (Array.isArray(list)) {
-            const withImg = list.filter(c => c && c.image);
-            if (withImg.length) {
-              const pick = withImg[Math.floor(Math.random() * Math.min(withImg.length, 6))];
-              const url = `${pick.image}/high.webp`;
-              this._tcgdexCache[key] = url;
-              return url;
+          if (!Array.isArray(list)) continue;
+          const withImg = list.filter(c => c && c.image && c.id);
+          if (!withImg.length) continue;
+
+          // Muestrear aleatoriamente hasta 10 candidatos y consultar su rarity/variants real
+          const shuffled = [...withImg].sort(() => Math.random() - 0.5);
+          const sample = shuffled.slice(0, Math.min(shuffled.length, 10));
+          const settled = await Promise.allSettled(
+            sample.map(brief =>
+              fetch(`https://api.tcgdex.net/v2/${lang}/cards/${encodeURIComponent(brief.id)}`)
+                .then(r => (r.ok ? r.json() : null))
+                .then(detail => (detail ? { brief, detail, cls: this._classifyTcgdexCard(detail) } : null))
+            )
+          );
+
+          const detailed = settled
+            .filter(s => s.status === "fulfilled" && s.value && s.value.brief?.image)
+            .map(s => s.value);
+
+          let chosenBrief = null;
+          if (detailed.length) {
+            const exactMatches = detailed.filter(d => d.cls.rank === targetRank && d.cls.exact);
+            if (exactMatches.length) {
+              chosenBrief = exactMatches[Math.floor(Math.random() * exactMatches.length)].brief;
+            } else {
+              const sameRank = detailed.filter(d => d.cls.rank === targetRank);
+              if (sameRank.length) {
+                chosenBrief = sameRank[Math.floor(Math.random() * sameRank.length)].brief;
+              } else {
+                // Ningún candidato coincide exacto: elegir el más cercano por rango de rareza
+                const minDist = Math.min(...detailed.map(d => Math.abs(d.cls.rank - targetRank)));
+                const closest = detailed.filter(d => Math.abs(d.cls.rank - targetRank) === minDist);
+                chosenBrief = closest[Math.floor(Math.random() * closest.length)].brief;
+              }
             }
+          } else {
+            chosenBrief = sample[Math.floor(Math.random() * sample.length)];
+          }
+
+          if (chosenBrief && chosenBrief.image) {
+            const imgBase = String(chosenBrief.image);
+            const url = /\.(webp|png|jpe?g)$/i.test(imgBase) ? imgBase : `${imgBase}/high.webp`;
+            this._tcgdexCache[key] = url;
+            return url;
           }
         } catch (_) {}
       }
@@ -6362,33 +6487,56 @@ window.PokeAbyss = window.PokeAbyss || {};
     }
 
     async _generateOneTcgCard(packType = "basico") {
+      // Pesos por franja de coste según sobre (todos los sobres pueden sacar costes 7+)
       const ODDS = {
-        basico:  { fullart: 0.005, epica: 0.035, especial: 0.20, shiny: 0.008, move: 0.22, passive: 0.06, cMin: 2, cMax: 4 },
-        elite:   { fullart: 0.030, epica: 0.130, especial: 0.34, shiny: 0.020, move: 0.38, passive: 0.14, cMin: 4, cMax: 7 },
-        maestro: { fullart: 0.080, epica: 0.260, especial: 0.40, shiny: 0.045, move: 0.58, passive: 0.28, cMin: 6, cMax: 10 }
+        basico:  { costWeights: { normal: 0.48, especial: 0.37, epica: 0.12, fullart: 0.03 }, shiny: 0.008, move: 0.22, passive: 0.06, cMin: 2, cMax: 4 },
+        elite:   { costWeights: { normal: 0.18, especial: 0.42, epica: 0.30, fullart: 0.10 }, shiny: 0.020, move: 0.38, passive: 0.14, cMin: 4, cMax: 7 },
+        maestro: { costWeights: { normal: 0.06, especial: 0.22, epica: 0.44, fullart: 0.28 }, shiny: 0.045, move: 0.58, passive: 0.28, cMin: 6, cMax: 10 }
       };
       const cfg = ODDS[packType] || ODDS.basico;
       const rollIv = () => Math.floor(Math.random() * 32);
 
-      const r = Math.random();
-      let rarity = "normal";
-      let minBst = 0, maxBst = 419;
-      if (r < cfg.fullart) {
-        rarity = "fullart"; minBst = 570; maxBst = 9999;
-      } else if (r < cfg.fullart + cfg.epica) {
-        rarity = "epica"; minBst = 480; maxBst = 569;
-      } else if (r < cfg.fullart + cfg.epica + cfg.especial) {
-        rarity = "especial"; minBst = 390; maxBst = 479;
+      const getCostTier = (costVal) => {
+        const c = Number(costVal) || 1;
+        if (c >= 7) return "fullart";
+        if (c >= 5) return "epica";
+        if (c >= 3) return "especial";
+        return "normal";
+      };
+
+      // 1) Elegir primero el Pokémon base (incluye legendarios/míticos de fase única) según los pesos de coste del sobre
+      let basePool = this.pokedex.filter(p => isBaseSpeciesSync(p));
+      if (!basePool.length) basePool = this.pokedex.filter(p => p.stage === 1);
+      if (!basePool.length) basePool = [...this.pokedex];
+
+      const buckets = {
+        normal: basePool.filter(p => getCostTier(p.cost) === "normal"),
+        especial: basePool.filter(p => getCostTier(p.cost) === "especial"),
+        epica: basePool.filter(p => getCostTier(p.cost) === "epica"),
+        fullart: basePool.filter(p => getCostTier(p.cost) === "fullart")
+      };
+
+      const availTiers = Object.keys(buckets).filter(t => buckets[t].length > 0);
+      let pool = basePool;
+      if (availTiers.length) {
+        const totalW = availTiers.reduce((acc, t) => acc + (cfg.costWeights[t] || 0), 0);
+        let roll = Math.random() * (totalW > 0 ? totalW : availTiers.length);
+        let pickedTier = availTiers[availTiers.length - 1];
+        for (const t of availTiers) {
+          roll -= totalW > 0 ? (cfg.costWeights[t] || 0) : 1;
+          if (roll <= 0) { pickedTier = t; break; }
+        }
+        pool = buckets[pickedTier];
       }
 
-      let candidates = this.pokedex.filter(p => p.bst >= minBst && p.bst <= maxBst && p.stage === 1);
-      if (!candidates.length) candidates = this.pokedex.filter(p => p.stage === 1);
-      const pool = candidates.length ? candidates : this.pokedex;
       let sp = pool[Math.floor(Math.random() * pool.length)] || this.pokedex[0];
       for (let tries = 0; tries < 6; tries++) {
         const trySp = pool[Math.floor(Math.random() * pool.length)] || sp;
         if (await isBaseSpecies(trySp)) { sp = trySp; break; }
       }
+
+      // 2) Asignar rarity directamente según sp.cost
+      const rarity = getCostTier(sp.cost);
 
       const shinyTier = Math.random() < cfg.shiny ? (rarity === "fullart" ? 2 : 1) : 0;
       const ivs = { hp: rollIv(), atk: rollIv(), def: rollIv(), spa: rollIv(), spd: rollIv(), spe: rollIv() };
