@@ -78,6 +78,28 @@ window.PokeAbyss = window.PokeAbyss || {};
     { name: "Seria", up: null, down: null }
   ];
 
+  const STAT_SHORT_LABELS = { hp: "PS", atk: "ATQ", def: "DEF", spa: "AT.E", spd: "DF.E", spe: "VEL" };
+
+  function getNatureInfo(name) {
+    return NATURES.find(n => n.name === name) || null;
+  }
+
+  function formatNaturePlain(name) {
+    const nat = getNatureInfo(name);
+    if (nat && nat.up && nat.down) {
+      return `${nat.name} (+${STAT_SHORT_LABELS[nat.up]} / -${STAT_SHORT_LABELS[nat.down]})`;
+    }
+    return `${nat ? nat.name : (name || "Neutra")} (Neutra)`;
+  }
+
+  function formatNatureHtml(name) {
+    const nat = getNatureInfo(name);
+    if (nat && nat.up && nat.down) {
+      return `${nat.name} <span class="nat-hint">(<span class="nat-up">+${STAT_SHORT_LABELS[nat.up]}</span> <span class="nat-down">-${STAT_SHORT_LABELS[nat.down]}</span>)</span>`;
+    }
+    return `${nat ? nat.name : (name || "Neutra")} <span class="nat-hint nat-neutral">(Neutra)</span>`;
+  }
+
   // 32 Biomas (28 abiertos desde Piso 1 + 4 Endgame Piso 101+)
   const BIOMES = [
     // Superficie (biomes_1.png — 16:9 outpainted, recortadas a 2.40:1)
@@ -132,19 +154,30 @@ window.PokeAbyss = window.PokeAbyss || {};
     { id: "x_attack", name: "Ataque X", tier: "comun", price: 260, kind: "bag_item", bagKey: "x_attack", qty: 1, sprite: ITEM_SPRITE_BASE + "x-attack.png", desc: "Mochila: +2 Atq/At.Esp en combate." },
     { id: "x_defense", name: "Defensa X", tier: "comun", price: 260, kind: "bag_item", bagKey: "x_defense", qty: 1, sprite: ITEM_SPRITE_BASE + "x-defense.png", desc: "Mochila: +2 Def/Def.Esp en combate." },
     { id: "x_speed", name: "Velocidad X", tier: "comun", price: 260, kind: "bag_item", bagKey: "x_speed", qty: 1, sprite: ITEM_SPRITE_BASE + "x-speed.png", desc: "Mochila: +2 Velocidad en combate." },
-    { id: "sitrus_berry", name: "Baya Zidra", tier: "comun", price: 210, kind: "held", heldId: "sitrus_berry", sprite: ITEM_SPRITE_BASE + "sitrus-berry.png", desc: "Equipable: cura 25% PS al bajar del 50%." },
-    { id: "lum_berry", name: "Baya Ziuela", tier: "comun", price: 230, kind: "held", heldId: "lum_berry", sprite: ITEM_SPRITE_BASE + "lum-berry.png", desc: "Equipable: cura cualquier estado alterado." },
+    { id: "sitrus_berry", name: "Baya Zidra", tier: "comun", price: 210, kind: "held", heldId: "sitrus_berry", maxStack: null, sprite: ITEM_SPRITE_BASE + "sitrus-berry.png", desc: "Equipable: cura 25% PS al bajar del 50%." },
+    { id: "lum_berry", name: "Baya Ziuela", tier: "comun", price: 230, kind: "held", heldId: "lum_berry", maxStack: null, sprite: ITEM_SPRITE_BASE + "lum-berry.png", desc: "Equipable: cura cualquier estado alterado." },
+    { id: "iron_ball", name: "Bola Férrea", tier: "comun", price: 320, kind: "held", heldId: "iron_ball", maxStack: 2, isCompetitive: true, sprite: ITEM_SPRITE_BASE + "iron-ball.png", desc: "Equipable (máx. 2): Vel x0.5 y anula inmunidad a Tierra." },
     { id: "nugget", name: "Pepita", tier: "comun", price: 0, kind: "money", moneyBase: 320, moneyPerFloor: 18, sprite: ITEM_SPRITE_BASE + "nugget.png", desc: "Oro instantáneo (escala con el piso)." },
 
     // TIER 2: RARO
     { id: "greatball_x3", name: "Super Ball x3", tier: "raro", price: 400, kind: "ball", ballType: "greatball", qty: 3, sprite: ITEM_SPRITE_BASE + "great-ball.png", desc: "3 Super Balls (ratio x1.5)." },
     { id: "hyperpotion", name: "Hiperpoción", tier: "raro", price: 480, kind: "heal", bagKey: "hyperpotion", healPct: 0.75, sprite: ITEM_SPRITE_BASE + "hyper-potion.png", desc: "Restaura 75% PS a un Pokémon." },
     { id: "elixir", name: "Elixir", tier: "raro", price: 460, kind: "pp", bagKey: "elixir", ppAmt: 99, sprite: ITEM_SPRITE_BASE + "elixir.png", desc: "Restaura todos los PP de un Pokémon." },
-    { id: "linking_cord", name: "Cordón Unión / Piedra", tier: "raro", price: 650, kind: "evolve", sprite: ITEM_SPRITE_BASE + "oval-stone.png", desc: "Evoluciona un Pokémon compatible del equipo." },
-    { id: "charcoal", name: "Potenciador Elemental", tier: "raro", price: 560, kind: "held", heldId: "type_boost", sprite: ITEM_SPRITE_BASE + "charcoal.png", desc: "Equipable: +20% potencia en ataques STAB." },
-    { id: "wide_lens", name: "Lupa", tier: "raro", price: 540, kind: "held", heldId: "wide_lens", sprite: ITEM_SPRITE_BASE + "wide-lens.png", desc: "Equipable: +10% precisión (acumulable)." },
-    { id: "shell_bell", name: "Campana Concha", tier: "raro", price: 620, kind: "held", heldId: "shell_bell", sprite: ITEM_SPRITE_BASE + "shell-bell.png", desc: "Equipable: recupera 1/8 del daño infligido." },
-    { id: "rocky_helmet", name: "Casco Dentado", tier: "raro", price: 600, kind: "held", heldId: "rocky_helmet", sprite: ITEM_SPRITE_BASE + "rocky-helmet.png", desc: "Equipable: daña 1/6 PS ante golpes físicos." },
+    { id: "wide_lens", name: "Lupa", tier: "raro", price: 540, kind: "held", heldId: "wide_lens", maxStack: 2, isCompetitive: true, sprite: ITEM_SPRITE_BASE + "wide-lens.png", desc: "Equipable (máx. 2): +10% precisión por copia." },
+    { id: "shell_bell", name: "Campana Concha", tier: "raro", price: 620, kind: "held", heldId: "shell_bell", maxStack: 2, isCompetitive: true, sprite: ITEM_SPRITE_BASE + "shell-bell.png", desc: "Equipable (máx. 2): recupera 1/8 del daño infligido." },
+    { id: "rocky_helmet", name: "Casco Dentado", tier: "raro", price: 600, kind: "held", heldId: "rocky_helmet", maxStack: 2, isCompetitive: true, sprite: ITEM_SPRITE_BASE + "rocky-helmet.png", desc: "Equipable (máx. 2): daña 1/6 PS ante golpes físicos." },
+    { id: "metronome", name: "Metrónomo", tier: "raro", price: 620, kind: "held", heldId: "metronome", maxStack: 2, isCompetitive: true, sprite: ITEM_SPRITE_BASE + "metronome.png", desc: "Equipable (máx. 2): +20% daño al repetir movimiento (hasta +100%)." },
+    { id: "muscle_band", name: "Cinta Fuerte", tier: "raro", price: 580, kind: "held", heldId: "muscle_band", maxStack: 2, isCompetitive: true, sprite: ITEM_SPRITE_BASE + "muscle-band.png", desc: "Equipable (máx. 2): +10% potencia en ataques físicos." },
+    { id: "wise_glasses", name: "Gafas Especiales", tier: "raro", price: 580, kind: "held", heldId: "wise_glasses", maxStack: 2, isCompetitive: true, sprite: ITEM_SPRITE_BASE + "wise-glasses.png", desc: "Equipable (máx. 2): +10% potencia en ataques especiales." },
+    { id: "flame_orb", name: "Llamasfera", tier: "raro", price: 560, kind: "held", heldId: "flame_orb", maxStack: 2, isCompetitive: true, sprite: ITEM_SPRITE_BASE + "flame-orb.png", desc: "Equipable (máx. 2): quema al portador al fin del turno (Agallas)." },
+    { id: "toxic_orb", name: "Toxisfera", tier: "raro", price: 560, kind: "held", heldId: "toxic_orb", maxStack: 2, isCompetitive: true, sprite: ITEM_SPRITE_BASE + "toxic-orb.png", desc: "Equipable (máx. 2): envenena gravemente al fin del turno." },
+    { id: "bright_powder", name: "Polvo Brillo", tier: "raro", price: 580, kind: "held", heldId: "bright_powder", maxStack: 2, isCompetitive: true, sprite: ITEM_SPRITE_BASE + "bright-powder.png", desc: "Equipable (máx. 2): -10% precisión a los ataques recibidos." },
+    { id: "air_balloon", name: "Globo Helio", tier: "raro", price: 590, kind: "held", heldId: "air_balloon", maxStack: 2, isCompetitive: true, sprite: ITEM_SPRITE_BASE + "air-balloon.png", desc: "Equipable (máx. 2): inmune a Tierra hasta recibir daño directo." },
+    { id: "black_sludge", name: "Lodo Negro", tier: "raro", price: 640, kind: "held", heldId: "black_sludge", maxStack: 2, isCompetitive: true, sprite: ITEM_SPRITE_BASE + "black-sludge.png", desc: "Equipable (máx. 2): cura 1/16 PS a Veneno; daña 1/8 a otros." },
+    { id: "big_root", name: "Raíz Grande", tier: "raro", price: 580, kind: "held", heldId: "big_root", maxStack: 2, isCompetitive: true, sprite: ITEM_SPRITE_BASE + "big-root.png", desc: "Equipable (máx. 2): +30% curación en ataques de drenaje." },
+    { id: "protective_pads", name: "Paracontacto", tier: "raro", price: 550, kind: "held", heldId: "protective_pads", maxStack: 2, isCompetitive: true, sprite: ITEM_SPRITE_BASE + "protective-pads.png", desc: "Equipable (máx. 2): evita daño de contacto como Casco Dentado." },
+    { id: "quick_claw", name: "Garra Rápida", tier: "raro", price: 620, kind: "held", heldId: "quick_claw", maxStack: 2, isCompetitive: true, sprite: ITEM_SPRITE_BASE + "quick-claw.png", desc: "Equipable (máx. 2): +20% prob. de atacar primero." },
+    { id: "white_herb", name: "Hierba Blanca", tier: "raro", price: 600, kind: "held", heldId: "white_herb", maxStack: 2, isCompetitive: true, sprite: ITEM_SPRITE_BASE + "white-herb.png", desc: "Equipable (máx. 2): anula bajadas de estadísticas (1 uso)." },
     { id: "protein", name: "Proteína / Calcio", tier: "raro", price: 550, kind: "vitamin", stats: ["atk", "spa"], evAmt: 32, sprite: ITEM_SPRITE_BASE + "protein.png", desc: "+32 EV en Ataque y At.Esp (máx. 252/510)." },
     { id: "iron", name: "Hierro / Zinc", tier: "raro", price: 550, kind: "vitamin", stats: ["def", "spd"], evAmt: 32, sprite: ITEM_SPRITE_BASE + "iron.png", desc: "+32 EV en Defensa y Def.Esp (máx. 252/510)." },
     { id: "carbos", name: "Carburante", tier: "raro", price: 520, kind: "vitamin", stats: ["spe"], evAmt: 32, sprite: ITEM_SPRITE_BASE + "carbos.png", desc: "+32 EV en Velocidad (máx. 252/510)." },
@@ -157,27 +190,198 @@ window.PokeAbyss = window.PokeAbyss || {};
     { id: "maxrevive", name: "Revivir Máximo", tier: "epico", price: 920, kind: "revive", bagKey: "maxrevive", healPct: 1.0, sprite: ITEM_SPRITE_BASE + "max-revive.png", desc: "Revive a un aliado con 100% PS." },
     { id: "rarecandy", name: "Caramelo Raro", tier: "epico", price: 700, kind: "candy", lvlAmt: 1, sprite: ITEM_SPRITE_BASE + "rare-candy.png", desc: "+1 Nivel a un Pokémon del equipo." },
     { id: "silver_cap", name: "Chapa Plateada", tier: "epico", price: 1100, kind: "iv_cap", capMode: "single", sprite: ITEM_SPRITE_BASE + "bottle-cap.png", desc: "Sube un IV a 31 en la run y en el Hub." },
-    { id: "life_orb", name: "Vidasfera", tier: "epico", price: 950, kind: "held", heldId: "life_orb", sprite: ITEM_SPRITE_BASE + "life-orb.png", desc: "Equipable: +30% daño por 10% PS al atacar." },
-    { id: "scope_lens", name: "Periscopio", tier: "epico", price: 880, kind: "held", heldId: "scope_lens", sprite: ITEM_SPRITE_BASE + "scope-lens.png", desc: "Equipable: +1 etapa de golpe crítico." },
-    { id: "choice_band", name: "Cinta Elegida", tier: "epico", price: 980, kind: "held", heldId: "choice_band", sprite: ITEM_SPRITE_BASE + "choice-band.png", desc: "Equipable: +35% potencia en ataques físicos." },
-    { id: "choice_specs", name: "Gafas Elegidas", tier: "epico", price: 980, kind: "held", heldId: "choice_specs", sprite: ITEM_SPRITE_BASE + "choice-specs.png", desc: "Equipable: +35% potencia en ataques esp." },
-    { id: "lucky_egg", name: "Huevo Suerte", tier: "epico", price: 860, kind: "held", heldId: "lucky_egg", sprite: ITEM_SPRITE_BASE + "lucky-egg.png", desc: "Equipable: +30% EXP ganada (acumulable)." },
+    { id: "life_orb", name: "Vidasfera", tier: "epico", price: 950, kind: "held", heldId: "life_orb", maxStack: 2, isCompetitive: true, sprite: ITEM_SPRITE_BASE + "life-orb.png", desc: "Equipable (máx. 2): +30% daño por 10% PS al atacar." },
+    { id: "scope_lens", name: "Periscopio", tier: "epico", price: 880, kind: "held", heldId: "scope_lens", maxStack: 2, isCompetitive: true, sprite: ITEM_SPRITE_BASE + "scope-lens.png", desc: "Equipable (máx. 2): +1 etapa de golpe crítico." },
+    { id: "choice_band", name: "Cinta Elegida", tier: "epico", price: 980, kind: "held", heldId: "choice_band", maxStack: 2, isCompetitive: true, sprite: ITEM_SPRITE_BASE + "choice-band.png", desc: "Equipable (máx. 2): +35% potencia en ataques físicos." },
+    { id: "choice_specs", name: "Gafas Elegidas", tier: "epico", price: 980, kind: "held", heldId: "choice_specs", maxStack: 2, isCompetitive: true, sprite: ITEM_SPRITE_BASE + "choice-specs.png", desc: "Equipable (máx. 2): +35% potencia en ataques especiales." },
+    { id: "choice_scarf", name: "Pañuelo Elegido", tier: "epico", price: 980, kind: "held", heldId: "choice_scarf", maxStack: 2, isCompetitive: true, sprite: ITEM_SPRITE_BASE + "choice-scarf.png", desc: "Equipable (máx. 2): +35% Velocidad por copia." },
+    { id: "expert_belt", name: "Cinta Experto", tier: "epico", price: 860, kind: "held", heldId: "expert_belt", maxStack: 2, isCompetitive: true, sprite: ITEM_SPRITE_BASE + "expert-belt.png", desc: "Equipable (máx. 2): +20% daño supereficaz por copia." },
+    { id: "eviolite", name: "Mineral Evol", tier: "epico", price: 920, kind: "held", heldId: "eviolite", maxStack: 2, isCompetitive: true, sprite: ITEM_SPRITE_BASE + "eviolite.png", desc: "Equipable (máx. 2): +40% Def y Def.Esp si puede evolucionar." },
+    { id: "weakness_policy", name: "Seguro Debilidad", tier: "epico", price: 940, kind: "held", heldId: "weakness_policy", maxStack: 2, isCompetitive: true, sprite: ITEM_SPRITE_BASE + "weakness-policy.png", desc: "Equipable (máx. 2): +2 Atq/+2 At.Esp tras golpe supereficaz (1 uso)." },
+    { id: "covert_cloak", name: "Capa Furtiva", tier: "epico", price: 840, kind: "held", heldId: "covert_cloak", maxStack: 2, isCompetitive: true, sprite: ITEM_SPRITE_BASE + "covert-cloak.png", desc: "Equipable (máx. 2): bloquea efectos secundarios rivales." },
+    { id: "assault_vest", name: "Chaleco Asalto", tier: "epico", price: 960, kind: "held", heldId: "assault_vest", maxStack: 2, isCompetitive: true, sprite: ITEM_SPRITE_BASE + "assault-vest.png", desc: "Equipable (máx. 2): +40% Def.Esp, impide mov. de estado." },
+    { id: "red_card", name: "Tarjeta Roja", tier: "epico", price: 820, kind: "held", heldId: "red_card", maxStack: 2, isCompetitive: true, sprite: ITEM_SPRITE_BASE + "red-card.png", desc: "Equipable (máx. 2): fuerza cambio rival al recibir daño (1 uso)." },
+    { id: "lucky_egg", name: "Huevo Suerte", tier: "epico", price: 860, kind: "held", heldId: "lucky_egg", maxStack: 3, sprite: ITEM_SPRITE_BASE + "lucky-egg.png", desc: "Equipable (máx. 3): +30% EXP ganada por copia." },
     { id: "amulet_coin", name: "Amuleto Moneda", tier: "epico", price: 900, kind: "relic", relicId: "amulet_coin", sprite: ITEM_SPRITE_BASE + "amulet-coin.png", desc: "Reliquia: +25% dinero tras combatir (acum.)." },
 
     // TIER 4: ROGUE
     { id: "rogueball_x3", name: "Rogue Ball x3", tier: "rogue", price: 1180, kind: "ball", ballType: "rogueball", qty: 3, sprite: ITEM_SPRITE_BASE + "luxury-ball.png", desc: "3 Rogue Balls (ratio x3.0)." },
-    { id: "leftovers", name: "Restos", tier: "rogue", price: 1150, kind: "held", heldId: "leftovers", sprite: ITEM_SPRITE_BASE + "leftovers.png", desc: "Equipable: cura 1/16 PS cada turno." },
-    { id: "kings_rock", name: "Roca del Rey", tier: "rogue", price: 1100, kind: "held", heldId: "kings_rock", sprite: ITEM_SPRITE_BASE + "kings-rock.png", desc: "Equipable: +12% prob. de hacer retroceder." },
-    { id: "focus_band", name: "Banda Focus", tier: "rogue", price: 1150, kind: "held", heldId: "focus_band", sprite: ITEM_SPRITE_BASE + "focus-band.png", desc: "Equipable: +15% prob. de resistir a 1 PS." },
+    { id: "leftovers", name: "Restos", tier: "rogue", price: 1150, kind: "held", heldId: "leftovers", maxStack: 2, isCompetitive: true, sprite: ITEM_SPRITE_BASE + "leftovers.png", desc: "Equipable (máx. 2): cura 1/16 PS cada turno por copia." },
+    { id: "kings_rock", name: "Roca del Rey", tier: "rogue", price: 1100, kind: "held", heldId: "kings_rock", maxStack: 2, isCompetitive: true, sprite: ITEM_SPRITE_BASE + "kings-rock.png", desc: "Equipable (máx. 2): +12% prob. de hacer retroceder." },
+    { id: "focus_band", name: "Banda Focus", tier: "rogue", price: 1150, kind: "held", heldId: "focus_band", maxStack: 2, isCompetitive: true, sprite: ITEM_SPRITE_BASE + "focus-band.png", desc: "Equipable (máx. 2): +15% prob. de resistir a 1 PS." },
+    { id: "focus_sash", name: "Banda Aguante", tier: "rogue", price: 1120, kind: "held", heldId: "focus_sash", maxStack: 2, isCompetitive: true, sprite: ITEM_SPRITE_BASE + "focus-sash.png", desc: "Equipable (máx. 2): al 100% PS aguanta golpe letal a 1 PS (1 uso)." },
+    { id: "light_ball", name: "Bolaluminosa", tier: "rogue", price: 1050, kind: "held", heldId: "light_ball", maxStack: 2, isCompetitive: true, sprite: ITEM_SPRITE_BASE + "light-ball.png", desc: "Equipable (máx. 2): Pikachu duplica Ataque y At.Esp." },
     { id: "rarecandy_xl", name: "Caramelo Tarro", tier: "rogue", price: 1380, kind: "candy_all", lvlAmt: 1, sprite: ITEM_SPRITE_BASE + "rare-candy.png", desc: "+1 Nivel a todo el equipo vivo." },
     { id: "tcg_elite", name: "Sobre Espectral", tier: "rogue", price: 1480, kind: "pack", packTier: "elite", sprite: ITEM_SPRITE_BASE + "cherish-ball.png", desc: "Añade 1 Sobre TCG Gris/Élite a tu cuenta." },
 
     // TIER 5: MAESTRO
     { id: "masterball", name: "Master Ball", tier: "maestro", price: 2450, kind: "ball", ballType: "masterball", qty: 1, sprite: ITEM_SPRITE_BASE + "master-ball.png", desc: "Captura garantizada al 100%." },
     { id: "gold_cap", name: "Chapa Dorada", tier: "maestro", price: 2350, kind: "iv_cap", capMode: "all", sprite: ITEM_SPRITE_BASE + "gold-bottle-cap.png", desc: "Sube los 6 IVs a 31 y los guarda en el Hub." },
-    { id: "multi_lens", name: "Lente Múltiple", tier: "maestro", price: 2200, kind: "held", heldId: "multi_lens", sprite: ITEM_SPRITE_BASE + "zoom-lens.png", desc: "Equipable: golpea 2 veces (2º al 35%)." },
-    { id: "black_hole", name: "Agujero Negro Mini", tier: "maestro", price: 2350, kind: "held", heldId: "black_hole", sprite: ITEM_SPRITE_BASE + "dusk-stone.png", desc: "Equipable: roba objetos o energía cada turno." }
+    { id: "multi_lens", name: "Lente Múltiple", tier: "maestro", price: 2200, kind: "held", heldId: "multi_lens", maxStack: 2, isCompetitive: true, sprite: ITEM_SPRITE_BASE + "zoom-lens.png", desc: "Equipable (máx. 2): golpea 2 veces (2º al 35%)." },
+    { id: "black_hole", name: "Agujero Negro Mini", tier: "maestro", price: 2350, kind: "held", heldId: "black_hole", maxStack: 1, isCompetitive: true, sprite: ITEM_SPRITE_BASE + "dusk-stone.png", desc: "Equipable (máx. 1): 20% prob./turno de robar objeto rival (10% jefes)." }
   ];
+
+  // 18 potenciadores oficiales por tipo (+20% solo a movimientos de SU tipo)
+  const TYPE_BOOSTER_DEFS = [
+    ["silk_scarf", "Pañuelo Seda", "Normal", "silk-scarf"],
+    ["charcoal", "Carbón", "Fuego", "charcoal"],
+    ["mystic_water", "Agua Mística", "Agua", "mystic-water"],
+    ["miracle_seed", "Semilla Milagro", "Planta", "miracle-seed"],
+    ["magnet", "Imán", "Eléctrico", "magnet"],
+    ["never_melt_ice", "Antiderretir", "Hielo", "never-melt-ice"],
+    ["black_belt", "Cinturón Negro", "Lucha", "black-belt"],
+    ["poison_barb", "Flecha Venenosa", "Veneno", "poison-barb"],
+    ["soft_sand", "Arena Fina", "Tierra", "soft-sand"],
+    ["sharp_beak", "Pico Afilado", "Volador", "sharp-beak"],
+    ["twisted_spoon", "Cuchara Torcida", "Psíquico", "twisted-spoon"],
+    ["silver_powder", "Polvo Plata", "Bicho", "silver-powder"],
+    ["hard_stone", "Piedra Dura", "Roca", "hard-stone"],
+    ["spell_tag", "Hechizo", "Fantasma", "spell-tag"],
+    ["dragon_fang", "Colmillo Dragón", "Dragón", "dragon-fang"],
+    ["black_glasses", "Gafas de Sol", "Siniestro", "black-glasses"],
+    ["metal_coat", "Revestimiento Metálico", "Acero", "metal-coat"],
+    ["fairy_feather", "Pluma Feérica", "Hada", "fairy-feather"]
+  ];
+  const TYPE_BOOST_BY_HELD_ID = {};
+  TYPE_BOOSTER_DEFS.forEach(([id, name, boostType, slug]) => {
+    TYPE_BOOST_BY_HELD_ID[id] = boostType;
+    ITEMS.push({
+      id,
+      name,
+      tier: "raro",
+      price: 540,
+      kind: "held",
+      heldId: id,
+      maxStack: 2,
+      boostType,
+      isCompetitive: true,
+      sprite: `${ITEM_SPRITE_BASE}${slug}.png`,
+      desc: `Equipable (máx. 2): +20% potencia en ataques de tipo ${boostType}.`
+    });
+  });
+
+  // Objetos evolutivos estrictos (solo aparecen y funcionan con el Pokémon que los necesita)
+  const EVO_ITEM_DEFS = [
+    ["fire-stone", "Piedra Fuego", "fire-stone"],
+    ["water-stone", "Piedra Agua", "water-stone"],
+    ["thunder-stone", "Piedra Trueno", "thunder-stone"],
+    ["leaf-stone", "Piedra Hoja", "leaf-stone"],
+    ["moon-stone", "Piedra Lunar", "moon-stone"],
+    ["sun-stone", "Piedra Solar", "sun-stone"],
+    ["shiny-stone", "Piedra Día", "shiny-stone"],
+    ["dusk-stone", "Piedra Noche", "dusk-stone"],
+    ["dawn-stone", "Piedra Alba", "dawn-stone"],
+    ["ice-stone", "Piedra Hielo", "ice-stone"],
+    ["linking-cord", "Cordón Unión", "oval-stone"],
+    ["metal-coat", "Rev. Metálico (Evo)", "metal-coat"],
+    ["kings-rock", "Roca del Rey (Evo)", "kings-rock"],
+    ["dragon-scale", "Escama Dragón", "dragon-scale"],
+    ["up-grade", "Mejora", "up-grade"],
+    ["dubious-disc", "Disco Extraño", "dubious-disc"],
+    ["protector", "Protector", "protector"],
+    ["electirizer", "Electrizador", "electirizer"],
+    ["magmarizer", "Magmatizador", "magmarizer"],
+    ["reaper-cloth", "Tela Terrible", "reaper-cloth"],
+    ["prism-scale", "Escama Bella", "prism-scale"],
+    ["sachet", "Saquito Fragante", "sachet"],
+    ["whipped-dream", "Dulce de Nata", "whipped-dream"],
+    ["oval-stone", "Piedra Oval", "oval-stone"],
+    ["razor-fang", "Colmillo Agudo", "razor-fang"],
+    ["razor-claw", "Garra Afilada", "razor-claw"],
+    ["cracked-pot", "Tetera Agrietada", "cracked-pot"],
+    ["tart-apple", "Manzana Ácida", "tart-apple"],
+    ["sweet-apple", "Manzana Dulce", "sweet-apple"]
+  ];
+  EVO_ITEM_DEFS.forEach(([evoItemId, name, spriteSlug]) => {
+    ITEMS.push({
+      id: `evo_${evoItemId.replace(/-/g, "_")}`,
+      name,
+      tier: "raro",
+      price: 650,
+      kind: "evolve",
+      evoItemId,
+      sprite: `${ITEM_SPRITE_BASE}${spriteSlug}.png`,
+      desc: `Evolución específica: solo funciona en Pokémon que requieran ${name}.`
+    });
+  });
+
+  // 21 Mentas (desbloquean permanentemente la naturaleza en el Pokémon base)
+  const MINT_DEFS = [
+    ["Huraña", "lonely"], ["Firme", "adamant"], ["Pícara", "naughty"], ["Audaz", "brave"],
+    ["Osada", "bold"], ["Agitada", "impish"], ["Floja", "lax"], ["Plácida", "relaxed"],
+    ["Modesta", "modest"], ["Afable", "mild"], ["Alocada", "rash"], ["Mansa", "quiet"],
+    ["Serena", "calm"], ["Amable", "gentle"], ["Cauta", "careful"], ["Grosera", "sassy"],
+    ["Miedosa", "timid"], ["Activa", "hasty"], ["Alegre", "jolly"], ["Ingenua", "naive"],
+    ["Seria", "serious"]
+  ];
+  MINT_DEFS.forEach(([natName, slug]) => {
+    ITEMS.push({
+      id: `mint_${slug}`,
+      name: `Menta ${natName}`,
+      tier: "raro",
+      price: 520,
+      kind: "mint",
+      mintNature: natName,
+      sprite: `${ITEM_SPRITE_BASE}${slug}-mint.png`,
+      desc: `Cambia y desbloquea ${formatNaturePlain(natName)} para siempre.`
+    });
+  });
+
+  // 6 Pactos / Maldiciones (Santuario de Pacto)
+  const PACTS = [
+    { id: "avaricia", name: "Pacto de la Avaricia", icon: "🪙", boon: "+100% oro ganado y -25% precio en tienda", curse: "-15% PS máx. a todo tu equipo" },
+    { id: "coleccionista", name: "Pacto del Coleccionista", icon: "🎒", boon: "+1 copia al límite maxStack de un objeto elegido", curse: "Los enemigos infligen +15% daño" },
+    { id: "sangre", name: "Pacto de la Sangre", icon: "🩸", boon: "+25% Ataque y At.Esp a todo tu equipo", curse: "Tu Pokémon pierde 10% PS al final de cada turno" },
+    { id: "vacio", name: "Pacto del Vacío", icon: "🕳", boon: "Obtienes 1 Reliquia Rogue o Maestro al instante", curse: "Los Guardianes de piso 10 tienen +1 escudo" },
+    { id: "tiempo", name: "Pacto del Tiempo", icon: "⏳", boon: "+1 opción extra al elegir recompensas", curse: "Sin Descansar en el próximo Campamento" },
+    { id: "destellante", name: "Pacto Destellante", icon: "✦", boon: "+1 tier Shiny temporal a tu equipo en esta run", curse: "+20% prob. de encuentros Élite" }
+  ];
+
+  // Jefes de Acto (reutilizando assets existentes)
+  const ACT_BOSSES = {
+    1: { act: 1, floor: 100, name: "Yveltal Abisal", img: "assets/boss_yveltal.png", biomeId: "abismo", color: "#ef4444" },
+    2: { act: 2, floor: 200, name: "Ultra-Necrozma Eclipse", img: "assets/boss_necrozma.png", biomeId: "espacio", color: "#eab308" },
+    3: { act: 3, floor: 300, name: "Anti-Arceus", img: "assets/boss_antiarceus.png", biomeId: "nucleo_cristalino", color: "#a855f7" }
+  };
+
+  function getHeldItemDef(heldId) {
+    if (!heldId) return null;
+    if (heldId === "type_boost") {
+      return { id: "type_boost", heldId: "type_boost", name: "Potenciador (Legado)", price: 540, maxStack: 2, kind: "held" };
+    }
+    return ITEMS.find(i => i.kind === "held" && (i.heldId === heldId || i.id === heldId)) || null;
+  }
+
+  function getHeldItemDisplayName(heldId) {
+    const def = getHeldItemDef(heldId);
+    return def ? def.name : String(heldId || "Objeto");
+  }
+
+  function getEffectiveMaxStack(heldId, runState = null) {
+    const def = getHeldItemDef(heldId);
+    if (!def || def.maxStack === null || def.maxStack === undefined) return Infinity;
+    const bonus = Number(runState?.stackLimitBonuses?.[heldId]) || 0;
+    return Math.max(1, Number(def.maxStack) + bonus);
+  }
+
+  function canHoldMore(mon, heldId, runState = null) {
+    if (!mon || !heldId) return false;
+    const cur = ((mon.heldItems) || []).filter(h => h === heldId).length;
+    return cur < getEffectiveMaxStack(heldId, runState);
+  }
+
+  function getMonNeededEvoItems(mon) {
+    if (!mon) return [];
+    if (Array.isArray(mon.evolveBranches) && mon.evolveBranches.length) {
+      return mon.evolveBranches
+        .filter(b => b && (b.itemName || b.evoItemId))
+        .map(b => ({ evoItemId: b.evoItemId || b.itemName, evolvesTo: b.evolvesTo, trigger: b.trigger || "use-item" }));
+    }
+    if ((mon._canItemEvolve || mon.evolveTrigger === "use-item" || mon.evolveTrigger === "trade") && mon.evolveItem) {
+      return [{ evoItemId: mon.evolveItem, evolvesTo: mon.evolvesTo, trigger: mon.evolveTrigger || "use-item" }];
+    }
+    return [];
+  }
 
   // 9 Reliquias Exclusivas de Run
   const RELICS = [
@@ -901,7 +1105,7 @@ window.PokeAbyss = window.PokeAbyss || {};
 
   // Cache y consulta de cadenas de evolución por nivel vía PokéAPI
   // Cache y consulta robusta de cadenas de evolución (v2 evita nulos envenenados por fallos de red)
-  const _evoCacheKey = "pokeabyss_evo_info_v2";
+  const _evoCacheKey = "pokeabyss_evo_info_v3";
   let _evoCache = {};
   try { _evoCache = JSON.parse(localStorage.getItem(_evoCacheKey) || "{}"); } catch (_) {}
 
@@ -914,12 +1118,55 @@ window.PokeAbyss = window.PokeAbyss || {};
     13: { evolvesTo: 14, minLevel: 7, trigger: "level-up" }, 14: { evolvesTo: 15, minLevel: 10, trigger: "level-up" },
     16: { evolvesTo: 17, minLevel: 18, trigger: "level-up" }, 17: { evolvesTo: 18, minLevel: 36, trigger: "level-up" },
     19: { evolvesTo: 20, minLevel: 20, trigger: "level-up" }, 21: { evolvesTo: 22, minLevel: 20, trigger: "level-up" },
-    23: { evolvesTo: 24, minLevel: 22, trigger: "level-up" }, 25: { evolvesTo: 26, minLevel: null, trigger: "use-item" },
-    27: { evolvesTo: 28, minLevel: 22, trigger: "level-up" }, 63: { evolvesTo: 64, minLevel: 16, trigger: "level-up" },
-    66: { evolvesTo: 67, minLevel: 28, trigger: "level-up" }, 74: { evolvesTo: 75, minLevel: 25, trigger: "level-up" },
-    92: { evolvesTo: 93, minLevel: 25, trigger: "level-up" }, 93: { evolvesTo: 94, minLevel: null, trigger: "trade" },
-    129: { evolvesTo: 130, minLevel: 20, trigger: "level-up" }, 147: { evolvesTo: 148, minLevel: 30, trigger: "level-up" },
+    23: { evolvesTo: 24, minLevel: 22, trigger: "level-up" },
+    25: { evolvesTo: 26, minLevel: null, trigger: "use-item", itemName: "thunder-stone" },
+    27: { evolvesTo: 28, minLevel: 22, trigger: "level-up" },
+    37: { evolvesTo: 38, minLevel: null, trigger: "use-item", itemName: "fire-stone" },
+    58: { evolvesTo: 59, minLevel: null, trigger: "use-item", itemName: "fire-stone" },
+    63: { evolvesTo: 64, minLevel: 16, trigger: "level-up" },
+    64: { evolvesTo: 65, minLevel: null, trigger: "trade", itemName: "linking-cord" },
+    66: { evolvesTo: 67, minLevel: 28, trigger: "level-up" },
+    67: { evolvesTo: 68, minLevel: null, trigger: "trade", itemName: "linking-cord" },
+    74: { evolvesTo: 75, minLevel: 25, trigger: "level-up" },
+    75: { evolvesTo: 76, minLevel: null, trigger: "trade", itemName: "linking-cord" },
+    92: { evolvesTo: 93, minLevel: 25, trigger: "level-up" },
+    93: { evolvesTo: 94, minLevel: null, trigger: "trade", itemName: "linking-cord" },
+    95: { evolvesTo: 208, minLevel: null, trigger: "trade", itemName: "metal-coat" },
+    112: { evolvesTo: 464, minLevel: null, trigger: "trade", itemName: "protector" },
+    117: { evolvesTo: 230, minLevel: null, trigger: "trade", itemName: "dragon-scale" },
+    123: { evolvesTo: 212, minLevel: null, trigger: "trade", itemName: "metal-coat" },
+    125: { evolvesTo: 466, minLevel: null, trigger: "trade", itemName: "electirizer" },
+    126: { evolvesTo: 467, minLevel: null, trigger: "trade", itemName: "magmarizer" },
+    129: { evolvesTo: 130, minLevel: 20, trigger: "level-up" },
+    133: {
+      evolvesTo: 134, minLevel: null, trigger: "use-item", itemName: "water-stone",
+      branches: [
+        { evolvesTo: 134, trigger: "use-item", itemName: "water-stone" },
+        { evolvesTo: 135, trigger: "use-item", itemName: "thunder-stone" },
+        { evolvesTo: 136, trigger: "use-item", itemName: "fire-stone" },
+        { evolvesTo: 470, trigger: "use-item", itemName: "leaf-stone" },
+        { evolvesTo: 471, trigger: "use-item", itemName: "ice-stone" }
+      ]
+    },
+    137: { evolvesTo: 233, minLevel: null, trigger: "trade", itemName: "up-grade" },
+    147: { evolvesTo: 148, minLevel: 30, trigger: "level-up" },
     148: { evolvesTo: 149, minLevel: 55, trigger: "level-up" },
+    207: { evolvesTo: 472, minLevel: null, trigger: "use-item", itemName: "razor-fang" },
+    215: { evolvesTo: 461, minLevel: null, trigger: "use-item", itemName: "razor-claw" },
+    233: { evolvesTo: 474, minLevel: null, trigger: "trade", itemName: "dubious-disc" },
+    349: { evolvesTo: 350, minLevel: null, trigger: "trade", itemName: "prism-scale" },
+    356: { evolvesTo: 477, minLevel: null, trigger: "trade", itemName: "reaper-cloth" },
+    440: { evolvesTo: 113, minLevel: null, trigger: "use-item", itemName: "oval-stone" },
+    682: { evolvesTo: 683, minLevel: null, trigger: "trade", itemName: "sachet" },
+    684: { evolvesTo: 685, minLevel: null, trigger: "trade", itemName: "whipped-dream" },
+    840: {
+      evolvesTo: 841, minLevel: null, trigger: "use-item", itemName: "tart-apple",
+      branches: [
+        { evolvesTo: 841, trigger: "use-item", itemName: "tart-apple" },
+        { evolvesTo: 842, trigger: "use-item", itemName: "sweet-apple" }
+      ]
+    },
+    854: { evolvesTo: 855, minLevel: null, trigger: "use-item", itemName: "cracked-pot" },
     // Gen 2
     152: { evolvesTo: 153, minLevel: 16, trigger: "level-up" }, 153: { evolvesTo: 154, minLevel: 32, trigger: "level-up" },
     155: { evolvesTo: 156, minLevel: 14, trigger: "level-up" }, 156: { evolvesTo: 157, minLevel: 36, trigger: "level-up" },
@@ -1116,16 +1363,40 @@ window.PokeAbyss = window.PokeAbyss || {};
     const nodeId = idMatch ? Number(idMatch[1]) : null;
     const nexts = node.evolves_to || [];
     if (nodeId === targetId && nexts.length) {
-      // 1) Prioridad: evolución estándar por nivel numérico
+      // 1) Prioridad: evolución estándar por nivel numérico (sin held_item)
       for (const nxt of nexts) {
         const nxtMatch = /\/(\d+)\/?$/.exec((nxt.species && nxt.species.url) || "");
         const nxtId = nxtMatch ? Number(nxtMatch[1]) : null;
-        const det = (nxt.evolution_details || []).find(d => typeof d.min_level === "number");
+        const det = (nxt.evolution_details || []).find(d => typeof d.min_level === "number" && !d.held_item?.name);
         if (nxtId && det) {
           return { evolvesTo: nxtId, minLevel: det.min_level, trigger: "level-up", itemName: null };
         }
       }
-      // 2) Nivel especial (amistad, afecto, movimiento, etc.) -> Nv. 25 en roguelike
+      // 2) Objeto, intercambio o held_item -> guardar itemName exacto de PokéAPI (o linking-cord)
+      const itemBranches = [];
+      for (const nxt of nexts) {
+        const nxtMatch = /\/(\d+)\/?$/.exec((nxt.species && nxt.species.url) || "");
+        const nxtId = nxtMatch ? Number(nxtMatch[1]) : null;
+        if (!nxtId) continue;
+        for (const d of (nxt.evolution_details || [])) {
+          const trg = d.trigger?.name;
+          if (trg === "use-item" || trg === "trade" || d.held_item?.name) {
+            const exactItem = d.item?.name || d.held_item?.name || (trg === "trade" ? "linking-cord" : null);
+            if (exactItem && !itemBranches.some(b => b.evolvesTo === nxtId && b.itemName === exactItem)) {
+              itemBranches.push({
+                evolvesTo: nxtId,
+                minLevel: null,
+                trigger: trg === "trade" ? "trade" : "use-item",
+                itemName: exactItem
+              });
+            }
+          }
+        }
+      }
+      if (itemBranches.length > 0) {
+        return { ...itemBranches[0], branches: itemBranches };
+      }
+      // 3) Nivel especial (amistad, afecto, movimiento, etc.) -> Nv. 25 en roguelike
       for (const nxt of nexts) {
         const nxtMatch = /\/(\d+)\/?$/.exec((nxt.species && nxt.species.url) || "");
         const nxtId = nxtMatch ? Number(nxtMatch[1]) : null;
@@ -1134,22 +1405,6 @@ window.PokeAbyss = window.PokeAbyss || {};
         );
         if (nxtId && det) {
           return { evolvesTo: nxtId, minLevel: 25, trigger: "happiness", itemName: null };
-        }
-      }
-      // 3) Objeto o intercambio -> usable con Cordón Unión / Piedra
-      for (const nxt of nexts) {
-        const nxtMatch = /\/(\d+)\/?$/.exec((nxt.species && nxt.species.url) || "");
-        const nxtId = nxtMatch ? Number(nxtMatch[1]) : null;
-        const det = (nxt.evolution_details || []).find(d =>
-          d.trigger?.name === "use-item" || d.trigger?.name === "trade"
-        );
-        if (nxtId && det) {
-          return {
-            evolvesTo: nxtId,
-            minLevel: null,
-            trigger: det.trigger.name,
-            itemName: det.item?.name || null
-          };
         }
       }
       // 4) Fallback seguro si existe rama sin detalles claros
@@ -1166,15 +1421,18 @@ window.PokeAbyss = window.PokeAbyss || {};
 
   async function getEvolutionInfo(sp) {
     if (!sp || !sp.id) return null;
-    // Atajo instantáneo si los datos ya vienen en la especie
+    // Atajo instantáneo si los datos ya vienen en la especie (para item/trade exigir itemName exacto)
     if (typeof sp.evolvesTo === "number") {
       if (sp.evolveTrigger === "use-item" || sp.evolveTrigger === "trade") {
-        return { evolvesTo: sp.evolvesTo, minLevel: null, trigger: sp.evolveTrigger, itemName: null };
-      }
-      if (typeof sp.evolveLevel === "number") {
+        const fbInfo = FALLBACK_EVO_MAP[sp.id];
+        const exactItem = sp.evolveItem || fbInfo?.itemName || (sp.evolveTrigger === "trade" ? "linking-cord" : null);
+        if (exactItem) {
+          const branches = sp.evolveBranches || fbInfo?.branches || [{ evolvesTo: sp.evolvesTo, minLevel: null, trigger: sp.evolveTrigger, itemName: exactItem }];
+          return { evolvesTo: sp.evolvesTo, minLevel: null, trigger: sp.evolveTrigger, itemName: exactItem, branches };
+        }
+      } else if (typeof sp.evolveLevel === "number") {
         return { evolvesTo: sp.evolvesTo, minLevel: sp.evolveLevel, trigger: sp.evolveTrigger || "level-up", itemName: null };
-      }
-      if (sp.evolveTrigger === "happiness") {
+      } else if (sp.evolveTrigger === "happiness") {
         return { evolvesTo: sp.evolvesTo, minLevel: 25, trigger: "happiness", itemName: null };
       }
     }
@@ -1260,8 +1518,20 @@ window.PokeAbyss = window.PokeAbyss || {};
     TYPE_EN_TO_ES,
     TYPE_CHART,
     NATURES,
+    STAT_SHORT_LABELS,
+    getNatureInfo,
+    formatNaturePlain,
+    formatNatureHtml,
     BIOMES,
     ITEMS,
+    TYPE_BOOST_BY_HELD_ID,
+    PACTS,
+    ACT_BOSSES,
+    getHeldItemDef,
+    getHeldItemDisplayName,
+    getEffectiveMaxStack,
+    canHoldMore,
+    getMonNeededEvoItems,
     RELICS,
     MOVES_BY_TYPE,
     EXTRA_MOVES,
@@ -1302,7 +1572,7 @@ window.PokeAbyss = window.PokeAbyss || {};
 window.PokeAbyss = window.PokeAbyss || {};
 
 (function (ns) {
-  const { TYPE_CHART, NATURES, getInferredBaseStats, inferCatchRate } = ns.Catalog;
+  const { TYPE_CHART, NATURES, TYPE_BOOST_BY_HELD_ID, getInferredBaseStats, inferCatchRate } = ns.Catalog;
 
   const STAGE_MULTS = {
     "-6": 2 / 8, "-5": 2 / 7, "-4": 2 / 6, "-3": 2 / 5, "-2": 2 / 4, "-1": 2 / 3,
@@ -1318,18 +1588,22 @@ window.PokeAbyss = window.PokeAbyss || {};
     return 1.0;
   }
 
-  function computeStats(species, level, ivs, natureName, shinyTier = 0, relics = [], evs = null) {
+  function computeStats(species, level, ivs, natureName, shinyTier = 0, relics = [], evs = null, runMods = null) {
     const bs = (species && species.baseStats && species.baseStats.hp) ? species.baseStats : getInferredBaseStats(species);
     const iv = ivs || { hp: 15, atk: 15, def: 15, spa: 15, spd: 15, spe: 15 };
     const ev = evs || (species && species.evs) || { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
     const shinyBonus = relics.includes("prisma_fortuna") && shinyTier > 0 ? 1 + 0.05 * shinyTier : 1;
     const evioliteBonus = relics.includes("piedra_eterna") && species && species.evolvesTo ? 1.25 : 1;
+    const hasAvariciaCurse = !!(runMods && Array.isArray(runMods.curses) && runMods.curses.includes("avaricia"));
+    const hasSangrePact = !!(runMods && Array.isArray(runMods.pacts) && runMods.pacts.includes("sangre"));
 
-    const maxHp = Math.floor(((2 * (bs.hp || 55) + (iv.hp || 15) + Math.floor((ev.hp || 0) / 4)) * level) / 100) + level + 10;
+    let maxHp = Math.floor(((2 * (bs.hp || 55) + (iv.hp || 15) + Math.floor((ev.hp || 0) / 4)) * level) / 100) + level + 10;
+    if (hasAvariciaCurse) maxHp = Math.max(1, Math.floor(maxHp * 0.85));
     const calcOther = (key, extraMult = 1) => {
       const baseVal = bs[key] || 55;
       const raw = Math.floor(((2 * baseVal + (iv[key] || 15) + Math.floor((ev[key] || 0) / 4)) * level) / 100) + 5;
-      return Math.max(4, Math.floor(raw * getNatureMultiplier(natureName, key) * shinyBonus * extraMult));
+      const sangreMult = hasSangrePact && (key === "atk" || key === "spa") ? 1.25 : 1;
+      return Math.max(4, Math.floor(raw * getNatureMultiplier(natureName, key) * shinyBonus * extraMult * sangreMult));
     };
 
     return {
@@ -1424,17 +1698,37 @@ window.PokeAbyss = window.PokeAbyss || {};
     const baseVal = (mon.stats && mon.stats[statKey]) || 10;
     const stage = Math.max(-6, Math.min(6, (mon.stages && mon.stages[statKey]) || 0));
     let val = Math.floor(baseVal * (STAGE_MULTS[String(stage)] || 1));
-    if (statKey === "atk" && mon.status === "brn") val = Math.floor(val * 0.5);
+    if (statKey === "atk" && mon.status === "brn" && !hasTrait(mon, "Agallas")) val = Math.floor(val * 0.5);
+    if (statKey === "atk" && mon.status && hasTrait(mon, "Agallas")) val = Math.floor(val * 1.5);
     if (statKey === "spe" && mon.status === "par") val = Math.floor(val * 0.5);
     if (statKey === "spe" && hasTrait(mon, "Clorofila")) val = Math.floor(val * 1.2);
     if (statKey === "spa" && hasTrait(mon, "Poder Solar")) val = Math.floor(val * 1.2);
+    if (statKey === "spe") {
+      const scarf = countHeld(mon, "choice_scarf");
+      if (scarf > 0) val = Math.floor(val * (1 + 0.35 * scarf));
+      if (countHeld(mon, "iron_ball") > 0) val = Math.max(1, Math.floor(val * 0.5));
+    }
+    if ((statKey === "atk" || statKey === "spa") && mon.id === 25) {
+      const lb = countHeld(mon, "light_ball");
+      if (lb > 0) val = Math.floor(val * (lb >= 2 ? 2.5 : 2.0));
+    }
+    if (statKey === "spd") {
+      const av = countHeld(mon, "assault_vest");
+      if (av > 0) val = Math.floor(val * (1 + 0.4 * av));
+    }
+    if ((statKey === "def" || statKey === "spd") && mon.evolvesTo) {
+      const ev = countHeld(mon, "eviolite");
+      if (ev > 0) val = Math.floor(val * (1 + 0.4 * ev));
+    }
     return Math.max(1, val);
   }
 
-  function getTypeEffectiveness(moveType, defTypes, invertChart = false) {
+  function getTypeEffectiveness(moveType, defTypes, invertChart = false, defender = null) {
     let mult = 1;
+    const groundedByIronBall = moveType === "Tierra" && defender && countHeld(defender, "iron_ball") > 0;
     const row = TYPE_CHART[moveType] || {};
     (defTypes || ["Normal"]).forEach(dt => {
+      if (groundedByIronBall && dt === "Volador") return;
       const m = row[dt] !== undefined ? row[dt] : 1;
       mult *= m;
     });
@@ -1447,8 +1741,14 @@ window.PokeAbyss = window.PokeAbyss || {};
 
   function getAbilityImmunityEffect(defender, moveType) {
     if (!defender || !moveType) return null;
-    if (moveType === "Tierra" && hasTrait(defender, "Levitación")) {
-      return { immune: true, msg: `¡${defender.name} flota gracias a Levitación!` };
+    if (moveType === "Tierra") {
+      if (countHeld(defender, "iron_ball") > 0) return null;
+      if (countHeld(defender, "air_balloon") > 0) {
+        return { immune: true, msg: `¡${defender.name} flota gracias al Globo Helio!` };
+      }
+      if (hasTrait(defender, "Levitación")) {
+        return { immune: true, msg: `¡${defender.name} flota gracias a Levitación!` };
+      }
     }
     if (moveType === "Fuego" && hasTrait(defender, "Absorbe Fuego")) {
       return { immune: true, boost: { spa: 1 }, msg: `¡Absorbe Fuego potenció el At.Esp de ${defender.name}!` };
@@ -1490,7 +1790,9 @@ window.PokeAbyss = window.PokeAbyss || {};
     const net = Math.max(-6, Math.min(6, accStage - evaStage));
     const stageMult = net >= 0 ? (3 + net) / 3 : 3 / (3 - net);
     const wideLensMult = 1 + 0.1 * countHeld(attacker, "wide_lens");
-    const finalAcc = Math.min(100, baseAcc * stageMult * wideLensMult);
+    const bpCount = countHeld(defender, "bright_powder");
+    const evaItemMult = bpCount > 0 ? Math.pow(0.9, bpCount) : 1;
+    const finalAcc = Math.min(100, baseAcc * stageMult * wideLensMult * evaItemMult);
     return Math.random() * 100 < finalAcc;
   }
 
@@ -1524,7 +1826,7 @@ window.PokeAbyss = window.PokeAbyss || {};
       return { damage: 0, effectiveness: 0, crit: false, abilityImmune: abImm };
     }
 
-    let eff = getTypeEffectiveness(move.type, defender.types, !!context.invertTypes);
+    let eff = getTypeEffectiveness(move.type, defender.types, !!context.invertTypes, defender);
     const relics = context.relics || [];
     if (relics.includes("fragmento_vacio")) {
       if (context.attackerIsPlayer && eff > 1) eff *= 1.25;
@@ -1550,20 +1852,58 @@ window.PokeAbyss = window.PokeAbyss || {};
     const effDefStage = crit && rawDefStage > 0 ? 0 : Math.max(-6, Math.min(6, rawDefStage));
 
     let atkStat = Math.max(1, Math.floor((attacker.stats[atkKey] || 10) * (STAGE_MULTS[String(effAtkStage)] || 1)));
-    const defStat = Math.max(1, Math.floor((defender.stats[defKey] || 10) * (STAGE_MULTS[String(effDefStage)] || 1)));
+    let defStat = Math.max(1, Math.floor((defender.stats[defKey] || 10) * (STAGE_MULTS[String(effDefStage)] || 1)));
     if (atkKey === "spa" && hasTrait(attacker, "Poder Solar")) atkStat = Math.floor(atkStat * 1.2);
+    if (atkKey === "atk" && attacker.status && hasTrait(attacker, "Agallas")) atkStat = Math.floor(atkStat * 1.5);
+    if (attacker.id === 25) {
+      const lb = countHeld(attacker, "light_ball");
+      if (lb > 0) atkStat = Math.floor(atkStat * (lb >= 2 ? 2.5 : 2.0));
+    }
+    if (defender.evolvesTo) {
+      const evCount = countHeld(defender, "eviolite");
+      if (evCount > 0) defStat = Math.floor(defStat * (1 + 0.4 * evCount));
+    }
+    if (defKey === "spd") {
+      const avCount = countHeld(defender, "assault_vest");
+      if (avCount > 0) defStat = Math.floor(defStat * (1 + 0.4 * avCount));
+    }
 
     const hasStab = (attacker.types || []).includes(move.type);
     const stab = hasStab ? (hasTrait(attacker, "Adaptable") ? 2.0 : 1.5) : 1.0;
 
     let itemMult = 1.0;
-    const held = attacker.heldItems || [];
-    if (held.includes("life_orb")) itemMult *= 1.3;
-    if (move.cat === "physical" && countHeld(attacker, "choice_band") > 0) itemMult *= 1.35;
-    if (move.cat === "special" && countHeld(attacker, "choice_specs") > 0) itemMult *= 1.35;
-    if (stab > 1 && held.includes("type_boost")) {
-      const count = held.filter(h => h === "type_boost").length;
-      itemMult *= 1 + 0.2 * count;
+    const loCount = countHeld(attacker, "life_orb");
+    if (loCount > 0) itemMult *= 1 + 0.3 * loCount;
+    const cbCount = countHeld(attacker, "choice_band");
+    if (move.cat === "physical" && cbCount > 0) itemMult *= 1 + 0.35 * cbCount;
+    const csCount = countHeld(attacker, "choice_specs");
+    if (move.cat === "special" && csCount > 0) itemMult *= 1 + 0.35 * csCount;
+    const mbCount = countHeld(attacker, "muscle_band");
+    if (move.cat === "physical" && mbCount > 0) itemMult *= 1 + 0.1 * mbCount;
+    const wgCount = countHeld(attacker, "wise_glasses");
+    if (move.cat === "special" && wgCount > 0) itemMult *= 1 + 0.1 * wgCount;
+    const ebCount = countHeld(attacker, "expert_belt");
+    if (eff > 1 && ebCount > 0) itemMult *= 1 + 0.2 * ebCount;
+    const metCount = countHeld(attacker, "metronome");
+    if (metCount > 0 && (attacker._metronomeStreak || 0) > 0) {
+      itemMult *= 1 + Math.min(1.0, 0.2 * attacker._metronomeStreak) * metCount;
+    }
+    // 18 potenciadores específicos por tipo (+20% solo si move.type === item.boostType)
+    if (TYPE_BOOST_BY_HELD_ID) {
+      Object.entries(TYPE_BOOST_BY_HELD_ID).forEach(([hid, bType]) => {
+        if (bType === move.type) {
+          const cnt = countHeld(attacker, hid);
+          if (cnt > 0) itemMult *= 1 + 0.2 * cnt;
+        }
+      });
+    }
+    // Compatibilidad con partidas antiguas que tuvieran "type_boost"
+    if (stab > 1) {
+      const legacyCnt = countHeld(attacker, "type_boost");
+      if (legacyCnt > 0) itemMult *= 1 + 0.2 * legacyCnt;
+    }
+    if (!context.attackerIsPlayer && Array.isArray(context.curses) && context.curses.includes("coleccionista")) {
+      itemMult *= 1.15;
     }
     if (context.attackerIsPlayer && relics.includes("estandarte_esp") && context.partyTypes) {
       const sameTypeCount = context.partyTypes.filter(t => t === move.type).length;
@@ -1607,7 +1947,7 @@ window.PokeAbyss = window.PokeAbyss || {};
     finalDmg = Math.floor((finalDmg * roll) / 100);
     finalDmg = Math.floor(finalDmg * stab);
     finalDmg = Math.floor(finalDmg * eff);
-    if (move.cat === "physical" && attacker.status === "brn") {
+    if (move.cat === "physical" && attacker.status === "brn" && !hasTrait(attacker, "Agallas")) {
       finalDmg = Math.floor(finalDmg * 0.5);
     }
     finalDmg = Math.max(1, Math.floor(finalDmg * itemMult));
@@ -1623,17 +1963,23 @@ window.PokeAbyss = window.PokeAbyss || {};
       finalDmg = applyBossSegmentCap(finalDmg, defender.hp, defender.maxHp, defender.bossSegments);
     }
 
-    // Banda Focus (probabilidad de aguantar a 1 PS si estaba lleno)
+    // Banda Aguante (100% garantizada a 1 PS si estaba lleno, consume 1 copia)
+    let focusSashSaved = false;
     let focusBandSaved = false;
     if (finalDmg >= defender.hp && defender.hp === defender.maxHp) {
-      const focusCount = countHeld(defender, "focus_band");
-      if (focusCount > 0 && Math.random() < Math.min(0.6, 0.15 * focusCount)) {
+      if (countHeld(defender, "focus_sash") > 0) {
         finalDmg = defender.hp - 1;
-        focusBandSaved = true;
+        focusSashSaved = true;
+      } else {
+        const focusCount = countHeld(defender, "focus_band");
+        if (focusCount > 0 && Math.random() < Math.min(0.6, 0.15 * focusCount)) {
+          finalDmg = defender.hp - 1;
+          focusBandSaved = true;
+        }
       }
     }
 
-    return { damage: finalDmg, effectiveness: eff, crit, stab: hasStab, sheerForceApplied, focusBandSaved };
+    return { damage: finalDmg, effectiveness: eff, crit, stab: hasStab, sheerForceApplied, focusSashSaved, focusBandSaved };
   }
 
   const BALL_MULT_MAP = { pokeball: 1.0, greatball: 1.5, ultraball: 2.0, rogueball: 3.0, masterball: -1 };
@@ -1791,8 +2137,8 @@ window.PokeAbyss = window.PokeAbyss || {};
 window.PokeAbyss = window.PokeAbyss || {};
 
 (function (ns) {
-  const { ITEMS, RELICS, BIOMES } = ns.Catalog;
-  const { getTypeEffectiveness, getAbilityImmunityEffect, canInflictStatus } = ns.BattleMath;
+  const { ITEMS, RELICS, BIOMES, ACT_BOSSES, canHoldMore, getMonNeededEvoItems } = ns.Catalog;
+  const { getTypeEffectiveness, getAbilityImmunityEffect, canInflictStatus, countHeld } = ns.BattleMath;
 
   function getMatchupScore(candidate, target) {
     let atkScore = 1;
@@ -1833,7 +2179,11 @@ window.PokeAbyss = window.PokeAbyss || {};
       }
     }
 
-    const usable = (active.moves || []).filter(m => m.pp > 0);
+    let usable = (active.moves || []).filter(m => m.pp > 0);
+    if (countHeld(active, "assault_vest") > 0) {
+      const dmgMoves = usable.filter(m => m.cat !== "status");
+      if (dmgMoves.length > 0) usable = dmgMoves;
+    }
     if (usable.length === 0) {
       return {
         type: "move",
@@ -1848,7 +2198,7 @@ window.PokeAbyss = window.PokeAbyss || {};
       let score = 15;
       if (m.power > 0) {
         const abImm = getAbilityImmunityEffect(playerMon, m.type);
-        const eff = abImm ? 0 : getTypeEffectiveness(m.type, playerMon.types, invertTypes);
+        const eff = abImm ? 0 : getTypeEffectiveness(m.type, playerMon.types, invertTypes, playerMon);
         if (eff === 0) {
           score = 1;
         } else {
@@ -1890,19 +2240,45 @@ window.PokeAbyss = window.PokeAbyss || {};
     return { points: pts, rank, upgradeChance, shopDiscount };
   }
 
-  function rollRewardChoices(runState, count = 3, opts = {}) {
-    const team = runState?.team || [];
-    const bag = runState?.bag || {};
-    const ownedRelics = new Set(runState?.relics || []);
-    const injuredCount = team.filter(m => m && m.hp > 0 && m.hp < m.maxHp * 0.65).length;
-    const faintedCount = team.filter(m => m && m.hp <= 0).length;
-    const statusCount = team.filter(m => m && m.hp > 0 && !!m.status).length;
-    const lowPpCount = team.filter(m => m && m.hp > 0 && (m.moves || []).some(mv => mv.pp < mv.maxPp * 0.5)).length;
-    const totalBalls = ["pokeball", "greatball", "ultraball", "rogueball", "masterball"].reduce((a, k) => a + (bag[k] || 0), 0);
-    const hasItemEvolvable = team.some(m => m && m._canItemEvolve);
-    const luck = getLuckInfo(team);
+  function _getTeamNeededEvoItemIds(team) {
+    const set = new Set();
+    (team || []).forEach(m => {
+      getMonNeededEvoItems(m).forEach(b => {
+        if (b && b.evoItemId) set.add(b.evoItemId);
+      });
+    });
+    return set;
+  }
 
-    const relicItems = RELICS
+  function _isItemEligibleForRun(it, runState, opts = {}) {
+    const team = runState?.team || [];
+    if (opts.forShop && it.kind === "money") return false;
+    if (opts.excludeIds && opts.excludeIds.has(it.id)) return false;
+    if (typeof opts.filterFn === "function" && !opts.filterFn(it)) return false;
+    if (it.kind === "held") {
+      if (it.maxStack !== null && it.maxStack !== undefined) {
+        if (!team.some(m => m && canHoldMore(m, it.heldId, runState))) return false;
+      }
+      if (it.boostType) {
+        const matchesTeam = team.some(m => m && (
+          (m.types || []).includes(it.boostType) ||
+          (m.moves || []).some(mv => mv.type === it.boostType && mv.power > 0)
+        ));
+        if (!matchesTeam) return false;
+      }
+      if (it.heldId === "light_ball" && !team.some(m => m && m.id === 25)) return false;
+      if (it.heldId === "eviolite" && !team.some(m => m && m.evolvesTo)) return false;
+    }
+    if (it.kind === "evolve") {
+      const needed = _getTeamNeededEvoItemIds(team);
+      if (!it.evoItemId || !needed.has(it.evoItemId)) return false;
+    }
+    return true;
+  }
+
+  function _buildRelicCatalog(runState) {
+    const ownedRelics = new Set(runState?.relics || []);
+    return RELICS
       .filter(r => r.id !== "amulet_coin" && !ownedRelics.has(r.id))
       .map(r => ({
         id: "relic_" + r.id,
@@ -1914,10 +2290,41 @@ window.PokeAbyss = window.PokeAbyss || {};
         glyph: r.glyph,
         desc: `Reliquia: ${r.desc}`
       }));
-    const fullCatalog = ITEMS.concat(relicItems);
+  }
+
+  function _computeItemWeight(it, ctx) {
+    const { injuredCount, faintedCount, statusCount, lowPpCount, totalBalls, hasPoison } = ctx;
+    if (it.kind === "heal") return injuredCount > 0 ? 10 + injuredCount * 12 : 7;
+    if (it.kind === "revive") return faintedCount > 0 ? 10 + faintedCount * 20 : 4;
+    if (it.kind === "status") return statusCount > 0 ? 10 + statusCount * 14 : 5;
+    if (it.kind === "pp") return lowPpCount > 0 ? 8 + lowPpCount * 12 : 6;
+    if (it.kind === "ball") return totalBalls < 3 ? 28 : 10;
+    if (it.kind === "evolve") return 30;
+    if (it.kind === "mint") return 0.7;
+    if (it.kind === "relic") return 8;
+    if (it.kind === "pack") return Math.random() < 0.14 ? 3 : 0;
+    if (it.boostType) return 6.5;
+    if (it.heldId === "black_sludge") return hasPoison ? 10 : 2;
+    return 10;
+  }
+
+  function rollRewardChoices(runState, count = 3, opts = {}) {
+    const team = runState?.team || [];
+    const bag = runState?.bag || {};
+    const weightCtx = {
+      injuredCount: team.filter(m => m && m.hp > 0 && m.hp < m.maxHp * 0.65).length,
+      faintedCount: team.filter(m => m && m.hp <= 0).length,
+      statusCount: team.filter(m => m && m.hp > 0 && !!m.status).length,
+      lowPpCount: team.filter(m => m && m.hp > 0 && (m.moves || []).some(mv => mv.pp < mv.maxPp * 0.5)).length,
+      totalBalls: ["pokeball", "greatball", "ultraball", "rogueball", "masterball"].reduce((a, k) => a + (bag[k] || 0), 0),
+      hasPoison: team.some(m => m && (m.types || []).includes("Veneno"))
+    };
+    const luck = getLuckInfo(team);
+    const fullCatalog = ITEMS.concat(_buildRelicCatalog(runState));
 
     const tierOrder = ["comun", "raro", "epico", "rogue", "maestro"];
     const baseWeights = { comun: 52, raro: 29, epico: 13, rogue: 4.5, maestro: 1.5 };
+    const minTierIdx = opts.minTier ? Math.max(0, tierOrder.indexOf(opts.minTier)) : 0;
 
     const pickTier = () => {
       const r = Math.random() * 100;
@@ -1927,6 +2334,7 @@ window.PokeAbyss = window.PokeAbyss || {};
         acc += baseWeights[tierOrder[i]];
         if (r <= acc) { chosenIdx = i; break; }
       }
+      if (chosenIdx < minTierIdx) chosenIdx = minTierIdx;
       let upgradedSteps = 0;
       if (chosenIdx < tierOrder.length - 1 && Math.random() < luck.upgradeChance) {
         chosenIdx++;
@@ -1940,27 +2348,15 @@ window.PokeAbyss = window.PokeAbyss || {};
     };
 
     const chosen = [];
-    const usedIds = new Set();
+    const usedIds = new Set(opts.excludeIds ? Array.from(opts.excludeIds) : []);
     let guard = 0;
-    while (chosen.length < count && guard < 80) {
+    while (chosen.length < count && guard < 120) {
       guard++;
       const { tier, upgradedSteps } = pickTier();
-      const pool = fullCatalog.filter(it => it.tier === tier && !usedIds.has(it.id) && !(opts.forShop && it.kind === "money"));
+      const pool = fullCatalog.filter(it => it.tier === tier && !usedIds.has(it.id) && _isItemEligibleForRun(it, runState, { ...opts, excludeIds: usedIds }));
       if (pool.length === 0) continue;
 
-      const weighted = pool.map(it => {
-        let w = 10;
-        if (it.kind === "heal") w = injuredCount > 0 ? 10 + injuredCount * 12 : 7;
-        else if (it.kind === "revive") w = faintedCount > 0 ? 10 + faintedCount * 20 : 4;
-        else if (it.kind === "status") w = statusCount > 0 ? 10 + statusCount * 14 : 5;
-        else if (it.kind === "pp") w = lowPpCount > 0 ? 8 + lowPpCount * 12 : 6;
-        else if (it.kind === "ball") w = totalBalls < 3 ? 28 : 10;
-        else if (it.kind === "evolve") w = hasItemEvolvable ? 28 : 0;
-        else if (it.kind === "relic") w = 8;
-        else if (it.kind === "pack") w = Math.random() < 0.14 ? 3 : 0;
-        return { item: it, w };
-      }).filter(x => x.w > 0);
-
+      const weighted = pool.map(it => ({ item: it, w: _computeItemWeight(it, weightCtx) })).filter(x => x.w > 0);
       if (weighted.length === 0) continue;
       const sumW = weighted.reduce((a, b) => a + b.w, 0);
       let roll = Math.random() * sumW;
@@ -1977,6 +2373,209 @@ window.PokeAbyss = window.PokeAbyss || {};
       });
     }
     return chosen;
+  }
+
+  function generateWildDrop(runState) {
+    if (Math.random() >= 0.30) return null;
+    const pool = ITEMS.filter(it =>
+      it.tier === "comun" &&
+      it.kind !== "money" &&
+      (["ball", "heal", "pp", "status", "bag_item"].includes(it.kind) || ["sitrus_berry", "lum_berry"].includes(it.heldId)) &&
+      _isItemEligibleForRun(it, runState, {})
+    );
+    if (!pool.length) return null;
+    return { ...pool[Math.floor(Math.random() * pool.length)] };
+  }
+
+  function generateMerchantStock(runState) {
+    const stock = [];
+    const usedIds = new Set();
+    const pushItem = (it) => {
+      if (!it || usedIds.has(it.id)) return false;
+      usedIds.add(it.id);
+      stock.push({ ...it, upgradedSteps: 0, upgradedByLuck: false });
+      return true;
+    };
+    const pickRandom = (arr) => arr.length ? arr[Math.floor(Math.random() * arr.length)] : null;
+
+    // 1) Mínimo 1 objeto competitivo elegible (respetando maxStack)
+    const compPool = ITEMS.filter(it => it.kind === "held" && it.isCompetitive && _isItemEligibleForRun(it, runState, { forShop: true, excludeIds: usedIds }));
+    pushItem(pickRandom(compPool));
+
+    // 2) Mínimo 1 objeto evolutivo necesario si algún Pokémon del equipo lo requiere
+    const neededEvo = _getTeamNeededEvoItemIds(runState?.team || []);
+    let hasEvoSlot = false;
+    if (neededEvo.size > 0) {
+      const evoPool = ITEMS.filter(it => it.kind === "evolve" && neededEvo.has(it.evoItemId) && !usedIds.has(it.id));
+      hasEvoSlot = pushItem(pickRandom(evoPool));
+    }
+
+    // 3) Mínimo 1 vitamina, chapa o menta
+    const trainPool = ITEMS.filter(it => ["vitamin", "iv_cap", "mint"].includes(it.kind) && _isItemEligibleForRun(it, runState, { forShop: true, excludeIds: usedIds }));
+    pushItem(pickRandom(trainPool));
+
+    // 4) Mínimo 1 reliquia no obtenida
+    const relPool = _buildRelicCatalog(runState).filter(it => !usedIds.has(it.id));
+    pushItem(pickRandom(relPool));
+
+    // Rellenar hasta 7 artículos (8 si apareció un objeto evolutivo necesario)
+    const targetCount = hasEvoSlot ? 8 : 7;
+    const filler = rollRewardChoices(runState, Math.max(0, targetCount - stock.length), { forShop: true, excludeIds: usedIds });
+    filler.forEach(it => pushItem(it));
+    return stock;
+  }
+
+  // Generador de Mapa vertical ramificado estilo Slay the Spire (9 filas de biomas obligatorias antes del Jefe de Acto)
+  function generateActMap(actNum = 1) {
+    const bossTemplate = ACT_BOSSES[((actNum - 1) % 3) + 1] || ACT_BOSSES[1];
+    const boss = { ...bossTemplate, act: actNum, floor: actNum * 100 };
+    const biomePool = BIOMES.filter(b => actNum >= 2 || !b.endgameOnly);
+    const specialTypes = ["shop", "camp", "pact", "chest", "shiny_room"];
+    const totalRows = 19; // 0..16 (even=9 biomas, odd=especiales), 17=pre-jefe especial, 18=jefe
+    const rows = [];
+    const nodesById = {};
+    let lastBiomeIds = new Set();
+
+    const makeXPositions = (count) => {
+      if (count === 1) return [50];
+      if (count === 2) return [30 + Math.round((Math.random() - 0.5) * 8), 70 + Math.round((Math.random() - 0.5) * 8)];
+      return [
+        20 + Math.round((Math.random() - 0.5) * 6),
+        50 + Math.round((Math.random() - 0.5) * 6),
+        80 + Math.round((Math.random() - 0.5) * 6)
+      ];
+    };
+
+    for (let r = 0; r < totalRows; r++) {
+      const rowNodes = [];
+      if (r === totalRows - 1) {
+        const node = {
+          id: `r${r}_n0`,
+          row: r,
+          col: 0,
+          type: "boss",
+          bossInfo: boss,
+          xPct: 50,
+          edges: []
+        };
+        rowNodes.push(node);
+        nodesById[node.id] = node;
+      } else if (r % 2 === 0) {
+        // Fila de Bioma obligatoria (9 biomas: biomeIndex 0..8)
+        const biomeIndex = r / 2;
+        const count = Math.random() < 0.55 ? 3 : 2;
+        const xs = makeXPositions(count);
+        let candidates = biomePool.filter(b => !lastBiomeIds.has(b.id));
+        if (candidates.length < count) candidates = [...biomePool];
+        const shuffled = [...candidates].sort(() => Math.random() - 0.5);
+        const picks = shuffled.slice(0, count);
+        lastBiomeIds = new Set(picks.map(b => b.id));
+        picks.forEach((b, idx) => {
+          const node = {
+            id: `r${r}_n${idx}`,
+            row: r,
+            col: idx,
+            type: "biome",
+            biomeIndex,
+            biome: b,
+            xPct: xs[idx],
+            edges: []
+          };
+          rowNodes.push(node);
+          nodesById[node.id] = node;
+        });
+      } else {
+        // Fila de nodos especiales entre biomas
+        const count = r === totalRows - 2 ? 3 : (Math.random() < 0.5 ? 3 : 2);
+        const xs = makeXPositions(count);
+        let picks;
+        if (r === totalRows - 2) {
+          // Antes del jefe de acto asegurar Campamento + Tienda + Pacto/Cofre
+          const third = Math.random() < 0.5 ? "pact" : "chest";
+          picks = ["camp", "shop", third].sort(() => Math.random() - 0.5);
+        } else {
+          const pool = [...specialTypes].sort(() => Math.random() - 0.5);
+          picks = pool.slice(0, count);
+          // Asegurar que aparezcan camp/shop/pact con buena frecuencia
+          if (r === 1 && !picks.includes("camp") && !picks.includes("chest")) {
+            picks[0] = Math.random() < 0.5 ? "camp" : "chest";
+          } else if (r === 3 && !picks.includes("pact")) {
+            picks[0] = "pact";
+          } else if (r === 5 && !picks.includes("shop")) {
+            picks[0] = "shop";
+          } else if (r === 9 && !picks.includes("pact")) {
+            picks[0] = "pact";
+          }
+        }
+        picks.forEach((spType, idx) => {
+          const node = {
+            id: `r${r}_n${idx}`,
+            row: r,
+            col: idx,
+            type: spType,
+            xPct: xs[idx],
+            edges: []
+          };
+          rowNodes.push(node);
+          nodesById[node.id] = node;
+        });
+      }
+      rows.push(rowNodes);
+    }
+
+    // Conectar filas adyacentes evitando cruces y garantizando conectividad completa hasta el Jefe
+    for (let r = 0; r < totalRows - 1; r++) {
+      const curRow = rows[r];
+      const nextRow = rows[r + 1];
+      if (nextRow.length === 1) {
+        curRow.forEach(n => { n.edges = [nextRow[0].id]; });
+        continue;
+      }
+      const inDeg = new Map(nextRow.map(n => [n.id, 0]));
+      curRow.forEach((node, i) => {
+        const mapped = Math.round((i / Math.max(1, curRow.length - 1)) * (nextRow.length - 1));
+        const primary = nextRow[mapped];
+        node.edges.push(primary.id);
+        inDeg.set(primary.id, (inDeg.get(primary.id) || 0) + 1);
+
+        // Posible ramificación adicional hacia vecino adyacente
+        const neighbors = [];
+        if (mapped - 1 >= 0) neighbors.push(nextRow[mapped - 1]);
+        if (mapped + 1 < nextRow.length) neighbors.push(nextRow[mapped + 1]);
+        if (neighbors.length && Math.random() < 0.65) {
+          const extra = neighbors[Math.floor(Math.random() * neighbors.length)];
+          if (!node.edges.includes(extra.id)) {
+            node.edges.push(extra.id);
+            inDeg.set(extra.id, (inDeg.get(extra.id) || 0) + 1);
+          }
+        }
+      });
+      // Garantizar que ningún nodo de la siguiente fila quede inalcanzable
+      nextRow.forEach(target => {
+        if ((inDeg.get(target.id) || 0) === 0) {
+          let best = curRow[0];
+          let bestDist = Infinity;
+          curRow.forEach(src => {
+            const d = Math.abs(src.xPct - target.xPct);
+            if (d < bestDist) { bestDist = d; best = src; }
+          });
+          if (!best.edges.includes(target.id)) best.edges.push(target.id);
+          inDeg.set(target.id, 1);
+        }
+      });
+    }
+
+    return {
+      act: actNum,
+      boss,
+      rows,
+      nodesById,
+      currentNodeId: null,
+      visitedNodeIds: [],
+      visitedEdges: [],
+      biomesCompleted: 0,
+      awaitingSelection: true
+    };
   }
 
   function generateThreeDoors(runState, combatOnly = false) {
@@ -2078,6 +2677,9 @@ window.PokeAbyss = window.PokeAbyss || {};
     chooseEnemyAction,
     getLuckInfo,
     rollRewardChoices,
+    generateWildDrop,
+    generateMerchantStock,
+    generateActMap,
     generateThreeDoors,
     generateNextBiomeDoors,
     RELICS
@@ -2091,8 +2693,8 @@ window.PokeAbyss = window.PokeAbyss || {};
 window.PokeAbyss = window.PokeAbyss || {};
 
 (function (ns) {
-  const { TYPE_COLORS, getSpriteUrl, getBackSpriteUrl, getShinyMeta } = ns.Catalog;
-  const { getTypeEffectiveness } = ns.BattleMath;
+  const { TYPE_COLORS, PACTS, getSpriteUrl, getBackSpriteUrl, getShinyMeta } = ns.Catalog;
+  const { getTypeEffectiveness, countHeld } = ns.BattleMath;
 
   class BattleRenderer {
     constructor(canvas) {
@@ -2627,10 +3229,15 @@ window.PokeAbyss = window.PokeAbyss || {};
 
     const relicsEl = document.getElementById("run-relics-strip");
     if (relicsEl) {
-      relicsEl.innerHTML = (runState.relics || []).map(rid => {
+      const relicBadges = (runState.relics || []).map(rid => {
         const rel = ns.Catalog.RELICS.find(r => r.id === rid);
         return rel ? `<div class="relic-badge" title="${rel.name}: ${rel.desc}">${rel.glyph}</div>` : "";
       }).join("");
+      const curseBadges = (runState.curses || []).map(cid => {
+        const p = (PACTS || []).find(x => x.id === cid);
+        return p ? `<div class="curse-badge" title="Maldición (${p.name}): ${p.curse}">☠</div>` : "";
+      }).join("");
+      relicsEl.innerHTML = relicBadges + curseBadges;
     }
 
     // HUD superior derecho
@@ -2640,9 +3247,11 @@ window.PokeAbyss = window.PokeAbyss || {};
       const luck = ns.AIRewards.getLuckInfo(runState.team);
       const prof = ns.BattleMath.getFloorLevelProfile ? ns.BattleMath.getFloorLevelProfile(runState.floor) : { biomeCap: 100 };
       const capLabel = runState.floor <= 300 ? ` · TOPE N.${prof.biomeCap}` : "";
-      trEl.innerHTML = `${runState.biome.name.toUpperCase()} · SALA ${roomInBiome}/10 (PISO ${runState.floor})${capLabel}<br />` +
-        `<span class="gold-text">${runState.money} P</span><br />` +
-        `<span class="cyan-text" title="Prob. mejora rareza: ${Math.round((luck.upgradeChance || 0) * 100)}%">SUERTE: ${luck.rank} (${luck.points})</span>`;
+      const actNum = runState.act || Math.max(1, Math.ceil((runState.floor || 1) / 100));
+      trEl.innerHTML = `ACTO ${actNum} · ${(runState.biome?.name || "ABISMO").toUpperCase()} · SALA ${roomInBiome}/10 (PISO ${runState.floor})${capLabel}<br />` +
+        `<span class="gold-text">${runState.money} P</span> · ` +
+        `<span class="cyan-text" title="Prob. mejora rareza: ${Math.round((luck.upgradeChance || 0) * 100)}%">SUERTE: ${luck.rank} (${luck.points})</span> ` +
+        `<button type="button" class="hud-map-btn" onclick="game.toggleActMapPeek()" title="Ver mapa del acto">🗺 MAPA</button>`;
     }
 
     // Placa Rival
@@ -2726,11 +3335,14 @@ window.PokeAbyss = window.PokeAbyss || {};
 
   function renderMoveButtons(container, playerMon, enemyMon, invertTypes, onSelectMove, onBack) {
     container.innerHTML = "";
+    const hasAssaultVest = countHeld(playerMon, "assault_vest") > 0;
+    const hasDmgMove = (playerMon.moves || []).some(mv => mv.cat !== "status" && mv.pp > 0);
     (playerMon.moves || []).forEach((m, idx) => {
       const btn = document.createElement("button");
       btn.className = "action-btn";
-      btn.disabled = m.pp <= 0;
-      const eff = m.power > 0 && enemyMon ? getTypeEffectiveness(m.type, enemyMon.types, invertTypes) : 1;
+      const blockedByVest = hasAssaultVest && hasDmgMove && m.cat === "status";
+      btn.disabled = m.pp <= 0 || blockedByVest;
+      const eff = m.power > 0 && enemyMon ? getTypeEffectiveness(m.type, enemyMon.types, invertTypes, enemyMon) : 1;
       let effTag = "";
       if (m.power > 0 && enemyMon) {
         if (eff === 0) effTag = `<span class="eff-badge eff-immune">x0</span>`;
@@ -2738,8 +3350,9 @@ window.PokeAbyss = window.PokeAbyss || {};
         else if (eff < 1) effTag = `<span class="eff-badge eff-resist">x${eff}</span>`;
       }
       const catTag = m.cat === "physical" ? "FÍS" : m.cat === "special" ? "ESP" : "EST";
+      const vestTag = blockedByVest ? ` · <span style="color:#f87171;">Chaleco</span>` : "";
       btn.innerHTML = `<div>${m.name}</div>` +
-        `<div class="move-meta"><span style="color:${TYPE_COLORS[m.type] || "#fff"}">${m.type}</span> · ${catTag} · PP ${m.pp}/${m.maxPp} ${effTag}</div>`;
+        `<div class="move-meta"><span style="color:${TYPE_COLORS[m.type] || "#fff"}">${m.type}</span> · ${catTag} · PP ${m.pp}/${m.maxPp} ${effTag}${vestTag}</div>`;
       btn.onclick = () => onSelectMove(idx);
       container.appendChild(btn);
     });
@@ -2766,7 +3379,7 @@ window.PokeAbyss = window.PokeAbyss || {};
 window.PokeAbyss = window.PokeAbyss || {};
 
 (function (ns) {
-  const { TYPE_COLORS, NATURES, getSpriteUrl, getSpecialMoves, getEffectiveCost, getMoveByName, getLearnsetForSpecies, getEligibleStartMoves, getShinyMeta, getBaseId, isBaseSpeciesSync } = ns.Catalog;
+  const { TYPE_COLORS, NATURES, formatNatureHtml, getSpriteUrl, getSpecialMoves, getEffectiveCost, getMoveByName, getLearnsetForSpecies, getEligibleStartMoves, getShinyMeta, getBaseId, isBaseSpeciesSync } = ns.Catalog;
 
   // Corona piso 300: detecta minY y centro horizontal del 20% superior opaco (técnica _measureSpriteBounds)
   const _crownCacheKey = "pokeabyss_crown_pos_v1";
@@ -3042,7 +3655,15 @@ window.PokeAbyss = window.PokeAbyss || {};
     document.getElementById("grim-biome").textContent = sp.biome || "Bosque";
     document.getElementById("grim-ability").textContent = sp.ability || "Espesura";
     document.getElementById("grim-passive").textContent = u?.passiveUnlocked ? `${baseSp.passive || sp.passive} (Activa)` : `??? (Bloq.)`;
-    document.getElementById("grim-nature").textContent = `${u?.nature || "Firme"} ↻`;
+    const curNat = u?.nature || "Firme";
+    const unlockedNats = (u && Array.isArray(u.unlockedNatures) && u.unlockedNatures.length)
+      ? Array.from(new Set([curNat, ...u.unlockedNatures]))
+      : [curNat];
+    const natEl = document.getElementById("grim-nature");
+    if (natEl) {
+      natEl.innerHTML = `${formatNatureHtml(curNat)} <span class="nat-count-pill">${unlockedNats.length}/${NATURES.length} ▾</span>`;
+      natEl.title = u ? "Pulsa para ver o cambiar entre naturalezas desbloqueadas (desbloquea más con Mentas)." : "Captura esta especie para cambiar su naturaleza.";
+    }
 
     // Selector clicable de hasta 4 movimientos iniciales (especiales desbloqueados + learnset base hasta nivel 5)
     const specialList = getSpecialMoves(baseSp);
@@ -3682,10 +4303,10 @@ window.PokeAbyss = window.PokeAbyss || {};
 window.PokeAbyss = window.PokeAbyss || {};
 
 (function (ns) {
-  const { TYPE_COLORS, BIOMES, ITEMS, RELICS, STARTER_IDS, SEED_POKEMON, NATURES, getSpriteUrl, buildDefaultMoves, loadFullPokedex, isBaseSpecies, isBaseSpeciesSync, getBaseId, resolveBaseId, registerBaseIdLink, hasCachedBaseId, getMoveByName, getShinyMeta, getSpecialMoves, getEvolutionInfo, fetchSpeciesById, getEffectiveCost, getLearnsetForSpecies, getEligibleStartMoves } = ns.Catalog;
+  const { TYPE_COLORS, BIOMES, ITEMS, RELICS, PACTS, ACT_BOSSES, STARTER_IDS, SEED_POKEMON, NATURES, STAT_SHORT_LABELS, getNatureInfo, formatNatureHtml, formatNaturePlain, getHeldItemDef, getHeldItemDisplayName, getEffectiveMaxStack, canHoldMore, getMonNeededEvoItems, getSpriteUrl, buildDefaultMoves, loadFullPokedex, isBaseSpecies, isBaseSpeciesSync, getBaseId, resolveBaseId, registerBaseIdLink, hasCachedBaseId, getMoveByName, getShinyMeta, getSpecialMoves, getEvolutionInfo, fetchSpeciesById, getEffectiveCost, getLearnsetForSpecies, getEligibleStartMoves } = ns.Catalog;
   const { computeStats, calculateDamage, computePokeRogueCapture, getCaptureChance, getFloorLevelProfile, getXpForNextLevel, calculateBattleExp, canInflictStatus, checkMoveAccuracy, hasTrait, countHeld, getAbilityImmunityEffect } = ns.BattleMath;
   const { PhaseManager } = ns.PhaseManager ? ns : { PhaseManager: ns.PhaseManager };
-  const { chooseEnemyAction, getLuckInfo, rollRewardChoices, generateThreeDoors, generateNextBiomeDoors } = ns.AIRewards;
+  const { chooseEnemyAction, getLuckInfo, rollRewardChoices, generateWildDrop, generateMerchantStock, generateActMap, generateThreeDoors, generateNextBiomeDoors } = ns.AIRewards;
   const { BattleRenderer, updateBattleHUD, renderMoveButtons } = ns.BattleHUD;
   const { renderHub, renderTcgScreen } = ns.HubTCG;
 
@@ -3741,11 +4362,17 @@ window.PokeAbyss = window.PokeAbyss || {};
     }
 
     _defaultUnlockedEntry(overrides = {}) {
+      const nature = overrides.nature || "Firme";
+      const unlockedNatures = Array.from(new Set([
+        nature,
+        ...(Array.isArray(overrides.unlockedNatures) ? overrides.unlockedNatures.filter(n => NATURES.some(x => x.name === n)) : [])
+      ]));
       return {
         catches: 1,
         candies: 0,
         shinyTier: 0,
-        nature: "Firme",
+        nature,
+        unlockedNatures,
         passiveUnlocked: false,
         eggUnlocked: false,
         unlockedSpecialMoves: [],
@@ -3753,7 +4380,9 @@ window.PokeAbyss = window.PokeAbyss || {};
         costReduced: 0,
         cleared300: false,
         ivs: { hp: 15, atk: 15, def: 15, spa: 15, spd: 15, spe: 15 },
-        ...overrides
+        ...overrides,
+        nature,
+        unlockedNatures
       };
     }
 
@@ -3787,11 +4416,18 @@ window.PokeAbyss = window.PokeAbyss || {};
         selectedStartMoves = selectedStartMoves.filter(name => allowedNames.has(name));
       }
       selectedStartMoves = selectedStartMoves.slice(0, 4);
+      const validNatNames = new Set(NATURES.map(n => n.name));
+      const nature = (src.nature && validNatNames.has(src.nature)) ? src.nature : "Firme";
+      const unlockedNatures = Array.from(new Set([
+        nature,
+        ...(Array.isArray(src.unlockedNatures) ? src.unlockedNatures.filter(n => validNatNames.has(n)) : [])
+      ]));
       return {
         catches: Math.max(0, Math.floor(Number(src.catches) || 0)),
         candies: Math.max(0, Math.floor(Number(src.candies) || 0)),
         shinyTier: Math.max(0, Math.min(3, Math.floor(Number(src.shinyTier) || 0))),
-        nature: src.nature || "Firme",
+        nature,
+        unlockedNatures,
         passiveUnlocked: !!src.passiveUnlocked,
         eggUnlocked: unlockedSpecialMoves.length > 0 || !!src.eggUnlocked,
         unlockedSpecialMoves,
@@ -3824,6 +4460,12 @@ window.PokeAbyss = window.PokeAbyss || {};
         target.selectedStartMoves = Array.isArray(incoming.selectedStartMoves) ? incoming.selectedStartMoves.slice(0, 4) : [];
       }
       if (!target.nature && incoming.nature) target.nature = incoming.nature;
+      target.unlockedNatures = Array.from(new Set([
+        ...(target.nature ? [target.nature] : []),
+        ...(Array.isArray(target.unlockedNatures) ? target.unlockedNatures : []),
+        ...(incoming.nature ? [incoming.nature] : []),
+        ...(Array.isArray(incoming.unlockedNatures) ? incoming.unlockedNatures : [])
+      ].filter(Boolean)));
       return target;
     }
 
@@ -4607,9 +5249,9 @@ window.PokeAbyss = window.PokeAbyss || {};
     _setArenaOverlayMode(modeClass = "") {
       const ov = document.getElementById("arena-overlay");
       if (!ov) return;
-      ov.classList.remove("mode-shop", "mode-doors", "mode-post-biome", "mode-camp", "mode-shrine", "mode-rewards");
+      ov.classList.remove("mode-shop", "mode-doors", "mode-post-biome", "mode-camp", "mode-shrine", "mode-rewards", "mode-map", "mode-pact", "mode-chest");
       if (modeClass) ov.classList.add(modeClass);
-      const hideHud = ["mode-shop", "mode-doors", "mode-post-biome", "mode-camp", "mode-shrine"].includes(modeClass);
+      const hideHud = ["mode-shop", "mode-doors", "mode-post-biome", "mode-camp", "mode-shrine", "mode-map", "mode-pact", "mode-chest"].includes(modeClass);
       const tl = document.querySelector(".run-hud-tl");
       const tr = document.getElementById("run-hud-tr");
       if (tl) tl.style.display = hideHud ? "none" : "";
@@ -4809,14 +5451,70 @@ window.PokeAbyss = window.PokeAbyss || {};
     }
 
     cycleNature() {
+      this.openNatureSelector();
+    }
+
+    openNatureSelector() {
       if (!this._isSpeciesCaught(this.selectedHubId)) return;
       const baseId = getBaseId(this.selectedHubId);
       const u = this.meta.unlocked[baseId];
       if (!u) return;
-      const idx = NATURES.findIndex(n => n.name === u.nature);
-      u.nature = NATURES[(idx + 1) % NATURES.length].name;
+      const sp = this.pokedex.find(p => p.id === baseId) || SEED_POKEMON.find(p => p.id === baseId) || { name: `#${baseId}` };
+      const curNat = u.nature || "Firme";
+      const unlockedSet = new Set([curNat, ...(Array.isArray(u.unlockedNatures) ? u.unlockedNatures : [])]);
+      u.unlockedNatures = Array.from(unlockedSet);
+
+      let el = document.getElementById("nature-selector-overlay");
+      if (!el) {
+        el = document.createElement("div");
+        el.id = "nature-selector-overlay";
+        el.className = "nature-selector-overlay";
+        el.addEventListener("click", (ev) => {
+          if (ev.target === el) this.closeNatureSelector();
+        });
+        (document.getElementById("app") || document.body).appendChild(el);
+      }
+      const unlockedList = NATURES.filter(n => unlockedSet.has(n.name));
+      const lockedList = NATURES.filter(n => !unlockedSet.has(n.name));
+      const renderBtn = (n, isUnlocked) => {
+        const active = n.name === curNat;
+        return `<button type="button" class="nature-opt-btn ${active ? "is-active" : ""} ${isUnlocked ? "" : "is-locked"}" ${isUnlocked ? `onclick="game.selectUnlockedNature(${baseId}, '${n.name}')"` : "disabled"} title="${isUnlocked ? formatNaturePlain(n.name) : `Bloqueada · Desbloquéala con Menta ${n.name}`}">` +
+          `<span class="nat-opt-name">${isUnlocked ? (active ? "✔ " : "") : "🔒 "}${n.name}</span>` +
+          `<span class="nat-opt-stats">${n.up && n.down ? `<span class="nat-up">+${STAT_SHORT_LABELS[n.up]}</span> <span class="nat-down">-${STAT_SHORT_LABELS[n.down]}</span>` : `<span class="nat-neutral">Neutra</span>`}</span>` +
+          `</button>`;
+      };
+      el.style.display = "flex";
+      el.innerHTML = `
+        <div class="nature-selector-modal">
+          <div class="nature-modal-head">
+            <span>NATURALEZAS DE ${String(sp.name || "").toUpperCase()} (${unlockedList.length}/${NATURES.length})</span>
+            <button type="button" class="px-btn sm" onclick="game.closeNatureSelector()">✕</button>
+          </div>
+          <div class="nature-section-label">Desbloqueadas</div>
+          <div class="nature-grid">${unlockedList.map(n => renderBtn(n, true)).join("")}</div>
+          <div class="nature-section-label">Bloqueadas (usa una Menta en una run para desbloquear)</div>
+          <div class="nature-grid">${lockedList.map(n => renderBtn(n, false)).join("")}</div>
+        </div>`;
+    }
+
+    selectUnlockedNature(baseId, natureName) {
+      const bid = Number(baseId);
+      const u = this.meta.unlocked[bid];
+      if (!u) return;
+      const curNat = u.nature || "Firme";
+      const unlockedSet = new Set([curNat, ...(Array.isArray(u.unlockedNatures) ? u.unlockedNatures : [])]);
+      if (!unlockedSet.has(natureName)) return;
+      u.nature = natureName;
+      u.unlockedNatures = Array.from(unlockedSet);
+      this._playSfx("ding", { volume: 0.38 });
       this._saveMeta();
+      this.closeNatureSelector();
       renderHub(this);
+    }
+
+    closeNatureSelector() {
+      const el = document.getElementById("nature-selector-overlay");
+      if (el) el.style.display = "none";
     }
 
     buyMastery(kind) {
@@ -5207,6 +5905,51 @@ window.PokeAbyss = window.PokeAbyss || {};
     }
 
     // RUN & COMBAT ENGINE
+    _getRunMods() {
+      return {
+        pacts: (this.run && Array.isArray(this.run.pacts)) ? this.run.pacts : [],
+        curses: (this.run && Array.isArray(this.run.curses)) ? this.run.curses : []
+      };
+    }
+
+    _recomputeMonStats(mon, preserveHpDelta = true) {
+      if (!mon) return;
+      const prevMax = mon.maxHp || 1;
+      const relics = this.run ? (this.run.relics || []) : [];
+      const st = computeStats(mon, mon.level, mon.ivs, mon.nature, mon.shinyTier, relics, mon.evs, this._getRunMods());
+      mon.stats = st;
+      mon.maxHp = st.maxHp;
+      if (mon.hp > 0) {
+        if (preserveHpDelta && st.maxHp > prevMax) {
+          mon.hp = Math.min(mon.maxHp, mon.hp + (st.maxHp - prevMax));
+        } else {
+          mon.hp = Math.min(mon.maxHp, mon.hp);
+        }
+      }
+    }
+
+    _pickEnemyHeldItems(isMajorBoss, isBoss, isTrainer, types = []) {
+      const held = [];
+      const typeMap = {
+        Normal: "silk_scarf", Fuego: "charcoal", Agua: "mystic_water", Planta: "miracle_seed",
+        Eléctrico: "magnet", Hielo: "never_melt_ice", Lucha: "black_belt", Veneno: "poison_barb",
+        Tierra: "soft_sand", Volador: "sharp_beak", Psíquico: "twisted_spoon", Bicho: "silver_powder",
+        Roca: "hard_stone", Fantasma: "spell_tag", Dragón: "dragon_fang", Siniestro: "black_glasses",
+        Acero: "metal_coat", Hada: "fairy_feather"
+      };
+      const primaryBooster = typeMap[types[0]] || "sitrus_berry";
+      if (isMajorBoss) {
+        held.push(Math.random() < 0.5 ? "leftovers" : "sitrus_berry");
+        held.push(primaryBooster);
+      } else if (isBoss) {
+        held.push(Math.random() < 0.45 ? primaryBooster : (Math.random() < 0.5 ? "sitrus_berry" : "lum_berry"));
+      } else if (isTrainer && Math.random() < 0.35) {
+        const pool = ["sitrus_berry", "lum_berry", primaryBooster, "muscle_band", "wise_glasses"];
+        held.push(pool[Math.floor(Math.random() * pool.length)]);
+      }
+      return held;
+    }
+
     _createBattler(species, level, isEnemy = false, overrides = {}) {
       const baseId = getBaseId(species.id);
       const u = !isEnemy ? this.meta.unlocked[baseId] : null;
@@ -5215,7 +5958,7 @@ window.PokeAbyss = window.PokeAbyss || {};
       const ivs = u?.ivs || { hp: 15, atk: 15, def: 15, spa: 15, spd: 15, spe: 15 };
       const relics = this.run ? this.run.relics : [];
       const evs = overrides.evs || { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
-      const stats = computeStats(species, level, ivs, nature, shinyTier, isEnemy ? [] : relics, evs);
+      const stats = computeStats(species, level, ivs, nature, shinyTier, isEnemy ? [] : relics, evs, isEnemy ? null : this._getRunMods());
       const maxHp = Math.floor(stats.maxHp * (overrides.hpMult || 1));
 
       const baseSp = (this.pokedex && this.pokedex.find(p => p.id === baseId))
@@ -5239,12 +5982,17 @@ window.PokeAbyss = window.PokeAbyss || {};
       const initialMoves = chosenStartMoves.length > 0
         ? chosenStartMoves
         : buildDefaultMoves(overrides.types || species.types, level, unlockedSpecials.length ? unlockedSpecials : null, species);
+      const monTypes = overrides.types || [...species.types];
+      const isMajorBoss = !!(overrides.isMajorBoss || (isEnemy && overrides.isBoss && this.run && [100, 200, 300].includes(this.run.floor)));
+      const enemyHeld = Array.isArray(overrides.heldItems)
+        ? [...overrides.heldItems]
+        : (isEnemy ? this._pickEnemyHeldItems(isMajorBoss, !!overrides.isBoss, !!overrides.isTrainer, monTypes) : []);
       const mon = {
         uid: Math.random().toString(36).slice(2, 9),
         id: species.id,
         baseId,
         name: overrides.name || species.name,
-        types: overrides.types || [...species.types],
+        types: monTypes,
         bst: species.bst,
         baseStats: species.baseStats ? { ...species.baseStats } : undefined,
         catchRate: Number.isFinite(overrides.catchRate) ? overrides.catchRate : (Number.isFinite(species.catchRate) ? species.catchRate : undefined),
@@ -5257,10 +6005,15 @@ window.PokeAbyss = window.PokeAbyss || {};
         evolvesTo: species.evolvesTo || null,
         evolveLevel: typeof species.evolveLevel === "number" ? species.evolveLevel : null,
         evolveTrigger: species.evolveTrigger || null,
+        evolveItem: species.evolveItem || null,
+        evolveBranches: species.evolveBranches || null,
         _canItemEvolve: species.evolveTrigger === "use-item" || species.evolveTrigger === "trade",
         _evoCheckPending: false,
         _evoCancelledAtLevel: null,
         _evoChainDepth: 0,
+        _tempShinyBonus: 0,
+        _lastMoveName: null,
+        _metronomeStreak: 0,
         level,
         shinyTier,
         nature,
@@ -5276,7 +6029,7 @@ window.PokeAbyss = window.PokeAbyss || {};
         toxCounter: 0,
         focusEnergy: false,
         stages: { atk: 0, def: 0, spa: 0, spd: 0, spe: 0, acc: 0, eva: 0 },
-        heldItems: [],
+        heldItems: enemyHeld,
         moves: initialMoves,
         isBoss: !!overrides.isBoss,
         isTrainer: !!overrides.isTrainer,
@@ -5286,12 +6039,14 @@ window.PokeAbyss = window.PokeAbyss || {};
         firstTurnActive: true
       };
 
-      if (!isEnemy && !mon.evolvesTo) {
+      if (!isEnemy && (!mon.evolvesTo || (mon._canItemEvolve && !mon.evolveItem))) {
         getEvolutionInfo(species).then(info => {
           if (info && info.evolvesTo && mon.id === species.id) {
             mon.evolvesTo = info.evolvesTo;
             mon.evolveLevel = info.minLevel;
             mon.evolveTrigger = info.trigger || "level-up";
+            mon.evolveItem = info.itemName || null;
+            mon.evolveBranches = Array.isArray(info.branches) ? info.branches : (info.itemName ? [{ evolvesTo: info.evolvesTo, trigger: info.trigger || "use-item", itemName: info.itemName }] : null);
             mon._canItemEvolve = info.trigger === "use-item" || info.trigger === "trade";
           }
         }).catch(() => {});
@@ -5305,11 +6060,20 @@ window.PokeAbyss = window.PokeAbyss || {};
       this.phases.clear();
       this._clearEvolutionState();
       const startBiome = BIOMES[0];
+      const actMap = generateActMap(1);
       this.run = {
         floor: 1,
+        act: 1,
+        actMap,
         money: 650,
         biome: startBiome,
         relics: [],
+        pacts: [],
+        curses: [],
+        stackLimitBonuses: {},
+        nextCampNoRest: false,
+        inMapSpecial: false,
+        inMapSpecialBattle: false,
         bag: {
           pokeball: 5, greatball: 0, ultraball: 0, rogueball: 0, masterball: 0,
           potion: 3, superpotion: 0, hyperpotion: 0, maxpotion: 0,
@@ -5341,7 +6105,7 @@ window.PokeAbyss = window.PokeAbyss || {};
       });
       this._switchScreen("screen-run");
       this._refreshTopBar();
-      this._enterFloor(1);
+      this.openActMap(false);
     }
 
     continueRun() {
@@ -5358,15 +6122,18 @@ window.PokeAbyss = window.PokeAbyss || {};
       this.sceneMode = "battle";
       this.run.roomType = mode;
       this.run.invertTypes = false;
+      this._mapPeekOnly = false;
       document.getElementById("arena-overlay").style.display = "none";
       this._setArenaOverlayMode("");
 
-      // Resetear etapas de combate al entrar a sala (el desgaste de PS/PP se mantiene)
+      // Resetear etapas de combate y racha de Metrónomo al entrar a sala (PS/PP se mantienen)
       this.run.team.forEach(m => {
         m.stages = { atk: 0, def: 0, spa: 0, spd: 0, spe: 0, acc: 0, eva: 0 };
         m.focusEnergy = false;
         m.toxCounter = 0;
         m.firstTurnActive = true;
+        m._lastMoveName = null;
+        m._metronomeStreak = 0;
         if (m.hp > 0 && this.run.relics.includes("pacto_abismo")) {
           m.hp = Math.max(1, m.hp - Math.floor(m.maxHp * 0.15));
         }
@@ -5378,16 +6145,16 @@ window.PokeAbyss = window.PokeAbyss || {};
       if (floorNum === 100) {
         this.run.biome = BIOMES.find(b => b.id === "abismo") || this.run.biome;
         const yv = this.pokedex.find(p => p.id === 717) || this.pokedex[0];
-        this.run.enemyParty = [this._createBattler(yv, prof.majorBossLevels[100], true, { name: "Yveltal Abisal", types: ["Siniestro", "Volador"], isBoss: true, isTrainer: true, hpMult: 2.0, bossSegments: 4, bossAura: "dark_aura" })];
+        this.run.enemyParty = [this._createBattler(yv, prof.majorBossLevels[100], true, { name: "Yveltal Abisal", types: ["Siniestro", "Volador"], isBoss: true, isMajorBoss: true, isTrainer: true, hpMult: 2.0, bossSegments: 4, bossAura: "dark_aura" })];
       } else if (floorNum === 200) {
         this.run.biome = BIOMES.find(b => b.id === "espacio") || this.run.biome;
         const nec = this.pokedex.find(p => p.id === 800) || this.pokedex[0];
-        this.run.enemyParty = [this._createBattler(nec, prof.majorBossLevels[200], true, { name: "Ultra-Necrozma Eclipse", types: ["Psíquico", "Dragón"], isBoss: true, isTrainer: true, hpMult: 2.3, bossSegments: 5, bossAura: "prism_barrier" })];
+        this.run.enemyParty = [this._createBattler(nec, prof.majorBossLevels[200], true, { name: "Ultra-Necrozma Eclipse", types: ["Psíquico", "Dragón"], isBoss: true, isMajorBoss: true, isTrainer: true, hpMult: 2.3, bossSegments: 5, bossAura: "prism_barrier" })];
       } else if (floorNum === 300) {
         this.run.biome = BIOMES.find(b => b.id === "nucleo_cristalino") || this.run.biome;
         const arc = this.pokedex.find(p => p.id === 493) || this.pokedex[0];
-        this.run.enemyParty = [this._createBattler(arc, prof.majorBossLevels[300], true, { name: "Anti-Arceus", types: ["Siniestro", "Fantasma"], isBoss: true, isTrainer: true, hpMult: 2.7, bossSegments: 6, bossAura: "inverse_reflex", customSprite: "assets/sprite_antiarceus.png" })];
-      } else if (mode === "anomaly") {
+        this.run.enemyParty = [this._createBattler(arc, prof.majorBossLevels[300], true, { name: "Anti-Arceus", types: ["Siniestro", "Fantasma"], isBoss: true, isMajorBoss: true, isTrainer: true, hpMult: 2.7, bossSegments: 6, bossAura: "inverse_reflex", customSprite: "assets/sprite_antiarceus.png" })];
+      } else if (mode === "anomaly" || mode === "elite") {
         this.run.invertTypes = false;
         const sp = this.pokedex[Math.floor(Math.random() * this.pokedex.length)];
         this.run.enemyParty = [this._createBattler(sp, prof.anomalyLevel, true, { name: "Anomalía MissingNo. 0x00", isBoss: true, isTrainer: true, hpMult: 1.8, bossSegments: 3 })];
@@ -5398,12 +6165,13 @@ window.PokeAbyss = window.PokeAbyss || {};
       } else if (floorNum % 10 === 0) {
         const minSt = floorNum >= 50 ? 3 : 2;
         const sp = this._pickBiomeSpecies(floorNum, minSt);
+        const extraShield = (this.run.curses || []).includes("vacio") ? 1 : 0;
         this.run.enemyParty = [this._createBattler(sp, prof.guardianLevel, true, {
           name: `Guardián ${sp.name}`,
           isBoss: true,
           isTrainer: false,
           hpMult: floorNum < 50 ? 1.45 : 1.7,
-          bossSegments: floorNum < 50 ? 2 : 3
+          bossSegments: (floorNum < 50 ? 2 : 3) + extraShield
         })];
       } else if (mode === "trainer") {
         const party = [];
@@ -5705,9 +6473,28 @@ window.PokeAbyss = window.PokeAbyss || {};
         const barColor = isFainted ? "red" : pct <= 25 ? "orange" : pct <= 50 ? "yellow" : "";
 
         const isReviveMode = itemMode && (itemMode.item.kind === "revive" || itemMode.item.kind === "bag_revive");
-        const badgeText = itemMode
-          ? (isFainted ? (isReviveMode ? "DEBILITADO (REVIVIR)" : "DEBILITADO") : (m.status ? `ESTADO: ${m.status.toUpperCase()}` : (m.heldItems?.length ? `${m.heldItems.length} obj.` : "")))
-          : (isFainted ? "DEBILITADO" : isActive ? "EN COMBATE" : "");
+        let badgeText = isFainted ? "DEBILITADO" : isActive ? "EN COMBATE" : "";
+        if (itemMode) {
+          const it = itemMode.item;
+          if (isFainted) {
+            badgeText = isReviveMode ? "DEBILITADO (REVIVIR)" : "DEBILITADO";
+          } else if (it.kind === "held" && it.heldId) {
+            const cur = ((m.heldItems) || []).filter(h => h === it.heldId).length;
+            const max = getEffectiveMaxStack(it.heldId, this.run);
+            badgeText = cur >= max ? `MÁX (${cur}/${max})` : (Number.isFinite(max) ? `${cur}/${max} · ${m.heldItems.length} obj.` : `${m.heldItems.length} obj.`);
+          } else if (it.kind === "evolve") {
+            const compat = getMonNeededEvoItems(m).some(b => !it.evoItemId || b.evoItemId === it.evoItemId);
+            badgeText = compat ? "COMPATIBLE ★" : "NO COMPATIBLE";
+          } else if (it.kind === "mint") {
+            badgeText = formatNaturePlain(m.nature || "Neutra");
+          } else if (m.status) {
+            badgeText = `ESTADO: ${m.status.toUpperCase()}`;
+          } else if (m.heldItems?.length) {
+            badgeText = `${m.heldItems.length} obj.`;
+          } else {
+            badgeText = "";
+          }
+        }
 
         slotsHtml += `
           <div class="hgss-slot ${isFainted ? "fainted" : ""} ${isActive ? "active-slot" : ""}" data-party-idx="${i}" onclick="game.openPartyActionMenu(${i})">
@@ -5769,12 +6556,14 @@ window.PokeAbyss = window.PokeAbyss || {};
       let primaryAction = `game.confirmPartyAction(${teamIdx})`;
 
       if (itemMode) {
-        const k = itemMode.item.kind;
+        const it = itemMode.item;
+        const k = it.kind;
         const isRevive = k === "revive" || k === "bag_revive";
         const isHeal = k === "bag_potion" || k === "bag_heal" || k === "heal";
         const isStatus = k === "bag_status" || k === "status";
         const isPp = k === "bag_ether" || k === "bag_elixir" || k === "pp";
         if (k === "evolve") primaryLabel = "EVOLUCIONAR";
+        else if (k === "mint") primaryLabel = "USAR MENTA";
         else if (isRevive) primaryLabel = "REVIVIR";
         else if (isHeal) primaryLabel = "CURAR";
         else if (isStatus) primaryLabel = "CURAR ESTADO";
@@ -5789,6 +6578,11 @@ window.PokeAbyss = window.PokeAbyss || {};
           primaryDisabled = isFainted || !m.status;
         } else if (isPp) {
           primaryDisabled = isFainted || !(m.moves || []).some(mv => mv.pp < mv.maxPp);
+        } else if (k === "held" && it.heldId) {
+          primaryDisabled = isFainted || !canHoldMore(m, it.heldId, this.run);
+        } else if (k === "evolve") {
+          const compat = getMonNeededEvoItems(m).some(b => !it.evoItemId || b.evoItemId === it.evoItemId);
+          primaryDisabled = isFainted || !compat;
         } else {
           primaryDisabled = isFainted;
         }
@@ -6037,21 +6831,27 @@ window.PokeAbyss = window.PokeAbyss || {};
       const evTotal = ["hp", "atk", "def", "spa", "spd", "spe"].reduce((a, k) => a + (evs[k] || 0), 0);
 
       const maxStat = Math.max(m.maxHp || 1, stats.atk || 1, stats.def || 1, stats.spa || 1, stats.spd || 1, stats.spe || 1, 100);
+      const natInfo = getNatureInfo(m.nature);
       const statRows = [
-        ["PS", `${Math.max(0, m.hp)} / ${m.maxHp}`, m.maxHp],
-        ["ATQ", stats.atk, stats.atk],
-        ["DEF", stats.def, stats.def],
-        ["AT.E", stats.spa, stats.spa],
-        ["DF.E", stats.spd, stats.spd],
-        ["VEL", stats.spe, stats.spe]
+        ["hp", "PS", `${Math.max(0, m.hp)} / ${m.maxHp}`, m.maxHp],
+        ["atk", "ATQ", stats.atk, stats.atk],
+        ["def", "DEF", stats.def, stats.def],
+        ["spa", "AT.E", stats.spa, stats.spa],
+        ["spd", "DF.E", stats.spd, stats.spd],
+        ["spe", "VEL", stats.spe, stats.spe]
       ];
       const TYPE_COLORS = (window.PokeAbyss.Catalog && window.PokeAbyss.Catalog.TYPE_COLORS) || {};
       const typesHtml = (m.types || sp.types || []).map(t =>
         `<span class="type-chip" style="background:${TYPE_COLORS[t] || "#4b5563"}">${t}</span>`
       ).join(" ");
 
-      const heldText = (m.heldItems && m.heldItems.length)
-        ? m.heldItems.map(h => (typeof h === "string" ? h : h.name)).join(", ")
+      const heldCounts = {};
+      (m.heldItems || []).forEach(h => {
+        const key = typeof h === "string" ? h : (h?.heldId || h?.name || "obj");
+        heldCounts[key] = (heldCounts[key] || 0) + 1;
+      });
+      const heldText = Object.keys(heldCounts).length
+        ? Object.entries(heldCounts).map(([hid, cnt]) => `${getHeldItemDisplayName(hid)}${cnt > 1 ? ` x${cnt}` : ""}`).join(", ")
         : "Ninguno";
 
       const statsBody = `
@@ -6059,19 +6859,21 @@ window.PokeAbyss = window.PokeAbyss || {};
           <div class="summary-info-col">
             <div class="summary-row"><span>Habilidad</span><strong>${m.ability || sp.ability || "—"}</strong></div>
             <div class="summary-row"><span>Pasiva</span><strong>${m.passiveUnlocked ? (m.passive || sp.passive || "Activa") : "Bloqueada"}</strong></div>
-            <div class="summary-row"><span>Naturaleza</span><strong>${m.nature || "Neutra"}</strong></div>
+            <div class="summary-row"><span>Naturaleza</span><strong>${formatNatureHtml(m.nature || "Neutra")}</strong></div>
             <div class="summary-row"><span>Estado</span><strong>${m.status ? m.status.toUpperCase() : "Saludable"}</strong></div>
             <div class="summary-row"><span>Objetos</span><strong>${heldText}</strong></div>
             <div class="summary-row"><span>EXP</span><strong>${m.xp || 0} / ${m.nextXp || 100}</strong></div>
           </div>
           <div class="summary-bars-col">
-            ${statRows.map(([lbl, val, num]) => `
+            ${statRows.map(([k, lbl, val, num]) => {
+              const natCls = natInfo && natInfo.up === k ? "nat-up" : (natInfo && natInfo.down === k ? "nat-down" : "");
+              return `
               <div class="sum-stat-row">
-                <span class="sum-stat-lbl">${lbl}</span>
+                <span class="sum-stat-lbl ${natCls}">${lbl}${natCls === "nat-up" ? "▲" : natCls === "nat-down" ? "▼" : ""}</span>
                 <div class="sum-stat-track"><div class="sum-stat-fill" style="width:${Math.min(100, Math.round((num / maxStat) * 100))}%"></div></div>
-                <span class="sum-stat-val">${val}</span>
-              </div>
-            `).join("")}
+                <span class="sum-stat-val ${natCls}">${val}</span>
+              </div>`;
+            }).join("")}
             <div class="sum-hint-bar">[I] o [→] para ver IVs y EVs · [→] Movimientos · [ESC] Cerrar</div>
           </div>
         </div>`;
@@ -6195,6 +6997,8 @@ window.PokeAbyss = window.PokeAbyss || {};
         if (oldPlayer) {
           oldPlayer.toxCounter = 0;
           oldPlayer.focusEnergy = false;
+          oldPlayer._lastMoveName = null;
+          oldPlayer._metronomeStreak = 0;
         }
         this.run.activeIdx = newIdx;
         const player = this.run.team[this.run.activeIdx];
@@ -6367,6 +7171,10 @@ window.PokeAbyss = window.PokeAbyss || {};
       }
 
       if (this.run.team.length < 6) {
+        if ((this.run.pacts || []).includes("destellante") && (enemy.shinyTier || 0) < 3) {
+          enemy.shinyTier = Math.min(3, (enemy.shinyTier || 0) + 1);
+          enemy._tempShinyBonus = (enemy._tempShinyBonus || 0) + 1;
+        }
         this.run.team.push(enemy);
       }
     }
@@ -6435,7 +7243,20 @@ window.PokeAbyss = window.PokeAbyss || {};
       const pSpe = ns.BattleMath.getEffectiveStat(player, "spe");
       const eSpe = ns.BattleMath.getEffectiveStat(enemy, "spe");
 
-      const playerFirst = pPrio !== ePrio ? pPrio > ePrio : (pSpe !== eSpe ? pSpe > eSpe : Math.random() < 0.5);
+      let playerFirst = pPrio !== ePrio ? pPrio > ePrio : (pSpe !== eSpe ? pSpe > eSpe : Math.random() < 0.5);
+      if (pPrio === ePrio) {
+        const pQc = Math.min(0.4, 0.2 * countHeld(player, "quick_claw"));
+        const eQc = Math.min(0.4, 0.2 * countHeld(enemy, "quick_claw"));
+        const pTriggered = pQc > 0 && Math.random() < pQc;
+        const eTriggered = eQc > 0 && Math.random() < eQc;
+        if (pTriggered && !eTriggered && !playerFirst) {
+          playerFirst = true;
+          this._logBattle(`¡Garra Rápida permitió a ${player.name} atacar primero!`, "item");
+        } else if (eTriggered && !pTriggered && playerFirst) {
+          playerFirst = false;
+          this._logBattle(`¡Garra Rápida permitió a ${enemy.name} atacar primero!`, "item");
+        }
+      }
       player._flinched = false;
       enemy._flinched = false;
       player._actedThisTurn = false;
@@ -6469,7 +7290,13 @@ window.PokeAbyss = window.PokeAbyss || {};
       const before = mon.stages[statKey] || 0;
       const after = Math.max(-6, Math.min(6, before + effDelta));
       mon.stages[statKey] = after;
-      return after - before;
+      if (after < 0 && countHeld(mon, "white_herb") > 0) {
+        const whIdx = mon.heldItems.indexOf("white_herb");
+        if (whIdx !== -1) mon.heldItems.splice(whIdx, 1);
+        Object.keys(mon.stages).forEach(k => { if (mon.stages[k] < 0) mon.stages[k] = 0; });
+        this._logBattle(`¡Hierba Blanca restauró las características de ${mon.name}!`, "item");
+      }
+      return (mon.stages[statKey] || 0) - before;
     }
 
     _pushAttackPhase(atkOrFn, defOrFn, move, attackerIsPlayer) {
@@ -6507,6 +7334,14 @@ window.PokeAbyss = window.PokeAbyss || {};
             }
 
             if (move.pp > 0) move.pp--;
+
+            // Racha de Metrónomo
+            if (atk._lastMoveName === move.name) {
+              atk._metronomeStreak = Math.min(5, (atk._metronomeStreak || 0) + 1);
+            } else {
+              atk._lastMoveName = move.name;
+              atk._metronomeStreak = 0;
+            }
 
             // Mutatipo / Líbero: cambia al tipo del movimiento usado
             if (hasTrait(atk, ["Mutatipo", "Líbero"]) && move.type && !(atk.types.length === 1 && atk.types[0] === move.type)) {
@@ -6580,6 +7415,7 @@ window.PokeAbyss = window.PokeAbyss || {};
               attackerIsPlayer,
               invertTypes: this.run.invertTypes,
               relics: this.run.relics,
+              curses: this.run.curses || [],
               partyTypes
             });
 
@@ -6617,14 +7453,38 @@ window.PokeAbyss = window.PokeAbyss || {};
             }
 
             const extraNotes = [];
-            if (res.focusBandSaved) {
+            if (res.focusSashSaved) {
+              const fsIdx = (def.heldItems || []).indexOf("focus_sash");
+              if (fsIdx !== -1) def.heldItems.splice(fsIdx, 1);
+              extraNotes.push("¡Resistió con Banda Aguante!");
+              this._logBattle(`¡Banda Aguante permitió a ${def.name} resistir a 1 PS!`, "item");
+            } else if (res.focusBandSaved) {
               extraNotes.push("¡Resistió con Banda Focus!");
               this._logBattle(`¡${def.name} resistió a 1 PS con Banda Focus!`, "item");
             }
 
-            // Drenaje / Cascabel Concha / Robo Vital (Yveltal)
+            // Globo Helio explota al recibir daño directo
+            if (res.damage > 0 && countHeld(def, "air_balloon") > 0) {
+              const abIdx = def.heldItems.indexOf("air_balloon");
+              if (abIdx !== -1) def.heldItems.splice(abIdx, 1);
+              extraNotes.push("¡Globo Helio explotó!");
+              this._logBattle(`¡El Globo Helio de ${def.name} explotó!`, "item");
+            }
+
+            // Seguro Debilidad
+            if (res.damage > 0 && res.effectiveness > 1 && def.hp > 0 && countHeld(def, "weakness_policy") > 0) {
+              const wpIdx = def.heldItems.indexOf("weakness_policy");
+              if (wpIdx !== -1) def.heldItems.splice(wpIdx, 1);
+              this._applyStageChange(def, "atk", 2);
+              this._applyStageChange(def, "spa", 2);
+              extraNotes.push("¡Seguro Debilidad +2 Atq/At.E!");
+              this._logBattle(`¡Seguro Debilidad activó +2 Atq y +2 At.Esp en ${def.name}!`, "item");
+            }
+
+            // Drenaje (+ Raíz Grande) / Cascabel Concha / Robo Vital (Yveltal)
             if (move.drain && res.damage > 0 && atk.hp > 0) {
-              const heal = Math.max(1, Math.floor(res.damage * move.drain));
+              const bigRootMult = 1 + 0.3 * countHeld(atk, "big_root");
+              const heal = Math.max(1, Math.floor(res.damage * move.drain * bigRootMult));
               atk.hp = Math.min(atk.maxHp, atk.hp + heal);
               extraNotes.push(`+${heal} PS drenados`);
               this._logBattle(`${atk.name} drenó ${heal} PS.`, "minor");
@@ -6632,7 +7492,7 @@ window.PokeAbyss = window.PokeAbyss || {};
             if (countHeld(atk, "shell_bell") > 0 && res.damage > 0 && atk.hp > 0) {
               const heal = Math.max(1, Math.floor((res.damage / 8) * countHeld(atk, "shell_bell")));
               atk.hp = Math.min(atk.maxHp, atk.hp + heal);
-              this._logBattle(`Cascabel Concha curó ${heal} PS a ${atk.name}.`, "minor");
+              this._logBattle(`Campana Concha curó ${heal} PS a ${atk.name}.`, "minor");
             }
             if (atk.bossAura === "dark_aura" && res.damage > 0 && atk.hp > 0) {
               const drainAmt = Math.max(1, Math.floor(res.damage * 0.10));
@@ -6640,28 +7500,30 @@ window.PokeAbyss = window.PokeAbyss || {};
               this._logBattle(`Robo Vital curó ${drainAmt} PS a ${atk.name}.`, "minor");
             }
 
-            // Retroceso de movimiento / Vidasfera / Casco Dentado
+            // Retroceso de movimiento / Vidasfera / Casco Dentado (evitado por Paracontacto)
             if (move.recoil && res.damage > 0 && atk.hp > 0) {
               const rDmg = Math.max(1, Math.floor(res.damage * move.recoil));
               atk.hp = Math.max(0, atk.hp - rDmg);
               extraNotes.push(`Retroceso -${rDmg} PS`);
               this._logBattle(`${atk.name} sufrió ${rDmg} PS de retroceso.`, "damage");
             }
-            if (countHeld(atk, "life_orb") > 0 && res.damage > 0 && atk.hp > 0 && !res.sheerForceApplied) {
-              const lo = Math.floor(atk.maxHp * 0.1);
+            const loCount = countHeld(atk, "life_orb");
+            if (loCount > 0 && res.damage > 0 && atk.hp > 0 && !res.sheerForceApplied) {
+              const lo = Math.max(1, Math.floor(atk.maxHp * 0.1 * loCount));
               atk.hp = Math.max(1, atk.hp - lo);
               this._logBattle(`Vidasfera restó ${lo} PS a ${atk.name}.`, "minor");
             }
-            if (move.cat === "physical" && res.damage > 0 && countHeld(def, "rocky_helmet") > 0 && atk.hp > 0) {
-              const rh = Math.max(1, Math.floor(atk.maxHp / 6));
+            if (move.cat === "physical" && res.damage > 0 && countHeld(def, "rocky_helmet") > 0 && countHeld(atk, "protective_pads") === 0 && atk.hp > 0) {
+              const rh = Math.max(1, Math.floor((atk.maxHp / 6) * countHeld(def, "rocky_helmet")));
               atk.hp = Math.max(0, atk.hp - rh);
               extraNotes.push(`Casco Dentado -${rh} PS`);
               this._logBattle(`Casco Dentado dañó ${rh} PS a ${atk.name}.`, "item");
             }
 
-            // Efectos secundarios (anulados si Potencia Bruta los absorbió)
+            // Efectos secundarios (anulados si Potencia Bruta los absorbió o Capa Furtiva en el defensor)
+            const hasCovertCloak = countHeld(def, "covert_cloak") > 0;
             if (!res.sheerForceApplied && res.damage > 0 && def.hp > 0) {
-              if (move.effect && Math.random() * 100 < (move.chance || 15)) {
+              if (!hasCovertCloak && move.effect && Math.random() * 100 < (move.chance || 15)) {
                 const chk = canInflictStatus(def, move.effect, move.type);
                 if (chk.ok) {
                   def.status = move.effect;
@@ -6671,7 +7533,7 @@ window.PokeAbyss = window.PokeAbyss || {};
                   this._logBattle(`¡${def.name} sufrió ${move.effect.toUpperCase()}!`, "status");
                 }
               }
-              if (move.targetDrop && Math.random() * 100 < (move.dropChance || 100)) {
+              if (!hasCovertCloak && move.targetDrop && Math.random() * 100 < (move.dropChance || 100)) {
                 Object.entries(move.targetDrop).forEach(([k, v]) => this._applyStageChange(def, k, v));
                 this._logBattle(`Bajaron las características de ${def.name}.`, "minor");
               }
@@ -6682,13 +7544,48 @@ window.PokeAbyss = window.PokeAbyss || {};
               const flinchBase = move.flinchChance || 0;
               const kingsCount = countHeld(atk, "kings_rock");
               const totalFlinch = Math.min(80, flinchBase + kingsCount * 12);
-              if (totalFlinch > 0 && !def._actedThisTurn && !hasTrait(def, "Foco Interno") && Math.random() * 100 < totalFlinch) {
+              if (!hasCovertCloak && totalFlinch > 0 && !def._actedThisTurn && !hasTrait(def, "Foco Interno") && Math.random() * 100 < totalFlinch) {
                 def._flinched = true;
               }
             }
             if (move.selfDrop && res.damage > 0) {
               Object.entries(move.selfDrop).forEach(([k, v]) => this._applyStageChange(atk, k, v));
               this._logBattle(`Bajaron las características de ${atk.name}.`, "minor");
+            }
+
+            // Tarjeta Roja: fuerza cambio rival (o -1 Atq/-1 At.Esp en jefes/solitarios)
+            if (res.damage > 0 && def.hp > 0 && atk.hp > 0 && countHeld(def, "red_card") > 0) {
+              const rcIdx = def.heldItems.indexOf("red_card");
+              if (rcIdx !== -1) def.heldItems.splice(rcIdx, 1);
+              if (!attackerIsPlayer) {
+                const others = this.run.enemyParty.map((m, i) => ({ m, i })).filter(x => x.i !== this.run.enemyIdx && x.m && x.m.hp > 0);
+                if (others.length > 0 && !atk.isBoss) {
+                  const pick = others[Math.floor(Math.random() * others.length)];
+                  this.run.enemyIdx = pick.i;
+                  this.renderer.setBattleSprites(this._getActivePlayer(), pick.m);
+                  extraNotes.push(`¡Tarjeta Roja expulsó a ${atk.name}!`);
+                  this._logBattle(`¡Tarjeta Roja forzó la entrada de ${pick.m.name}!`, "item");
+                } else {
+                  this._applyStageChange(atk, "atk", -1);
+                  this._applyStageChange(atk, "spa", -1);
+                  extraNotes.push("¡Tarjeta Roja bajó Atq/At.E!");
+                  this._logBattle(`¡Tarjeta Roja debilitó a ${atk.name}!`, "item");
+                }
+              } else {
+                const others = this.run.team.map((m, i) => ({ m, i })).filter(x => x.i !== this.run.activeIdx && x.m && x.m.hp > 0);
+                if (others.length > 0) {
+                  const pick = others[Math.floor(Math.random() * others.length)];
+                  this.run.activeIdx = pick.i;
+                  this.renderer.setBattleSprites(pick.m, def);
+                  extraNotes.push(`¡Tarjeta Roja forzó cambio a ${pick.m.name}!`);
+                  this._logBattle(`¡Tarjeta Roja forzó el relevo a ${pick.m.name}!`, "item");
+                } else {
+                  this._applyStageChange(atk, "atk", -1);
+                  this._applyStageChange(atk, "spa", -1);
+                  extraNotes.push("¡Tarjeta Roja bajó Atq/At.E!");
+                  this._logBattle(`¡Tarjeta Roja debilitó a ${atk.name}!`, "item");
+                }
+              }
             }
 
             // Mecánica exclusiva Anti-Arceus (Piso 300): Reflejo Inverso (18 tipos)
@@ -6806,6 +7703,30 @@ window.PokeAbyss = window.PokeAbyss || {};
                 mon.sleepTurns = 0;
               }});
             }
+            // Lodo Negro (cura a tipo Veneno, daña a otros)
+            const blackSludge = countHeld(mon, "black_sludge");
+            if (blackSludge > 0) {
+              if ((mon.types || []).includes("Veneno")) {
+                if (mon.hp < mon.maxHp) {
+                  const amt = Math.max(1, Math.floor((mon.maxHp / 16) * blackSludge));
+                  events.push({ text: `${mon.name} recuperó ${amt} PS con Lodo Negro.`, cat: "minor", apply: () => { mon.hp = Math.min(mon.maxHp, mon.hp + amt); } });
+                }
+              } else {
+                const dmg = Math.max(1, Math.floor((mon.maxHp / 8) * blackSludge));
+                events.push({ text: `Lodo Negro dañó ${dmg} PS a ${mon.name}.`, cat: "status", apply: () => { mon.hp = Math.max(0, mon.hp - dmg); } });
+              }
+            }
+            // Llamasfera y Toxisfera
+            if (countHeld(mon, "flame_orb") > 0 && !mon.status && canInflictStatus(mon, "brn").ok) {
+              events.push({ text: `¡Llamasfera quemó a ${mon.name}!`, cat: "status", apply: () => { mon.status = "brn"; } });
+            } else if (countHeld(mon, "toxic_orb") > 0 && !mon.status && canInflictStatus(mon, "tox").ok) {
+              events.push({ text: `¡Toxisfera envenenó gravemente a ${mon.name}!`, cat: "status", apply: () => { mon.status = "tox"; mon.toxCounter = 0; } });
+            }
+            // Maldición de la Sangre (-10% PS al final de cada turno para el jugador)
+            if (mon === player && (this.run.curses || []).includes("sangre")) {
+              const cDmg = Math.max(1, Math.floor(mon.maxHp * 0.10));
+              events.push({ text: `¡Maldición de la Sangre drenó ${cDmg} PS a ${mon.name}!`, cat: "status", apply: () => { mon.hp = Math.max(0, mon.hp - cDmg); } });
+            }
             // Daño residual oficial por estado (Gen 7+: quemadura 1/16, veneno 1/8, tóxico creciente 1/16)
             if (mon.status === "brn") {
               const dmg = Math.max(1, Math.floor(mon.maxHp / 16));
@@ -6820,18 +7741,23 @@ window.PokeAbyss = window.PokeAbyss || {};
             }
           });
 
-          // Agujero Negro Mini (roba energía/objeto)
-          if (player && enemy && player.hp > 0 && enemy.hp > 0 && countHeld(player, "black_hole") > 0) {
-            const steal = Math.max(1, Math.floor(enemy.maxHp * 0.05));
-            events.push({ text: `Agujero Negro absorbió ${steal} PS de ${enemy.name}.`, cat: "item", apply: () => {
-              enemy.hp = Math.max(0, enemy.hp - steal);
-              player.hp = Math.min(player.maxHp, player.hp + steal);
-              if (enemy.heldItems && enemy.heldItems.length > 0 && Math.random() < 0.25) {
-                const stolen = enemy.heldItems.shift();
-                player.heldItems.push(stolen);
-                this._logBattle(`¡Agujero Negro robó ${stolen}!`, "item");
+          // Agujero Negro Mini (rebalanceado: maxStack 1, sin drenaje 5% PS; solo 20% prob. robo, 10% en jefes)
+          if (player && enemy && player.hp > 0 && enemy.hp > 0 && countHeld(player, "black_hole") > 0 && enemy.heldItems && enemy.heldItems.length > 0) {
+            const stealChance = enemy.isBoss ? 0.10 : 0.20;
+            if (Math.random() < stealChance) {
+              const stealIdx = enemy.heldItems.findIndex(h => canHoldMore(player, h, this.run));
+              if (stealIdx !== -1) {
+                const stolen = enemy.heldItems[stealIdx];
+                const stolenName = getHeldItemDisplayName(stolen);
+                events.push({ text: `¡Agujero Negro robó ${stolenName} de ${enemy.name}!`, cat: "item", apply: () => {
+                  const idxNow = enemy.heldItems.indexOf(stolen);
+                  if (idxNow !== -1 && canHoldMore(player, stolen, this.run)) {
+                    enemy.heldItems.splice(idxNow, 1);
+                    player.heldItems.push(stolen);
+                  }
+                }});
               }
-            }});
+            }
           }
 
           const checkFaints = () => {
@@ -6928,6 +7854,7 @@ window.PokeAbyss = window.PokeAbyss || {};
       const coinCount = (this.run.relics || []).filter(r => r === "amulet_coin").length;
       if (coinCount > 0) gold = Math.floor(gold * (1 + 0.25 * coinCount));
       if (this.run.relics.includes("cafetera_rota")) gold *= 2;
+      if ((this.run.pacts || []).includes("avaricia")) gold *= 2;
       this.run.money += gold;
       this._logBattle(`+${gold} P obtenidos.`, "item");
 
@@ -6957,11 +7884,7 @@ window.PokeAbyss = window.PokeAbyss || {};
           m.xp -= m.nextXp;
           m.level++;
           m.nextXp = getXpForNextLevel(m.level);
-          const prevMax = m.maxHp;
-          const newStats = computeStats(m, m.level, m.ivs, m.nature, m.shinyTier, this.run.relics, m.evs);
-          m.stats = newStats;
-          m.maxHp = newStats.maxHp;
-          m.hp = Math.min(m.maxHp, m.hp + (m.maxHp - prevMax));
+          this._recomputeMonStats(m, true);
           m._evoCheckPending = true;
         }
         if (m.level > prevLevel) {
@@ -6990,7 +7913,7 @@ window.PokeAbyss = window.PokeAbyss || {};
     _onBattleVictory(wasCaptured) {
       // Recompensa de 1 sobre TCG cada 10 pisos (10-90 Negro, 100-190 Gris, 200+ Oro)
       let earnedPackInfo = null;
-      if (this.run.floor % 10 === 0 && !this.run.inPostBiomeSpecial) {
+      if (this.run.floor % 10 === 0 && !this.run.inPostBiomeSpecial && !this.run.inMapSpecialBattle) {
         earnedPackInfo = this.grantFloorPack(this.run.floor);
       }
 
@@ -6999,13 +7922,14 @@ window.PokeAbyss = window.PokeAbyss || {};
         if (this.run.floor === 300) {
           this.run.team.forEach(m => {
             const baseId = m.baseId || getBaseId(m.id);
+            const permShiny = Math.max(0, (m.shinyTier || 0) - (m._tempShinyBonus || 0));
             this._markDexSeen(m.id);
             this._markDexSeen(baseId);
             if (!this.meta.unlocked[baseId]) {
               this.meta.unlocked[baseId] = this._defaultUnlockedEntry({
                 catches: 1,
                 candies: 0,
-                shinyTier: m.shinyTier || 0,
+                shinyTier: permShiny,
                 nature: m.nature,
                 cleared300: true,
                 ivs: { ...(m.ivs || { hp: 15, atk: 15, def: 15, spa: 15, spd: 15, spe: 15 }) }
@@ -7025,6 +7949,9 @@ window.PokeAbyss = window.PokeAbyss || {};
         const msg = `¡HITO PISO ${this.run.floor} SUPERADO! Equipo curado al 100%, +1 ${earnedPackInfo ? earnedPackInfo.label : "Sobre TCG"} y Reliquia: ${relic.name}.`;
         this._setDialog(msg);
         this._logBattle(msg, "item");
+        // Avanzar al siguiente Acto y regenerar el mapa
+        this.run.act = (this.run.act || 1) + 1;
+        this.run.actMap = generateActMap(this.run.act);
         this._runPostLevelProgression(() => {
           setTimeout(() => this._afterRewardFlow(), this._delay(1000));
         });
@@ -7036,10 +7963,67 @@ window.PokeAbyss = window.PokeAbyss || {};
         return;
       }
 
+      const rt = this.run.roomType || "wild";
+      const wasGuardianBoss = !this.run.inMapSpecialBattle && (this.run.floor % 10 === 0);
+      const isEliteOrBoss = rt === "anomaly" || rt === "elite" || wasGuardianBoss;
+      const isTrainer = rt === "trainer" && !isEliteOrBoss;
+      const choiceCount = 3 + ((this.run.pacts || []).includes("tiempo") ? 1 : 0);
+
+      // Recompensas separadas:
+      // 1) Élite / Anomalía / Guardián de piso 10: reliquia garantizada + elección de objetos raro+
+      if (isEliteOrBoss) {
+        const unownedRelics = RELICS.filter(r => r.id !== "amulet_coin" && !this.run.relics.includes(r.id));
+        const grantedRelic = unownedRelics.length
+          ? unownedRelics[Math.floor(Math.random() * unownedRelics.length)]
+          : RELICS.find(r => r.id === "amulet_coin");
+        if (grantedRelic && (!this.run.relics.includes(grantedRelic.id) || grantedRelic.id === "amulet_coin")) {
+          this.run.relics.push(grantedRelic.id);
+        }
+        const relicNote = grantedRelic ? `RELIQUIA OBTENIDA: ${grantedRelic.glyph} ${grantedRelic.name}` : "";
+        if (grantedRelic) {
+          this._logBattle(`¡Reliquia garantizada: ${grantedRelic.name}!`, "item");
+        }
+        this._runPostLevelProgression(() => {
+          this.run.rewardRerollCount = 0;
+          const opts = { minTier: "raro", choiceCount, bannerNote: relicNote };
+          const choices = rollRewardChoices(this.run, choiceCount, { minTier: "raro" });
+          this._renderRewardOverlay(choices, opts);
+        });
+        return;
+      }
+
+      // 2) Entrenador: oro + elección de objetos (escala con Suerte)
+      if (isTrainer) {
+        this._runPostLevelProgression(() => {
+          this.run.rewardRerollCount = 0;
+          const opts = { choiceCount, bannerNote: "" };
+          const choices = rollRewardChoices(this.run, choiceCount);
+          this._renderRewardOverlay(choices, opts);
+        });
+        return;
+      }
+
+      // 3) Pokémon salvaje / Sala Shiny: oro + EXP + caramelos (+ ~30% drop común/baya/Poké Ball)
       this._runPostLevelProgression(() => {
-        this.run.rewardRerollCount = 0;
-        const choices = rollRewardChoices(this.run, 3);
-        this._renderRewardOverlay(choices);
+        const drop = generateWildDrop(this.run);
+        if (drop) {
+          this._playSfx("item_found", { volume: 0.72, duckBgm: 0.55, duckMs: 1200 });
+          if (drop.kind === "ball") {
+            this.run.bag[drop.ballType] = (this.run.bag[drop.ballType] || 0) + (drop.qty || 1);
+          } else if (drop.bagKey) {
+            this.run.bag[drop.bagKey] = (this.run.bag[drop.bagKey] || 0) + (drop.qty || 1);
+          } else if (drop.kind === "held" && drop.heldId) {
+            const active = this._getActivePlayer();
+            if (active && canHoldMore(active, drop.heldId, this.run)) active.heldItems.push(drop.heldId);
+          }
+          const msg = `¡Botín salvaje! Obtuviste ${drop.name}.`;
+          this._setDialog(msg);
+          this._logBattle(msg, "item");
+          updateBattleHUD(this.run, this.run.enemyParty[this.run.enemyIdx], this._getActivePlayer(), id => this._isSpeciesCaught(id));
+          setTimeout(() => this._afterRewardFlow(), this._delay(650));
+          return;
+        }
+        this._afterRewardFlow();
       });
     }
 
@@ -7049,14 +8033,18 @@ window.PokeAbyss = window.PokeAbyss || {};
       return Math.round((110 + f * 12) * Math.pow(2, rc));
     }
 
-    _renderRewardOverlay(choices) {
+    _renderRewardOverlay(choices, opts = {}) {
       const overlay = document.getElementById("arena-overlay");
       this._setArenaOverlayMode("mode-rewards");
       overlay.style.display = "flex";
       this._overlayKbIdx = 0;
+      this._pendingRewardOpts = opts || {};
       const rerollCost = this._getRewardRerollCost();
       const luck = getLuckInfo(this.run?.team || []);
       const luckPct = Math.round((luck.upgradeChance || 0) * 100);
+      const bannerHtml = opts.bannerNote
+        ? `<div class="reward-relic-banner">${opts.bannerNote}</div>`
+        : "";
       overlay.innerHTML = `
         <div class="overlay-header">
           <span>ELIGE UNA RECOMPENSA DE SALA</span>
@@ -7066,13 +8054,14 @@ window.PokeAbyss = window.PokeAbyss || {};
             <button class="px-btn sm" onclick="game._afterRewardFlow()">SALTAR ➔</button>
           </div>
         </div>
+        ${bannerHtml}
         <div class="cards-grid">
           ${choices.map((c, idx) => `
             <div class="reward-card tier-${c.tier}" onclick="game.claimReward(${idx})">
               ${this._formatLuckBadge(c)}
-              ${c.sprite ? `<img src="${c.sprite}" alt="${c.name}" />` : `<div style="font-size:34px; line-height:1.1;">${c.glyph || "◈"}</div>`}
+              ${c.sprite ? `<img src="${c.sprite}" alt="${c.name}" onerror="this.style.display='none'" />` : `<div style="font-size:34px; line-height:1.1;">${c.glyph || "◈"}</div>`}
               <div style="font-family:var(--font-pixel); font-size:8px;">${c.name}</div>
-              <div style="font-size:16px; color:#cbd5e1;">${c.desc}</div>
+              <div style="font-size:15px; color:#cbd5e1;">${c.kind === "mint" ? `Cambia y desbloquea ${formatNatureHtml(c.mintNature)}` : c.desc}</div>
             </div>
           `).join("")}
         </div>
@@ -7091,15 +8080,17 @@ window.PokeAbyss = window.PokeAbyss || {};
       this.run.rewardRerollCount = (this.run.rewardRerollCount || 0) + 1;
       this._playSfx("ding", { volume: 0.42 });
       this._logBattle(`Recompensas renovadas por ${cost} P.`, "item");
-      const choices = rollRewardChoices(this.run, 3);
+      const opts = this._pendingRewardOpts || {};
+      const cnt = opts.choiceCount || (3 + ((this.run.pacts || []).includes("tiempo") ? 1 : 0));
+      const choices = rollRewardChoices(this.run, cnt, opts.minTier ? { minTier: opts.minTier } : {});
       updateBattleHUD(this.run, this.run.enemyParty[this.run.enemyIdx], this._getActivePlayer(), id => this._isSpeciesCaught(id));
-      this._renderRewardOverlay(choices);
+      this._renderRewardOverlay(choices, opts);
     }
 
     _itemNeedsTarget(item) {
       if (!item) return false;
       if (["relic", "candy_all", "bag_item", "status", "ball", "money", "pack"].includes(item.kind) || item.id === "amulet_coin") return false;
-      return ["held", "candy", "evolve", "iv_cap", "vitamin", "heal", "pp", "revive"].includes(item.kind);
+      return ["held", "candy", "evolve", "mint", "iv_cap", "vitamin", "heal", "pp", "revive"].includes(item.kind);
     }
 
     _tryAutoStoreConsumable(item) {
@@ -7161,26 +8152,36 @@ window.PokeAbyss = window.PokeAbyss || {};
       this._afterRewardFlow();
     }
 
-    // Flujo estricto de pisos:
-    // - Salas 1 a 9 del bioma: avanzan directamente a la siguiente sala del mismo bioma (SALA X/10)
-    // - Sala 10 del bioma (Guardián/Jefe): tras ganarla sale la Sala Especial / Campamento / Entrenamiento (NO cuenta como piso)
-    // - Tras la Sala Especial: salen las 3 puertas para elegir el siguiente bioma (Piso + 1, Sala 1/10)
+    // Flujo integrado con el Mapa de Actos vertical:
+    // - Salas 1 a 9 del bioma: avanzan al siguiente piso dentro del bioma actual
+    // - Sala 10 (Guardián) o combate especial de mapa (Sala Shiny) o Jefe de Acto: vuelven al Mapa para elegir ruta
     _afterRewardFlow() {
+      if (this.run.inMapSpecialBattle) {
+        this.run.inMapSpecialBattle = false;
+        this.openActMap(false);
+        return;
+      }
       if (this.run.inPostBiomeSpecial) {
         this.run.inPostBiomeSpecial = false;
-        this._showNextBiomeDoors();
+        this.openActMap(false);
         return;
       }
       if (this.run.floor % 10 === 0) {
-        this._showPostBiomeChoice();
+        this.openActMap(false);
       } else {
         const nextFloor = this.run.floor + 1;
-        const nextMode = (nextFloor % 10 === 0) ? "wild" : (Math.random() < 0.25 ? "trainer" : "wild");
+        let nextMode = "wild";
+        if (nextFloor % 10 !== 0) {
+          const eliteChance = 0.12 + ((this.run.curses || []).includes("destellante") ? 0.20 : 0);
+          const r = Math.random();
+          if (r < eliteChance) nextMode = "anomaly";
+          else if (r < eliteChance + 0.30) nextMode = "trainer";
+        }
         this._enterFloor(nextFloor, nextMode);
       }
     }
 
-    // Tras salir de una sala especial/campamento/tienda/santuario
+    // Tras salir de una sala especial/campamento/tienda/pacto/cofre
     _finishSpecialRoom() {
       if (this.run.shopReturnToBattle) {
         this.run.shopReturnToBattle = false;
@@ -7196,14 +8197,16 @@ window.PokeAbyss = window.PokeAbyss || {};
         this._showMainCommands();
         return;
       }
+      if (this.run.inMapSpecial) {
+        this.run.inMapSpecial = false;
+        this.openActMap(false);
+        return;
+      }
       if (this.run.inPostBiomeSpecial) {
         this.run.inPostBiomeSpecial = false;
-        this._showNextBiomeDoors();
+        this.openActMap(false);
       } else {
-        this.run.visitedSpecialFloor = this.run.floor;
-        const nextFloor = this.run.floor + 1;
-        const nextMode = (nextFloor % 10 === 0) ? "wild" : (Math.random() < 0.25 ? "trainer" : "wild");
-        this._enterFloor(nextFloor, nextMode);
+        this.openActMap(false);
       }
     }
 
@@ -7374,10 +8377,7 @@ window.PokeAbyss = window.PokeAbyss || {};
           const add = Math.min(evAmt, remainTotal, remainStat);
           target.evs[sk] = (target.evs[sk] || 0) + add;
         });
-        const prevMax = target.maxHp;
-        const st = computeStats(target, target.level, target.ivs, target.nature, target.shinyTier, this.run.relics, target.evs);
-        target.stats = st; target.maxHp = st.maxHp;
-        if (target.hp > 0) target.hp = Math.min(target.maxHp, target.hp + Math.max(0, target.maxHp - prevMax));
+        this._recomputeMonStats(target, true);
         this._logBattle(`${item.name}: EVs aumentados para ${target.name}.`, "item");
       } else if (item.kind === "money") {
         const amt = Number.isFinite(item.moneyBase)
@@ -7401,16 +8401,37 @@ window.PokeAbyss = window.PokeAbyss || {};
         this._setDialog(`¡${item.name} guardado en el inventario del jugador!`);
         this._logBattle(`Reliquia obtenida: ${item.name}.`, "item");
       } else if (item.kind === "held" && target) {
+        if (!canHoldMore(target, item.heldId, this.run)) {
+          if (item._shopRef) {
+            item._shopRef.sold = false;
+            this.run.money += (item.price || item._shopRef.finalPrice || item._shopRef.price || 350);
+          }
+          const max = getEffectiveMaxStack(item.heldId, this.run);
+          this._setDialog(`${target.name} ya lleva el máximo de ${item.name} (${max}).`);
+          this._logBattle(`No se pudo equipar ${item.name} en ${target.name}: límite maxStack (${max}).`, "minor");
+          return;
+        }
         target.heldItems.push(item.heldId);
         this._logBattle(`${target.name} equipó ${item.name}.`, "item");
+      } else if (item.kind === "mint" && target && item.mintNature) {
+        target.nature = item.mintNature;
+        this._recomputeMonStats(target, true);
+        const tBaseId = target.baseId || getBaseId(target.id);
+        if (this.meta.unlocked[tBaseId]) {
+          const u = this.meta.unlocked[tBaseId];
+          if (!Array.isArray(u.unlockedNatures)) u.unlockedNatures = [u.nature || "Firme"];
+          if (!u.unlockedNatures.includes(item.mintNature)) {
+            u.unlockedNatures.push(item.mintNature);
+          }
+          this._saveMeta();
+        }
+        this._playSfx("stat_up", { volume: 0.80 });
+        this._logBattle(`${target.name} usó ${item.name} → ${formatNaturePlain(item.mintNature)} (desbloqueada).`, "item");
       } else if (item.kind === "candy" && target) {
         const prevLevel = target.level;
-        const prevMax = target.maxHp;
         target.level += item.lvlAmt || 1;
         target.nextXp = getXpForNextLevel(target.level);
-        const st = computeStats(target, target.level, target.ivs, target.nature, target.shinyTier, this.run.relics, target.evs);
-        target.stats = st; target.maxHp = st.maxHp;
-        if (target.hp > 0) target.hp = Math.min(target.maxHp, target.hp + Math.max(0, target.maxHp - prevMax));
+        this._recomputeMonStats(target, true);
         target._evoCheckPending = true;
         this._collectLevelUpMoves(target, prevLevel, target.level, false);
         this._playSfx("levelup", { volume: 0.85, duckBgm: 0.28, duckMs: 2200 });
@@ -7420,12 +8441,9 @@ window.PokeAbyss = window.PokeAbyss || {};
         this.run.team.forEach(m => {
           if (!m || m.hp <= 0) return;
           const prevLevel = m.level;
-          const prevMax = m.maxHp;
           m.level += lvlAmt;
           m.nextXp = getXpForNextLevel(m.level);
-          const st = computeStats(m, m.level, m.ivs, m.nature, m.shinyTier, this.run.relics, m.evs);
-          m.stats = st; m.maxHp = st.maxHp;
-          m.hp = Math.min(m.maxHp, m.hp + Math.max(0, m.maxHp - prevMax));
+          this._recomputeMonStats(m, true);
           m._evoCheckPending = true;
           this._collectLevelUpMoves(m, prevLevel, m.level, false);
         });
@@ -7442,10 +8460,7 @@ window.PokeAbyss = window.PokeAbyss || {};
           const k = keys.find(key => target.ivs[key] < 31) || "atk";
           target.ivs[k] = 31;
         }
-        const prevMax = target.maxHp;
-        const st = computeStats(target, target.level, target.ivs, target.nature, target.shinyTier, this.run.relics, target.evs);
-        target.stats = st; target.maxHp = st.maxHp;
-        if (target.hp > 0) target.hp = Math.min(target.maxHp, target.hp + Math.max(0, target.maxHp - prevMax));
+        this._recomputeMonStats(target, true);
         const tBaseId = target.baseId || getBaseId(target.id);
         if (this.meta.unlocked[tBaseId]) {
           const curIvs = this.meta.unlocked[tBaseId].ivs || (this.meta.unlocked[tBaseId].ivs = { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 });
@@ -7527,7 +8542,15 @@ window.PokeAbyss = window.PokeAbyss || {};
       const f = this.run?.floor || 1;
       const luck = getLuckInfo(this.run?.team || []);
       const base = item?.price || 350;
-      return Math.max(50, Math.round(base * (1 + f * 0.008) * (1 - (luck.shopDiscount || 0))));
+      const avariciaDisc = (this.run?.pacts || []).includes("avaricia") ? 0.25 : 0;
+      const discMult = Math.max(0.45, 1 - (luck.shopDiscount || 0) - avariciaDisc);
+      return Math.max(50, Math.round(base * (1 + f * 0.008) * discMult));
+    }
+
+    _getShopDiscountMult() {
+      const luck = getLuckInfo(this.run?.team || []);
+      const avariciaDisc = (this.run?.pacts || []).includes("avaricia") ? 0.25 : 0;
+      return Math.max(0.45, 1 - (luck.shopDiscount || 0) - avariciaDisc);
     }
 
     _formatLuckBadge(item) {
@@ -7541,7 +8564,7 @@ window.PokeAbyss = window.PokeAbyss || {};
       this.sceneMode = "shop";
       this._syncAmbientBackdrop("battle", { sky: "#381c10", ground: "#1c0e24" }, 0);
       if (forceNewStock || !this.run.shopStock || this.run.shopFloor !== this.run.floor) {
-        this.run.shopStock = rollRewardChoices(this.run, 4, { forShop: true }).map(it => ({
+        this.run.shopStock = generateMerchantStock(this.run).map(it => ({
           ...it,
           finalPrice: this._getScaledItemPrice(it),
           sold: false
@@ -7552,7 +8575,17 @@ window.PokeAbyss = window.PokeAbyss || {};
       const stock = this.run.shopStock;
       const restockCost = this._getShopRestockCost();
       const luck = getLuckInfo(this.run?.team || []);
-      const discText = luck.shopDiscount > 0 ? ` · Dto. Suerte -${Math.round(luck.shopDiscount * 100)}%` : "";
+      const avariciaOn = (this.run?.pacts || []).includes("avaricia");
+      const discParts = [];
+      if (luck.shopDiscount > 0) discParts.push(`Suerte -${Math.round(luck.shopDiscount * 100)}%`);
+      if (avariciaOn) discParts.push(`Avaricia -25%`);
+      const discText = discParts.length ? ` · Dto. ${discParts.join(" / ")}` : "";
+      const discMult = this._getShopDiscountMult();
+      const purifyCost = Math.round((450 + (this.run.floor || 1) * 10) * discMult);
+      const tutorCost = Math.round((300 + (this.run.floor || 1) * 6) * discMult);
+      const curseCount = (this.run.curses || []).length;
+      const heldCount = (this.run.team || []).reduce((acc, m) => acc + ((m?.heldItems || []).length), 0);
+
       const overlay = document.getElementById("arena-overlay");
       this._setArenaOverlayMode("mode-shop");
       overlay.style.display = "flex";
@@ -7566,20 +8599,246 @@ window.PokeAbyss = window.PokeAbyss || {};
             <button class="px-btn sm primary" onclick="game._finishSpecialRoom()">SALIR ▶</button>
           </div>
         </div>
-        <div class="cards-grid">
+        <div class="shop-services-bar">
+          <button type="button" class="shop-service-btn ${curseCount > 0 ? "has-curse" : ""}" onclick="game.openShopPurify()" ${curseCount === 0 ? "disabled" : ""}>
+            ✨ Purificar maldición (${curseCount}) · ${purifyCost} P
+          </button>
+          <button type="button" class="shop-service-btn" onclick="game.openShopRecycle()" ${heldCount === 0 ? "disabled" : ""}>
+            ♻ Reciclar objeto (${heldCount}) · +50% P
+          </button>
+          <button type="button" class="shop-service-btn" onclick="game.openShopMoveTutor()">
+            📜 Recordar movimiento · ${tutorCost} P
+          </button>
+        </div>
+        <div class="cards-grid shop-stock-grid">
           ${stock.map((it, idx) => {
             const p = Number.isFinite(it.finalPrice) ? it.finalPrice : this._getScaledItemPrice(it);
             return `
             <div class="reward-card tier-${it.tier} ${it.sold ? "sold" : ""}" style="${it.sold ? "opacity:0.4; pointer-events:none;" : ""}" onclick="game.buyShopItem(${idx})">
               ${this._formatLuckBadge(it)}
-              ${it.sprite ? `<img src="${it.sprite}" alt="${it.name}" />` : `<div style="font-size:34px; line-height:1.1;">${it.glyph || "◈"}</div>`}
+              ${it.sprite ? `<img src="${it.sprite}" alt="${it.name}" onerror="this.style.display='none'" />` : `<div style="font-size:34px; line-height:1.1;">${it.glyph || "◈"}</div>`}
               <div style="font-family:var(--font-pixel); font-size:8px;">${it.name}</div>
-              <div style="font-size:15px; color:#cbd5e1;">${it.desc}</div>
+              <div style="font-size:14px; color:#cbd5e1;">${it.kind === "mint" ? `Desbloquea ${formatNatureHtml(it.mintNature)}` : it.desc}</div>
               <div class="gold-text" style="font-family:var(--font-pixel); font-size:8px;">${it.sold ? "AGOTADO" : p + " P"}</div>
             </div>`;
           }).join("")}
         </div>
       `;
+    }
+
+    openShopPurify() {
+      const curses = this.run.curses || [];
+      if (!curses.length) { this._openVisualShop(false); return; }
+      const cost = Math.round((450 + (this.run.floor || 1) * 10) * this._getShopDiscountMult());
+      const overlay = document.getElementById("arena-overlay");
+      this._setArenaOverlayMode("mode-shop");
+      overlay.style.display = "flex";
+      overlay.innerHTML = `
+        <div class="overlay-header">
+          <span>✨ PURIFICAR MALDICIÓN</span>
+          <div class="btn-row">
+            <span class="gold-text">${this.run.money} P</span>
+            <button class="px-btn sm" onclick="game._openVisualShop(false)">↩ TIENDA</button>
+          </div>
+        </div>
+        <div class="shop-subpanel">
+          <div class="shop-sub-hint">Elige una maldición para purificarla permanentemente por <strong>${cost} P</strong> (conservas la ventaja del pacto).</div>
+          <div class="shop-sublist">
+            ${curses.map(cid => {
+              const p = PACTS.find(x => x.id === cid) || { id: cid, name: cid, icon: "☠", curse: "Maldición activa" };
+              return `<button type="button" class="shop-sub-btn curse-btn" onclick="game.purifyCurse('${cid}')">
+                <span>${p.icon} <strong>${p.name}</strong></span>
+                <span class="pact-curse-txt">${p.curse}</span>
+                <span class="gold-text">${cost} P</span>
+              </button>`;
+            }).join("")}
+          </div>
+        </div>`;
+    }
+
+    purifyCurse(curseId) {
+      const cost = Math.round((450 + (this.run.floor || 1) * 10) * this._getShopDiscountMult());
+      if (this.run.money < cost) {
+        this._setDialog(`Necesitas ${cost} P para purificar esa maldición.`);
+        return;
+      }
+      const idx = (this.run.curses || []).indexOf(curseId);
+      if (idx === -1) return;
+      this.run.money -= cost;
+      this.run.curses.splice(idx, 1);
+      if (curseId === "tiempo") this.run.nextCampNoRest = false;
+      if (curseId === "avaricia" || curseId === "sangre") {
+        this.run.team.forEach(m => this._recomputeMonStats(m, true));
+      }
+      this._playSfx("recovery", { volume: 0.72 });
+      const p = PACTS.find(x => x.id === curseId);
+      this._logBattle(`Maldición purificada: ${p ? p.name : curseId} (-${cost} P).`, "item");
+      updateBattleHUD(this.run, this.run.enemyParty[this.run.enemyIdx], this._getActivePlayer(), id => this._isSpeciesCaught(id));
+      this._openVisualShop(false);
+    }
+
+    openShopRecycle() {
+      const entries = [];
+      (this.run.team || []).forEach((m, tIdx) => {
+        (m?.heldItems || []).forEach((hid, hIdx) => {
+          const def = getHeldItemDef(hid);
+          const sellPrice = Math.max(40, Math.round(((def && def.price) || 300) * 0.5));
+          entries.push({ tIdx, hIdx, monName: m.name, hid, name: getHeldItemDisplayName(hid), sellPrice });
+        });
+      });
+      const overlay = document.getElementById("arena-overlay");
+      this._setArenaOverlayMode("mode-shop");
+      overlay.style.display = "flex";
+      overlay.innerHTML = `
+        <div class="overlay-header">
+          <span>♻ RECICLAR OBJETOS EQUIPADOS</span>
+          <div class="btn-row">
+            <span class="gold-text">${this.run.money} P</span>
+            <button class="px-btn sm" onclick="game._openVisualShop(false)">↩ TIENDA</button>
+          </div>
+        </div>
+        <div class="shop-subpanel">
+          <div class="shop-sub-hint">Vende objetos equipados de tu equipo por el 50% de su valor base.</div>
+          <div class="shop-sublist">
+            ${entries.length ? entries.map(e => `
+              <button type="button" class="shop-sub-btn" onclick="game.recycleHeldItem(${e.tIdx}, ${e.hIdx})">
+                <span><strong>${e.name}</strong> <small>(${e.monName})</small></span>
+                <span class="gold-text">+${e.sellPrice} P</span>
+              </button>`).join("") : `<div class="shop-sub-hint">Tu equipo no lleva objetos equipados.</div>`}
+          </div>
+        </div>`;
+    }
+
+    recycleHeldItem(teamIdx, heldIdx) {
+      const m = this.run.team[teamIdx];
+      if (!m || !m.heldItems || m.heldItems[heldIdx] === undefined) return;
+      const hid = m.heldItems.splice(heldIdx, 1)[0];
+      const def = getHeldItemDef(hid);
+      const sellPrice = Math.max(40, Math.round(((def && def.price) || 300) * 0.5));
+      this.run.money += sellPrice;
+      this._playSfx("ding", { volume: 0.45 });
+      this._logBattle(`Reciclado ${getHeldItemDisplayName(hid)} de ${m.name} (+${sellPrice} P).`, "item");
+      updateBattleHUD(this.run, this.run.enemyParty[this.run.enemyIdx], this._getActivePlayer(), id => this._isSpeciesCaught(id));
+      this.openShopRecycle();
+    }
+
+    openShopMoveTutor() {
+      const cost = Math.round((300 + (this.run.floor || 1) * 6) * this._getShopDiscountMult());
+      const overlay = document.getElementById("arena-overlay");
+      this._setArenaOverlayMode("mode-shop");
+      overlay.style.display = "flex";
+      overlay.innerHTML = `
+        <div class="overlay-header">
+          <span>📜 RECORDAR MOVIMIENTO (${cost} P)</span>
+          <div class="btn-row">
+            <span class="gold-text">${this.run.money} P</span>
+            <button class="px-btn sm" onclick="game._openVisualShop(false)">↩ TIENDA</button>
+          </div>
+        </div>
+        <div class="shop-subpanel">
+          <div class="shop-sub-hint">Elige un Pokémon para recordar un movimiento de su learnset o especiales desbloqueados.</div>
+          <div class="cards-grid">
+            ${(this.run.team || []).map((m, idx) => `
+              <div class="reward-card tier-raro" onclick="game.selectTutorMon(${idx})">
+                <img src="${getSpriteUrl(m.id, getShinyMeta(m.shinyTier).useShinySprite)}" alt="${m.name}" onerror="this.style.display='none'" />
+                <div style="font-family:var(--font-pixel); font-size:8px;">${m.name}</div>
+                <div style="font-size:14px; color:#cbd5e1;">Nv.${m.level} · ${(m.moves || []).length} mov.</div>
+              </div>`).join("")}
+          </div>
+        </div>`;
+    }
+
+    selectTutorMon(teamIdx) {
+      const m = this.run.team[teamIdx];
+      if (!m) return;
+      const cost = Math.round((300 + (this.run.floor || 1) * 6) * this._getShopDiscountMult());
+      const baseId = m.baseId || getBaseId(m.id);
+      const baseSp = this.pokedex.find(p => p.id === baseId) || SEED_POKEMON.find(p => p.id === baseId) || m;
+      const known = new Set((m.moves || []).map(mv => mv.name));
+      const pool = [];
+      const seen = new Set();
+      const pushMv = (mv, tag) => {
+        if (!mv || seen.has(mv.name) || known.has(mv.name)) return;
+        seen.add(mv.name);
+        pool.push({ mv, tag });
+      };
+      (m.unlockedSpecialMoves || []).forEach(n => pushMv(getMoveByName(n), "✦ Especial"));
+      getLearnsetForSpecies(baseSp).filter(e => e.level <= m.level).forEach(e => pushMv(e.move || getMoveByName(e.name), `Nv.${e.level}`));
+      getLearnsetForSpecies(m).filter(e => e.level <= m.level).forEach(e => pushMv(e.move || getMoveByName(e.name), `Nv.${e.level}`));
+
+      const overlay = document.getElementById("arena-overlay");
+      this._setArenaOverlayMode("mode-shop");
+      overlay.style.display = "flex";
+      overlay.innerHTML = `
+        <div class="overlay-header">
+          <span>📜 ${m.name.toUpperCase()} · ELIGE MOVIMIENTO (${cost} P)</span>
+          <div class="btn-row">
+            <span class="gold-text">${this.run.money} P</span>
+            <button class="px-btn sm" onclick="game.openShopMoveTutor()">↩ EQUIPO</button>
+          </div>
+        </div>
+        <div class="shop-subpanel">
+          <div class="shop-sublist">
+            ${pool.length ? pool.map(p => `
+              <button type="button" class="shop-sub-btn" onclick="game.pickTutorMove(${teamIdx}, '${String(p.mv.name).replace(/'/g, "\\'")}')">
+                <span><strong>${p.mv.name}</strong> <small style="color:${TYPE_COLORS[p.mv.type] || "#94a3b8"}">${p.mv.type}</small> · <small>${p.tag}</small></span>
+                <span class="gold-text">${p.mv.power ? `Pot ${p.mv.power}` : "Estado"} · PP ${p.mv.maxPp}</span>
+              </button>`).join("") : `<div class="shop-sub-hint">${m.name} ya conoce todos los movimientos disponibles para su nivel.</div>`}
+          </div>
+        </div>`;
+    }
+
+    pickTutorMove(teamIdx, moveName) {
+      const m = this.run.team[teamIdx];
+      if (!m) return;
+      const cost = Math.round((300 + (this.run.floor || 1) * 6) * this._getShopDiscountMult());
+      if (this.run.money < cost) {
+        this._setDialog(`Necesitas ${cost} P para recordar un movimiento.`);
+        return;
+      }
+      if ((m.moves || []).length < 4) {
+        this.teachTutorMove(teamIdx, moveName, -1);
+        return;
+      }
+      const overlay = document.getElementById("arena-overlay");
+      this._setArenaOverlayMode("mode-shop");
+      overlay.style.display = "flex";
+      overlay.innerHTML = `
+        <div class="overlay-header">
+          <span>REEMPLAZAR MOVIMIENTO POR ${moveName.toUpperCase()} (${cost} P)</span>
+          <button class="px-btn sm" onclick="game.selectTutorMon(${teamIdx})">↩ CANCELAR</button>
+        </div>
+        <div class="shop-subpanel">
+          <div class="shop-sublist">
+            ${m.moves.map((mv, rIdx) => `
+              <button type="button" class="shop-sub-btn" onclick="game.teachTutorMove(${teamIdx}, '${String(moveName).replace(/'/g, "\\'")}', ${rIdx})">
+                <span>Olvidar <strong>${mv.name}</strong> <small style="color:${TYPE_COLORS[mv.type] || "#94a3b8"}">${mv.type}</small></span>
+                <span class="gold-text">${cost} P</span>
+              </button>`).join("")}
+          </div>
+        </div>`;
+    }
+
+    teachTutorMove(teamIdx, moveName, replaceIdx = -1) {
+      const m = this.run.team[teamIdx];
+      const mv = getMoveByName(moveName);
+      if (!m || !mv) return;
+      const cost = Math.round((300 + (this.run.floor || 1) * 6) * this._getShopDiscountMult());
+      if (this.run.money < cost) {
+        this._setDialog(`Necesitas ${cost} P para recordar un movimiento.`);
+        return;
+      }
+      this.run.money -= cost;
+      const newMv = { ...mv, pp: mv.maxPp };
+      if (replaceIdx >= 0 && replaceIdx < m.moves.length) {
+        m.moves[replaceIdx] = newMv;
+      } else {
+        m.moves.push(newMv);
+      }
+      this._playSfx("stat_up", { volume: 0.72 });
+      this._logBattle(`${m.name} recordó ${mv.name} (-${cost} P).`, "levelup");
+      updateBattleHUD(this.run, this.run.enemyParty[this.run.enemyIdx], this._getActivePlayer(), id => this._isSpeciesCaught(id));
+      this._openVisualShop(false);
     }
 
     restockShop() {
@@ -7638,7 +8897,14 @@ window.PokeAbyss = window.PokeAbyss || {};
         this.run.campActionsLeft = this.run.relics.includes("saco_lujo") ? 2 : 1;
       }
       const left = this.run.campActionsLeft || 1;
-      const noRest = this.run.relics.includes("cafetera_rota");
+      const noRestCoffee = this.run.relics.includes("cafetera_rota");
+      const noRestTiempo = !!(this.run.nextCampNoRest || (this.run.curses || []).includes("tiempo"));
+      const noRest = noRestCoffee || noRestTiempo;
+      const noRestMsg = noRestCoffee
+        ? "Desactivado por Cafetera Rota"
+        : noRestTiempo
+          ? "Bloqueado por Pacto del Tiempo"
+          : "Cura 100% PS/PP y recarga Frasco";
       const overlay = document.getElementById("arena-overlay");
       this._setArenaOverlayMode("mode-camp");
       overlay.style.display = "flex";
@@ -7649,10 +8915,10 @@ window.PokeAbyss = window.PokeAbyss || {};
           <span class="gold-text">${left > 1 ? `Te quedan ${left} acciones (Saco de Lujo)` : "Elige una acción"}</span>
         </div>
         <div class="cards-grid">
-          <div class="reward-card tier-raro" onclick="game.campAction('rest')">
+          <div class="reward-card tier-raro ${noRest ? "sold" : ""}" style="${noRest ? "opacity:0.45; pointer-events:none;" : ""}" onclick="game.campAction('rest')">
             <div style="font-size:32px;">🔥</div>
             <div style="font-family:var(--font-pixel); font-size:8px;">DESCANSAR</div>
-            <div style="font-size:16px;">${noRest ? "Desactivado por Cafetera Rota" : "Cura 100% PS/PP y recarga Frasco"}</div>
+            <div style="font-size:16px;">${noRestMsg}</div>
           </div>
           <div class="reward-card tier-epico" onclick="game.campAction('train')">
             <div style="font-size:32px;">⚔</div>
@@ -7664,12 +8930,17 @@ window.PokeAbyss = window.PokeAbyss || {};
     }
 
     campAction(kind) {
-      if (kind === "rest" && this.run.relics.includes("cafetera_rota")) return;
+      const noRestTiempo = !!(this.run.nextCampNoRest || (this.run.curses || []).includes("tiempo"));
+      if (kind === "rest" && (this.run.relics.includes("cafetera_rota") || noRestTiempo)) return;
       const finishOne = () => {
         this.run.campActionsLeft = Math.max(0, (this.run.campActionsLeft || 1) - 1);
         if (this.run.campActionsLeft > 0) {
           this._openCampfireRoom(true);
         } else {
+          if (noRestTiempo) {
+            this.run.nextCampNoRest = false;
+            this.run.curses = (this.run.curses || []).filter(c => c !== "tiempo");
+          }
           this._finishSpecialRoom();
         }
       };
@@ -7689,12 +8960,9 @@ window.PokeAbyss = window.PokeAbyss || {};
       } else {
         this.run.team.forEach(m => {
           const prevLevel = m.level;
-          const prevMax = m.maxHp;
           m.level += 2;
           m.nextXp = getXpForNextLevel(m.level);
-          const st = computeStats(m, m.level, m.ivs, m.nature, m.shinyTier, this.run.relics, m.evs);
-          m.stats = st; m.maxHp = st.maxHp;
-          if (m.hp > 0) m.hp = Math.min(m.maxHp, m.hp + Math.max(0, m.maxHp - prevMax));
+          this._recomputeMonStats(m, true);
           m._evoCheckPending = true;
           this._collectLevelUpMoves(m, prevLevel, m.level, false);
         });
@@ -7734,13 +9002,14 @@ window.PokeAbyss = window.PokeAbyss || {};
       const active = this._getActivePlayer();
       if (active) {
         const baseId = active.baseId || getBaseId(active.id);
+        const permShinyBefore = Math.max(0, (active.shinyTier || 0) - (active._tempShinyBonus || 0));
         this._markDexSeen(active.id);
         this._markDexSeen(baseId);
         if (!this.meta.unlocked[baseId]) {
           this.meta.unlocked[baseId] = this._defaultUnlockedEntry({
             catches: 1,
             candies: 0,
-            shinyTier: active.shinyTier || 0,
+            shinyTier: permShinyBefore,
             nature: active.nature,
             ivs: { ...(active.ivs || { hp: 15, atk: 15, def: 15, spa: 15, spd: 15, spe: 15 }) }
           });
@@ -7748,7 +9017,8 @@ window.PokeAbyss = window.PokeAbyss || {};
         const u = this.meta.unlocked[baseId];
         if (kind === "shiny") {
           active.shinyTier = Math.min(3, (active.shinyTier || 0) + 1);
-          u.shinyTier = Math.max(u.shinyTier || 0, active.shinyTier);
+          const permAfter = Math.min(3, permShinyBefore + 1);
+          u.shinyTier = Math.max(u.shinyTier || 0, permAfter);
         } else {
           const baseSp = this.pokedex.find(p => p.id === baseId) || SEED_POKEMON.find(p => p.id === baseId) || active;
           const specList = getSpecialMoves(baseSp);
@@ -7772,6 +9042,397 @@ window.PokeAbyss = window.PokeAbyss || {};
       this._finishSpecialRoom();
     }
 
+    // =========================================================================
+    // MAPA VERTICAL RAMIFICADO POR ACTOS (estilo Slay the Spire)
+    // =========================================================================
+    toggleActMapPeek() {
+      if (!this.run) return;
+      if (this.sceneMode === "map" && this._mapPeekOnly) {
+        this.closeActMapPeek();
+        return;
+      }
+      if (this.sceneMode === "battle") {
+        this._mapPrevScene = "battle";
+        this.openActMap(true);
+      }
+    }
+
+    closeActMapPeek() {
+      if (!this.run || !this._mapPeekOnly) return;
+      this._mapPeekOnly = false;
+      this.sceneMode = this._mapPrevScene || "battle";
+      const ov = document.getElementById("arena-overlay");
+      if (ov) ov.style.display = "none";
+      this._setArenaOverlayMode("");
+      this._syncAmbientBackdrop("battle", this.run.biome, this.run.floor);
+      const ep = document.getElementById("enemy-plate");
+      const pp = document.getElementById("player-plate");
+      if (ep) ep.style.display = "";
+      if (pp) pp.style.display = "";
+      updateBattleHUD(this.run, this.run.enemyParty[this.run.enemyIdx], this._getActivePlayer(), id => this._isSpeciesCaught(id));
+    }
+
+    openActMap(peekOnly = false) {
+      if (!this.run) return;
+      if (!this.run.actMap) {
+        this.run.act = this.run.act || 1;
+        this.run.actMap = generateActMap(this.run.act);
+      }
+      this.sceneMode = "map";
+      this._mapPeekOnly = !!peekOnly;
+      const map = this.run.actMap;
+      const boss = map.boss;
+      const visitedSet = new Set(map.visitedNodeIds || []);
+      const visitedEdgeSet = new Set(map.visitedEdges || []);
+      let reachableSet = new Set();
+      if (!peekOnly) {
+        if (!map.currentNodeId) {
+          (map.rows[0] || []).forEach(n => reachableSet.add(n.id));
+        } else {
+          const curNode = map.nodesById[map.currentNodeId];
+          if (curNode && Array.isArray(curNode.edges)) {
+            curNode.edges.forEach(eid => reachableSet.add(eid));
+          }
+        }
+      }
+
+      const rowSpacing = 98;
+      const topPad = 115;
+      const bottomPad = 78;
+      const totalRows = map.rows.length;
+      const totalH = topPad + bottomPad + (totalRows - 1) * rowSpacing;
+      const yForRow = (r) => totalH - bottomPad - r * rowSpacing;
+
+      const edgeLines = [];
+      for (let r = 0; r < totalRows - 1; r++) {
+        for (const node of map.rows[r]) {
+          const x1 = node.xPct * 10;
+          const y1 = yForRow(node.row);
+          for (const tgtId of (node.edges || [])) {
+            const tgt = map.nodesById[tgtId];
+            if (!tgt) continue;
+            const x2 = tgt.xPct * 10;
+            const y2 = yForRow(tgt.row);
+            const eKey = `${node.id}->${tgt.id}`;
+            const cls = visitedEdgeSet.has(eKey)
+              ? "edge-visited"
+              : (node.id === map.currentNodeId && reachableSet.has(tgt.id) ? "edge-reachable" : "edge-locked");
+            edgeLines.push(`<line class="map-edge ${cls}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" />`);
+          }
+        }
+      }
+
+      const specialMeta = {
+        shop:       { icon: "🏮", label: "Mercader" },
+        camp:       { icon: "🔥", label: "Campamento" },
+        pact:       { icon: "🩸", label: "Pacto" },
+        chest:      { icon: "🧰", label: "Cofre" },
+        shiny_room: { icon: "✨", label: "Sala Shiny" }
+      };
+
+      const nodesHtml = [];
+      for (let r = 0; r < totalRows; r++) {
+        for (const node of map.rows[r]) {
+          const isVis = visitedSet.has(node.id);
+          const isCur = map.currentNodeId === node.id;
+          const isReach = reachableSet.has(node.id);
+          const stateCls = isCur ? "is-current is-visited" : isVis ? "is-visited" : isReach ? "is-reachable" : "is-locked";
+          const yPx = yForRow(node.row);
+          const clickAttr = isReach ? `onclick="game.selectActMapNode('${node.id}')"` : "";
+
+          if (node.type === "boss") {
+            nodesHtml.push(`
+              <div class="map-node-wrap map-type-boss ${stateCls}" data-row="${node.row}" style="left:${node.xPct}%; top:${yPx}px;" ${clickAttr} title="${boss.name} (Piso ${boss.floor})">
+                <div class="map-node-circle map-node-boss" style="border-color:${boss.color}; box-shadow:0 0 28px ${boss.color}88;">
+                  <img src="${boss.img}" alt="${boss.name}" />
+                </div>
+                <span class="map-node-label map-boss-label">${boss.name.toUpperCase()} · P${boss.floor}</span>
+              </div>`);
+          } else if (node.type === "biome") {
+            const b = node.biome;
+            const tCol = TYPE_COLORS[b.types[0]] || "#a78bfa";
+            const posX = (b.col * 33.3333).toFixed(4);
+            const posY = b.row * 100;
+            nodesHtml.push(`
+              <div class="map-node-wrap map-type-biome ${stateCls}" data-row="${node.row}" style="left:${node.xPct}%; top:${yPx}px;" ${clickAttr} title="Bioma ${b.name} (${b.types.join("/")}) · 10 pisos">
+                <div class="map-node-circle map-node-biome" style="background-image:url('assets/${b.sheet}'); background-size:400% 200%; background-position:${posX}% ${posY}%; border-color:${tCol};">
+                  ${isVis ? `<span class="map-node-check">✓</span>` : ""}
+                </div>
+                <span class="map-node-label">${b.name}</span>
+              </div>`);
+          } else {
+            const sm = specialMeta[node.type] || { icon: "◆", label: node.type };
+            nodesHtml.push(`
+              <div class="map-node-wrap map-type-${node.type} ${stateCls}" data-row="${node.row}" style="left:${node.xPct}%; top:${yPx}px;" ${clickAttr} title="${sm.label}">
+                <div class="map-node-circle map-node-special special-${node.type}">
+                  <span class="map-special-icon">${sm.icon}</span>
+                  ${isVis ? `<span class="map-node-check">✓</span>` : ""}
+                </div>
+                <span class="map-node-label">${sm.label}</span>
+              </div>`);
+          }
+        }
+      }
+
+      const overlay = document.getElementById("arena-overlay");
+      this._setArenaOverlayMode("mode-map");
+      overlay.style.display = "flex";
+      const curseCount = (this.run.curses || []).length;
+      overlay.innerHTML = `
+        <div class="act-map-parchment">
+          <div class="overlay-header act-map-head">
+            <span>🗺 ACTO ${map.act} · RUTA HACIA ${boss.name.toUpperCase()}</span>
+            <div class="btn-row">
+              <span class="map-stat-pill">Biomas: ${map.biomesCompleted || 0}/9</span>
+              ${curseCount > 0 ? `<span class="map-curse-pill">☠ ${curseCount}</span>` : ""}
+              <span class="gold-text">${this.run.money} P</span>
+              ${peekOnly ? `<button type="button" class="px-btn sm primary" onclick="game.closeActMapPeek()">✕ CERRAR</button>` : ""}
+            </div>
+          </div>
+          <div class="act-map-scroll" id="act-map-scroll">
+            <div class="act-map-canvas" style="height:${totalH}px;">
+              <svg class="act-map-svg" viewBox="0 0 1000 ${totalH}" preserveAspectRatio="none">${edgeLines.join("")}</svg>
+              ${nodesHtml.join("")}
+            </div>
+          </div>
+        </div>`;
+
+      // Desplazar suavemente hacia la fila actual / alcanzable
+      const scrollEl = document.getElementById("act-map-scroll");
+      if (scrollEl) {
+        const focusRow = map.currentNodeId ? Math.min(totalRows - 1, (map.nodesById[map.currentNodeId]?.row || 0) + 1) : 0;
+        const focusY = yForRow(focusRow);
+        const viewH = scrollEl.clientHeight || 420;
+        scrollEl.scrollTop = Math.max(0, focusY - viewH * 0.65);
+      }
+      if (!peekOnly) {
+        this._setDialog(`Acto ${map.act} · Elige el siguiente nodo en el mapa.`, `Biomas completados: ${map.biomesCompleted || 0}/9 antes de ${boss.name}.`);
+      }
+    }
+
+    selectActMapNode(nodeId) {
+      if (!this.run || !this.run.actMap || this._mapPeekOnly) return;
+      const map = this.run.actMap;
+      const node = map.nodesById[nodeId];
+      if (!node) return;
+      const reachable = !map.currentNodeId
+        ? (map.rows[0] || []).some(n => n.id === nodeId)
+        : (map.nodesById[map.currentNodeId]?.edges || []).includes(nodeId);
+      if (!reachable) return;
+
+      this._playSfx("ding", { volume: 0.45 });
+      if (map.currentNodeId) {
+        map.visitedEdges.push(`${map.currentNodeId}->${nodeId}`);
+      }
+      if (!map.visitedNodeIds.includes(nodeId)) {
+        map.visitedNodeIds.push(nodeId);
+      }
+      map.currentNodeId = nodeId;
+
+      if (node.type === "biome") {
+        this.run.biome = node.biome;
+        map.biomesCompleted = node.biomeIndex + 1;
+        const startFloor = ((this.run.act || 1) - 1) * 100 + node.biomeIndex * 10 + 1;
+        this._enterFloor(startFloor, "wild");
+      } else if (node.type === "boss") {
+        this._enterFloor((this.run.act || 1) * 100, "boss");
+      } else if (node.type === "shop") {
+        this.run.inMapSpecial = true;
+        this.run.lastShopFloor = this.run.floor;
+        this._openVisualShop(true);
+      } else if (node.type === "camp") {
+        this.run.inMapSpecial = true;
+        this.sceneMode = "camp";
+        this._openCampfireRoom(false);
+      } else if (node.type === "pact") {
+        this.run.inMapSpecial = true;
+        this._openPactShrine();
+      } else if (node.type === "chest") {
+        this.run.inMapSpecial = true;
+        this._openTreasureChestRoom();
+      } else if (node.type === "shiny_room") {
+        this.run.inMapSpecialBattle = true;
+        this._enterFloor(this.run.floor || 1, "shiny_room");
+      }
+    }
+
+    // =========================================================================
+    // SALAS DE PACTO / MALDICIÓN
+    // =========================================================================
+    _openPactShrine() {
+      this.sceneMode = "pact";
+      this._syncAmbientBackdrop("battle", { sky: "#29071a", ground: "#100612" }, 0);
+      const avail = PACTS.filter(p => !(this.run.pacts || []).includes(p.id));
+      const picks = [...avail].sort(() => Math.random() - 0.5).slice(0, 3);
+      this._pendingPacts = picks;
+
+      const overlay = document.getElementById("arena-overlay");
+      this._setArenaOverlayMode("mode-pact");
+      overlay.style.display = "flex";
+      this._overlayKbIdx = 0;
+      if (!picks.length) {
+        overlay.innerHTML = `
+          <div class="overlay-header">
+            <span>🩸 SANTUARIO DE PACTO</span>
+            <button type="button" class="px-btn sm primary" onclick="game._finishSpecialRoom()">CONTINUAR ➔</button>
+          </div>
+          <div class="shop-subpanel" style="text-align:center;">
+            <p>Ya has sellado todos los pactos del Abismo.</p>
+          </div>`;
+        return;
+      }
+      overlay.innerHTML = `
+        <div class="overlay-header">
+          <span>🩸 SANTUARIO DE PACTO · ELIGE 1 O RECHAZA</span>
+          <div class="btn-row">
+            <span class="gold-text">${this.run.money} P</span>
+            <button type="button" class="px-btn sm" onclick="game._finishSpecialRoom()">RECHAZAR ➔</button>
+          </div>
+        </div>
+        <div class="cards-grid pact-grid">
+          ${picks.map(p => `
+            <div class="reward-card pact-card" onclick="game.acceptPact('${p.id}')">
+              <div class="pact-icon">${p.icon}</div>
+              <div class="pact-title">${p.name}</div>
+              <div class="pact-boon">▲ ${p.boon}</div>
+              <div class="pact-curse">▼ ${p.curse}</div>
+            </div>`).join("")}
+        </div>
+        <div class="pact-purify-note">Las maldiciones son reales y pueden purificarse más adelante en el Mercader Abisal por oro.</div>
+      `;
+      this._setDialog("El altar oscila entre poder y condena...", "Sella un pacto o rechaza la oferta.");
+    }
+
+    acceptPact(pactId) {
+      const pact = PACTS.find(p => p.id === pactId);
+      if (!pact || (this.run.pacts || []).includes(pactId)) return;
+      if (!Array.isArray(this.run.pacts)) this.run.pacts = [];
+      if (!Array.isArray(this.run.curses)) this.run.curses = [];
+      this.run.pacts.push(pactId);
+      this.run.curses.push(pactId);
+      this._playSfx("item_major", { volume: 0.80, duckBgm: 0.25, duckMs: 2200 });
+      this._logBattle(`Pacto sellado: ${pact.name} (${pact.boon} / ${pact.curse}).`, "boss");
+
+      if (pactId === "avaricia" || pactId === "sangre") {
+        this.run.team.forEach(m => this._recomputeMonStats(m, true));
+        this._finishSpecialRoom();
+      } else if (pactId === "tiempo") {
+        this.run.nextCampNoRest = true;
+        this._finishSpecialRoom();
+      } else if (pactId === "destellante") {
+        this.run.team.forEach(m => {
+          if (m && (m.shinyTier || 0) < 3) {
+            m.shinyTier = Math.min(3, (m.shinyTier || 0) + 1);
+            m._tempShinyBonus = (m._tempShinyBonus || 0) + 1;
+          }
+        });
+        this._finishSpecialRoom();
+      } else if (pactId === "vacio") {
+        const highRelics = RELICS.filter(r => (r.tier === "rogue" || r.tier === "maestro") && !this.run.relics.includes(r.id));
+        const pool = highRelics.length ? highRelics : RELICS.filter(r => !this.run.relics.includes(r.id));
+        if (pool.length) {
+          const picked = pool[Math.floor(Math.random() * pool.length)];
+          this.run.relics.push(picked.id);
+          this._logBattle(`¡Pacto del Vacío otorgó ${picked.name}!`, "item");
+        }
+        this._finishSpecialRoom();
+      } else if (pactId === "coleccionista") {
+        this._openCollectorBonusPicker();
+      } else {
+        this._finishSpecialRoom();
+      }
+    }
+
+    _openCollectorBonusPicker() {
+      const candidates = new Set();
+      (this.run.team || []).forEach(m => (m?.heldItems || []).forEach(h => candidates.add(h)));
+      ["leftovers", "life_orb", "choice_band", "choice_specs", "choice_scarf", "lucky_egg", "shell_bell", "rocky_helmet", "expert_belt"].forEach(h => candidates.add(h));
+      const list = Array.from(candidates).map(hid => getHeldItemDef(hid)).filter(Boolean).slice(0, 8);
+      const overlay = document.getElementById("arena-overlay");
+      this._setArenaOverlayMode("mode-pact");
+      overlay.style.display = "flex";
+      overlay.innerHTML = `
+        <div class="overlay-header">
+          <span>🎒 PACTO DEL COLECCIONISTA · +1 MAXSTACK</span>
+          <span>Elige un objeto</span>
+        </div>
+        <div class="cards-grid">
+          ${list.map(it => {
+            const curMax = getEffectiveMaxStack(it.heldId, this.run);
+            return `
+            <div class="reward-card tier-${it.tier || "raro"}" onclick="game.selectCollectorItem('${it.heldId}')">
+              ${it.sprite ? `<img src="${it.sprite}" alt="${it.name}" onerror="this.style.display='none'" />` : `<div style="font-size:30px;">🎒</div>`}
+              <div style="font-family:var(--font-pixel); font-size:8px;">${it.name}</div>
+              <div style="font-size:14px; color:#4ade80;">Límite: ${curMax} → ${curMax + 1}</div>
+            </div>`;
+          }).join("")}
+        </div>`;
+    }
+
+    selectCollectorItem(heldId) {
+      if (!this.run.stackLimitBonuses) this.run.stackLimitBonuses = {};
+      this.run.stackLimitBonuses[heldId] = (this.run.stackLimitBonuses[heldId] || 0) + 1;
+      this._playSfx("stat_up", { volume: 0.72 });
+      this._logBattle(`Pacto del Coleccionista: +1 maxStack en ${getHeldItemDisplayName(heldId)}.`, "item");
+      this._finishSpecialRoom();
+    }
+
+    // =========================================================================
+    // SALA COFRE / RELIQUIA
+    // =========================================================================
+    _openTreasureChestRoom() {
+      this.sceneMode = "chest";
+      this._syncAmbientBackdrop("battle", { sky: "#2e2208", ground: "#181020" }, 0);
+      const unowned = RELICS.filter(r => r.id !== "amulet_coin" && !this.run.relics.includes(r.id));
+      const shuffledRelics = [...unowned].sort(() => Math.random() - 0.5).slice(0, 2);
+      const choices = shuffledRelics.map(r => ({
+        id: "relic_" + r.id,
+        relicId: r.id,
+        name: r.name,
+        tier: r.tier,
+        kind: "relic",
+        glyph: r.glyph,
+        desc: `Reliquia: ${r.desc}`
+      }));
+      const extra = rollRewardChoices(this.run, Math.max(1, 3 - choices.length), { minTier: "epico" });
+      extra.forEach(it => choices.push(it));
+      this._pendingRewards = choices;
+
+      const overlay = document.getElementById("arena-overlay");
+      this._setArenaOverlayMode("mode-chest");
+      overlay.style.display = "flex";
+      overlay.innerHTML = `
+        <div class="overlay-header">
+          <span>🧰 COFRE DEL ABISMO · ELIGE UN TESORO</span>
+          <button type="button" class="px-btn sm" onclick="game._finishSpecialRoom()">SALTAR ➔</button>
+        </div>
+        <div class="cards-grid">
+          ${choices.map((c, idx) => `
+            <div class="reward-card tier-${c.tier}" onclick="game.claimChestReward(${idx})">
+              ${this._formatLuckBadge(c)}
+              ${c.sprite ? `<img src="${c.sprite}" alt="${c.name}" onerror="this.style.display='none'" />` : `<div style="font-size:34px; line-height:1.1;">${c.glyph || "🧰"}</div>`}
+              <div style="font-family:var(--font-pixel); font-size:8px;">${c.name}</div>
+              <div style="font-size:15px; color:#cbd5e1;">${c.kind === "mint" ? `Cambia y desbloquea ${formatNatureHtml(c.mintNature)}` : c.desc}</div>
+            </div>`).join("")}
+        </div>`;
+    }
+
+    claimChestReward(idx) {
+      const item = this._pendingRewards && this._pendingRewards[idx];
+      if (!item) { this._finishSpecialRoom(); return; }
+      this._playSfx("item_major", { volume: 0.85, duckBgm: 0.30, duckMs: 2200 });
+      if (this._itemNeedsTarget(item)) {
+        this.openPartyMenu(false, { item, onDone: () => this._finishSpecialRoom() });
+        return;
+      }
+      this._applyPickedItem(item);
+      if (item.kind === "candy_all") {
+        this._runPostLevelProgression(() => this._finishSpecialRoom());
+        return;
+      }
+      this._finishSpecialRoom();
+    }
+
     // SANDBOX HELPERS
     sbAddPacks() {
       if (!this.meta.packsByTier) this.meta.packsByTier = { basico: 0, elite: 0, maestro: 0 };
@@ -7784,7 +9445,7 @@ window.PokeAbyss = window.PokeAbyss || {};
       if (document.getElementById("screen-tcg").classList.contains("active")) renderTcgScreen(this);
     }
     sbAddMoney() { if (this.run) { this.run.money += 5000; updateBattleHUD(this.run, this.run.enemyParty[this.run.enemyIdx], this._getActivePlayer()); } }
-    sbJumpFloor(f) { if (!this.run) this.startNewRun(); this.phases.clear(); this._enterFloor(f); }
+    sbJumpFloor(f) { if (!this.run) this.startNewRun(); this.phases.clear(); this.run.act = Math.max(1, Math.ceil(f / 100)); this._enterFloor(f); }
     sbTriggerAnomaly() { if (!this.run) this.startNewRun(); this.phases.clear(); this._enterFloor(this.run.floor, "anomaly"); }
     sbForceShiny() { if (!this.run) this.startNewRun(); this.phases.clear(); this._enterFloor(this.run.floor, "shiny_room"); }
     sbOpenShop() { if (!this.run) this.startNewRun(); this.phases.clear(); this.run.shopReturnToBattle = (this.sceneMode === "battle"); this._openVisualShop(); }
@@ -7808,31 +9469,76 @@ window.PokeAbyss = window.PokeAbyss || {};
       this._evoChecking = true;
       let cand = target;
       let evoInfo = null;
-      try {
-        evoInfo = await getEvolutionInfo(this.pokedex.find(p => p.id === target.id) || target);
-        if (!evoInfo || !evoInfo.evolvesTo) {
-          for (const m of (this.run?.team || [])) {
-            if (!m || m === target) continue;
-            const mi = await getEvolutionInfo(this.pokedex.find(p => p.id === m.id) || m);
-            if (mi && mi.evolvesTo) { cand = m; evoInfo = mi; break; }
-          }
+      let matchedBranch = null;
+      const refundShop = () => {
+        if (item && item._shopRef) {
+          item._shopRef.sold = false;
+          this.run.money += (item.price || item._shopRef.finalPrice || item._shopRef.price || 350);
+          updateBattleHUD(this.run, this.run.enemyParty?.[this.run.enemyIdx], this._getActivePlayer(), id => this._isSpeciesCaught(id));
         }
-        if (!evoInfo || !evoInfo.evolvesTo) {
-          if (item && item._shopRef) {
-            item._shopRef.sold = false;
-            this.run.money += (item.price || item._shopRef.finalPrice || item._shopRef.price || 350);
-            updateBattleHUD(this.run, this.run.enemyParty?.[this.run.enemyIdx], this._getActivePlayer(), id => this._isSpeciesCaught(id));
+      };
+      const getItemBranches = (info, mon) => {
+        if (info && Array.isArray(info.branches) && info.branches.length) {
+          return info.branches.filter(b => b && b.evolvesTo && (b.itemName || b.trigger === "trade")).map(b => ({
+            evolvesTo: b.evolvesTo,
+            trigger: b.trigger || "use-item",
+            minLevel: b.minLevel ?? null,
+            itemName: b.itemName || (b.trigger === "trade" ? "linking-cord" : null)
+          }));
+        }
+        if (info && info.evolvesTo && (info.itemName || info.trigger === "trade")) {
+          return [{
+            evolvesTo: info.evolvesTo,
+            trigger: info.trigger || "use-item",
+            minLevel: info.minLevel ?? null,
+            itemName: info.itemName || (info.trigger === "trade" ? "linking-cord" : null)
+          }];
+        }
+        if (mon && Array.isArray(mon.evolveBranches) && mon.evolveBranches.length) {
+          return mon.evolveBranches.filter(b => b && b.evolvesTo && b.itemName);
+        }
+        if (mon && mon.evolvesTo && mon.evolveItem) {
+          return [{ evolvesTo: mon.evolvesTo, trigger: mon.evolveTrigger || "use-item", minLevel: null, itemName: mon.evolveItem }];
+        }
+        return [];
+      };
+
+      try {
+        const sp = this.pokedex.find(p => p.id === target.id) || target;
+        evoInfo = await getEvolutionInfo(sp);
+        if (item && item.evoItemId) {
+          const branches = getItemBranches(evoInfo, target);
+          matchedBranch = branches.find(b => b.itemName === item.evoItemId) || null;
+          if (!matchedBranch) {
+            refundShop();
+            this._setDialog(`${target.name} no evoluciona con ${item.name || item.evoItemId}.`);
+            if (onDone) onDone();
+            return;
           }
-          this._setDialog(`${target.name} y tu equipo no pueden evolucionar ahora mismo.`);
-          if (onDone) onDone();
-          return;
+          evoInfo = {
+            evolvesTo: matchedBranch.evolvesTo,
+            trigger: matchedBranch.trigger || "use-item",
+            minLevel: matchedBranch.minLevel ?? null,
+            itemName: matchedBranch.itemName
+          };
+        } else {
+          if (!evoInfo || !evoInfo.evolvesTo) {
+            for (const m of (this.run?.team || [])) {
+              if (!m || m === target) continue;
+              const mi = await getEvolutionInfo(this.pokedex.find(p => p.id === m.id) || m);
+              if (mi && mi.evolvesTo) { cand = m; evoInfo = mi; break; }
+            }
+          }
+          if (!evoInfo || !evoInfo.evolvesTo) {
+            refundShop();
+            this._setDialog(`${target.name} y tu equipo no pueden evolucionar ahora mismo.`);
+            if (onDone) onDone();
+            return;
+          }
         }
         const nextSp = await this._resolveSpeciesById(evoInfo.evolvesTo);
         if (!nextSp) {
-          if (item && item._shopRef) {
-            item._shopRef.sold = false;
-            this.run.money += (item.price || item._shopRef.finalPrice || item._shopRef.price || 350);
-          }
+          refundShop();
           this._setDialog(`No se encontraron datos de la evolución (#${evoInfo.evolvesTo}).`);
           if (onDone) onDone();
           return;
@@ -7878,7 +9584,11 @@ window.PokeAbyss = window.PokeAbyss || {};
             mon.evolvesTo = info.evolvesTo;
             mon.evolveLevel = info.minLevel;
             mon.evolveTrigger = info.trigger || "level-up";
-            mon._canItemEvolve = info.trigger === "use-item" || info.trigger === "trade";
+            mon._canItemEvolve = info.trigger === "use-item" || info.trigger === "trade" || !!(Array.isArray(info.branches) && info.branches.length);
+            mon.evolveItem = info.itemName || (info.trigger === "trade" ? "linking-cord" : null);
+            mon.evolveBranches = Array.isArray(info.branches)
+              ? info.branches
+              : (mon.evolveItem ? [{ evolvesTo: info.evolvesTo, trigger: mon.evolveTrigger, minLevel: info.minLevel ?? null, itemName: mon.evolveItem }] : null);
           }
           if (info && info.evolvesTo && info.minLevel !== null && mon.level >= info.minLevel) {
             const nextSp = await this._resolveSpeciesById(info.evolvesTo);
@@ -8053,9 +9763,23 @@ window.PokeAbyss = window.PokeAbyss || {};
       mon.evolvesTo = nextSp.evolvesTo || null;
       mon.evolveLevel = typeof nextSp.evolveLevel === "number" ? nextSp.evolveLevel : null;
       mon.evolveTrigger = nextSp.evolveTrigger || null;
-      mon._canItemEvolve = nextSp.evolveTrigger === "use-item" || nextSp.evolveTrigger === "trade";
+      mon.evolveItem = nextSp.evolveItem || (nextSp.evolveTrigger === "trade" ? "linking-cord" : null);
+      mon.evolveBranches = Array.isArray(nextSp.evolveBranches)
+        ? nextSp.evolveBranches
+        : (mon.evolveItem && mon.evolvesTo ? [{ evolvesTo: mon.evolvesTo, trigger: mon.evolveTrigger || "use-item", minLevel: mon.evolveLevel, itemName: mon.evolveItem }] : null);
+      mon._canItemEvolve = nextSp.evolveTrigger === "use-item" || nextSp.evolveTrigger === "trade" || !!(mon.evolveBranches && mon.evolveBranches.length);
+      if (mon._canItemEvolve && !mon.evolveItem && !(mon.evolveBranches && mon.evolveBranches.length)) {
+        getEvolutionInfo(nextSp).then(info => {
+          if (info && info.evolvesTo) {
+            mon.evolvesTo = info.evolvesTo;
+            mon.evolveTrigger = info.trigger || mon.evolveTrigger;
+            mon.evolveItem = info.itemName || (info.trigger === "trade" ? "linking-cord" : null);
+            mon.evolveBranches = Array.isArray(info.branches) ? info.branches : (mon.evolveItem ? [{ evolvesTo: info.evolvesTo, trigger: mon.evolveTrigger, minLevel: info.minLevel ?? null, itemName: mon.evolveItem }] : null);
+          }
+        }).catch(() => {});
+      }
 
-      const newStats = computeStats(mon, mon.level, mon.ivs, mon.nature, mon.shinyTier, this.run.relics, mon.evs);
+      const newStats = computeStats(mon, mon.level, mon.ivs, mon.nature, mon.shinyTier, this.run.relics, mon.evs, this._getRunMods());
       mon.stats = newStats;
       mon.maxHp = newStats.maxHp;
       mon.hp = Math.min(mon.maxHp, mon.hp + Math.max(0, mon.maxHp - prevMax));
@@ -8067,17 +9791,18 @@ window.PokeAbyss = window.PokeAbyss || {};
       registerBaseIdLink(nextSp.id, evoBaseId);
       this._markDexSeen(nextSp.id);
       this._markDexSeen(evoBaseId);
+      const permShiny = Math.max(0, (mon.shinyTier || 0) - (mon._tempShinyBonus || 0));
       if (!this.meta.unlocked[evoBaseId]) {
         this.meta.unlocked[evoBaseId] = this._defaultUnlockedEntry({
           catches: 1,
           candies: 0,
-          shinyTier: mon.shinyTier || 0,
+          shinyTier: permShiny,
           nature: mon.nature,
           ivs: { ...(mon.ivs || { hp: 15, atk: 15, def: 15, spa: 15, spd: 15, spe: 15 }) }
         });
       } else {
         const u = this.meta.unlocked[evoBaseId];
-        if ((mon.shinyTier || 0) > (u.shinyTier || 0)) u.shinyTier = mon.shinyTier;
+        if (permShiny > (u.shinyTier || 0)) u.shinyTier = permShiny;
         const curIvs = u.ivs || (u.ivs = { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 });
         const mIvs = mon.ivs || {};
         ["hp", "atk", "def", "spa", "spd", "spe"].forEach(k => {
@@ -8388,6 +10113,12 @@ window.PokeAbyss = window.PokeAbyss || {};
 
     handleKeyDown(e) {
       const key = e.key;
+      const natOverlay = document.getElementById("nature-selector-overlay");
+      if (key === "Escape" && natOverlay && natOverlay.style.display !== "none" && natOverlay.style.display !== "") {
+        e.preventDefault();
+        this.closeNatureSelector();
+        return;
+      }
       if (key === "Escape" && this._optionsOpen) {
         e.preventDefault();
         this.closeOptionsMenu();
@@ -8477,6 +10208,7 @@ window.PokeAbyss = window.PokeAbyss || {};
         const items = Array.from(document.querySelectorAll("#arena-overlay .reward-card:not(.sold), #arena-overlay button:not(:disabled)"));
         if (key === "Escape") {
           if (this.sceneMode === "shop") this._finishSpecialRoom();
+          else if (this.sceneMode === "map" && this._mapPeekOnly) this.closeActMapPeek();
           else this.openOptionsMenu();
           return;
         }
