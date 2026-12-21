@@ -354,6 +354,39 @@ window.PokeAbyss = window.PokeAbyss || {};
     3: { act: 3, floor: 300, name: "Anti-Arceus", img: "assets/boss_antiarceus.png", biomeId: "nucleo_cristalino", color: "#a855f7" }
   };
 
+  // Historia oficial de PokéAbyss (textos literales)
+  const STORY_DATA = {
+    intro: [
+      "El mundo Pokémon ha sido tragado por una grieta dimensional conocida como El Abismo. Un ser ancestral, Anti-Arceus, corrompió el tejido de la realidad y selló el descenso en tres grandes Actos.",
+      "Cada Acto está custodiado por un Guardián del Sello: Yveltal Abisal, Ultra-Necrozma Eclipse y el propio Anti-Arceus en el Trono Inverso.",
+      "Solo las Almas de los Pokémon —resonancias puras atrapadas en Cartas TCG— conservan su poder original y pueden romper los sellos.",
+      "Desciende piso a piso, forja sinergias imposibles, domina tu Suerte Shiny y reclama la corona del Piso 300."
+    ],
+    actIntros: {
+      1: "Acto 1 — El Sello de la Destrucción. El Abismo drena la vida de todo lo que cae. Derrota a Yveltal Abisal para abrir la grieta.",
+      2: "Acto 2 — El Sello del Eclipse. Atrapado entre la luz pura y el vacío, Ultra-Necrozma custodia el paso hacia el corazón del Abismo.",
+      3: "Acto 3 — El Trono Inverso. Anti-Arceus reescribe las leyes del combate. Rompe sus escudos y quiebra el ciclo eterno."
+    },
+    bossLines: {
+      100: {
+        name: "Yveltal Abisal",
+        entry: "La sombra de Yveltal cubre el Abismo. ¡Ninguna curación está a salvo!",
+        defeat: "El Sello de la Destrucción se ha quebrado. Una luz distorsionada se abre ante ti."
+      },
+      200: {
+        name: "Ultra-Necrozma Eclipse",
+        entry: "La luz y la oscuridad chocan en torno a Ultra-Necrozma. ¡Prepárate para el Eclipse!",
+        defeat: "El Eclipse cede. El Trono Inverso te espera en lo más profundo."
+      },
+      300: {
+        name: "Anti-Arceus",
+        entry: "Soy el Arquitecto del Abismo. Tus reglas no significan nada aquí.",
+        defeat: "Imposible... el ciclo ha sido roto."
+      }
+    },
+    ending: "El Abismo se disuelve en destellos dorados y las Almas atrapadas recuperan su libertad. Has derrotado a Anti-Arceus, conquistado el Piso 300 y grabado tu nombre en la historia de PokéAbyss. Sin embargo, las grietas más lejanas siguen latiendo... El Modo Infinito ha sido desbloqueado."
+  };
+
   function getHeldItemDef(heldId) {
     if (!heldId) return null;
     if (heldId === "type_boost") {
@@ -1675,6 +1708,7 @@ window.PokeAbyss = window.PokeAbyss || {};
     TYPE_BOOST_BY_HELD_ID,
     PACTS,
     ACT_BOSSES,
+    STORY_DATA,
     TRAINERS,
     RIVAL_FLOORS,
     BIOME_MODIFIERS,
@@ -5044,13 +5078,14 @@ window.PokeAbyss = window.PokeAbyss || {};
         this.animState.cameraShake--;
       }
 
-      if (runState.floor === 100 && this.images["boss_yveltal.png"]) {
+      const bossCycle = (runState.floor > 0 && runState.floor % 100 === 0) ? ((((runState.floor / 100) - 1) % 3) + 1) : 0;
+      if (bossCycle === 1 && this.images["boss_yveltal.png"]) {
         this._drawCoverImage(this.images["boss_yveltal.png"], w, h, 0.48);
         drewSheet = true;
-      } else if (runState.floor === 200 && this.images["boss_necrozma.png"]) {
+      } else if (bossCycle === 2 && this.images["boss_necrozma.png"]) {
         this._drawCoverImage(this.images["boss_necrozma.png"], w, h, 0.30);
         drewSheet = true;
-      } else if (runState.floor === 300 && this.images["boss_antiarceus.png"]) {
+      } else if (bossCycle === 3 && this.images["boss_antiarceus.png"]) {
         this._drawCoverImage(this.images["boss_antiarceus.png"], w, h, 0.48);
         drewSheet = true;
       } else if (biome && this.images[biome.sheet]) {
@@ -5094,13 +5129,13 @@ window.PokeAbyss = window.PokeAbyss || {};
       let eAnc = (biome && biome.enemyAnchor) || defaultEnemyAnchor;
       let pAnc = (biome && biome.playerAnchor) || defaultPlayerAnchor;
 
-      if (runState.floor === 100) {
+      if (bossCycle === 1) {
         eAnc = { x: 696, footY: 214, size: 205 };
         pAnc = { x: 288, footY: 466, size: 196 };
-      } else if (runState.floor === 200) {
+      } else if (bossCycle === 2) {
         eAnc = { x: 682, footY: 192, size: 205 };
         pAnc = { x: 278, footY: 466, size: 196 };
-      } else if (runState.floor === 300) {
+      } else if (bossCycle === 3) {
         eAnc = { x: 701, footY: 228, size: 244 };
         pAnc = { x: 326, footY: 464, size: 196 };
       }
@@ -5448,7 +5483,8 @@ window.PokeAbyss = window.PokeAbyss || {};
       if (runState.invertTypes) bossTags.push(`<span title="Tabla de tipos invertida${be.invertTurns > 0 ? ` (${be.invertTurns}t)` : ""}">🔄 Inv.${be.invertTurns > 0 ? ` ${be.invertTurns}t` : ""}</span>`);
       if (be.itemsSuppressedTurns > 0) bossTags.push(`<span title="Objetos equipados suprimidos (${be.itemsSuppressedTurns}t)">🚫 Obj. ${be.itemsSuppressedTurns}t</span>`);
       const bossTagHtml = bossTags.length ? `<br /><span class="cyan-text">${bossTags.join(" · ")}</span>` : "";
-      trEl.innerHTML = `ACTO ${actNum} · ${(runState.biome?.name || "ABISMO").toUpperCase()}${modTag} · SALA ${roomInBiome}/10 (PISO ${runState.floor})${rivalTag}${capLabel}<br />` +
+      const modePrefix = runState.mode === "endless" ? `<span class="gold-text">♾ INFINITO</span> · ` : "";
+      trEl.innerHTML = `${modePrefix}ACTO ${actNum} · ${(runState.biome?.name || "ABISMO").toUpperCase()}${modTag} · SALA ${roomInBiome}/10 (PISO ${runState.floor})${rivalTag}${capLabel}<br />` +
         `<span class="gold-text">${runState.money} P</span> · ` +
         `<span class="cyan-text" title="Prob. mejora rareza: ${Math.round((luck.upgradeChance || 0) * 100)}%">SUERTE: ${luck.rank} (${luck.points})</span> ` +
         `<button type="button" class="hud-map-btn" onclick="game.toggleActMapPeek()" title="Ver mapa del acto">🗺 MAPA</button>` +
@@ -5776,7 +5812,10 @@ window.PokeAbyss = window.PokeAbyss || {};
       document.getElementById("hub-collection-count").textContent = `POKÉDEX: ${obtainedCount} / ${dex.length}`;
     }
 
-    document.getElementById("spire-record-label").textContent = `PISO ${meta.maxFloor} / 300`;
+    const spireLabel = (meta.endlessUnlocked || meta.maxFloor > 300)
+      ? `PISO ${meta.maxFloor} ♾`
+      : `PISO ${meta.maxFloor} / 300`;
+    document.getElementById("spire-record-label").textContent = spireLabel;
     document.getElementById("spire-fill-bar").style.width = `${Math.min(100, (meta.maxFloor / 300) * 100)}%`;
 
     const filtered = dex.filter(sp => {
@@ -6011,7 +6050,20 @@ window.PokeAbyss = window.PokeAbyss || {};
       const shinyPct = Math.min(10, 3 + luckInfo.points * 0.4).toFixed(1);
       hubLuckEl.title = `Suerte Shiny ${luckInfo.rank} (${luckInfo.points} pts): ${upPct}% mejora de rareza · -${discPct}% tienda · ${shinyPct}% salvaje shiny`;
     }
-    document.getElementById("btn-start-run").disabled = game.selectedTeamIds.length === 0;
+    const startBtn = document.getElementById("btn-start-run");
+    if (startBtn) startBtn.disabled = game.selectedTeamIds.length === 0;
+    const modeWrap = document.getElementById("hub-run-mode-wrap");
+    const endlessReady = !!(game.meta && game.meta.endlessUnlocked === true);
+    if (!endlessReady) game.selectedRunMode = "story";
+    const curMode = endlessReady && game.selectedRunMode === "endless" ? "endless" : "story";
+    if (modeWrap) modeWrap.style.display = endlessReady ? "inline-flex" : "none";
+    const btnStory = document.getElementById("btn-mode-story");
+    const btnEndless = document.getElementById("btn-mode-endless");
+    if (btnStory) btnStory.classList.toggle("active", curMode === "story");
+    if (btnEndless) btnEndless.classList.toggle("active", curMode === "endless");
+    if (startBtn) {
+      startBtn.textContent = curMode === "endless" ? "♾ MODO INFINITO ▶" : "CRUZAR EL PORTAL ▶";
+    }
   }
 
   function renderOddsTab() {
@@ -6547,7 +6599,7 @@ window.PokeAbyss = window.PokeAbyss || {};
 window.PokeAbyss = window.PokeAbyss || {};
 
 (function (ns) {
-  const { TYPE_COLORS, BIOMES, ITEMS, RELICS, PACTS, ACT_BOSSES, TRAINERS, RIVAL_FLOORS, BIOME_MODIFIERS, STARTER_IDS, SEED_POKEMON, NATURES, STAT_SHORT_LABELS, getNatureInfo, formatNatureHtml, formatNaturePlain, getHeldItemDef, getHeldItemDisplayName, getHeldItemInfo, getTrainerSpriteUrl, getTrainerFallbackSpriteUrl, pickTrainerForBiome, getEffectiveMaxStack, canHoldMore, getMonNeededEvoItems, getSpriteUrl, buildDefaultMoves, loadFullPokedex, isBaseSpecies, isBaseSpeciesSync, getBaseId, resolveBaseId, registerBaseIdLink, hasCachedBaseId, getMoveByName, getShinyMeta, getSpecialMoves, getEvolutionInfo, fetchSpeciesById, getEffectiveCost, getLearnsetForSpecies, getEligibleStartMoves } = ns.Catalog;
+  const { TYPE_COLORS, BIOMES, ITEMS, RELICS, PACTS, ACT_BOSSES, STORY_DATA, TRAINERS, RIVAL_FLOORS, BIOME_MODIFIERS, STARTER_IDS, SEED_POKEMON, NATURES, STAT_SHORT_LABELS, getNatureInfo, formatNatureHtml, formatNaturePlain, getHeldItemDef, getHeldItemDisplayName, getHeldItemInfo, getTrainerSpriteUrl, getTrainerFallbackSpriteUrl, pickTrainerForBiome, getEffectiveMaxStack, canHoldMore, getMonNeededEvoItems, getSpriteUrl, buildDefaultMoves, loadFullPokedex, isBaseSpecies, isBaseSpeciesSync, getBaseId, resolveBaseId, registerBaseIdLink, hasCachedBaseId, getMoveByName, getShinyMeta, getSpecialMoves, getEvolutionInfo, fetchSpeciesById, getEffectiveCost, getLearnsetForSpecies, getEligibleStartMoves } = ns.Catalog;
   const { computeStats, calculateDamage, computePokeRogueCapture, getBallMultiplier, getCaptureChance, getFloorLevelProfile, getXpForNextLevel, calculateBattleExp, canInflictStatus, checkMoveAccuracy, hasTrait, countHeld, getAbilityImmunityEffect, getBossShieldsRemaining, setItemsSuppressed } = ns.BattleMath;
   const { PhaseManager } = ns.PhaseManager ? ns : { PhaseManager: ns.PhaseManager };
   const { chooseEnemyAction, getLuckInfo, rollRewardChoices, generateWildDrop, generateMerchantStock, generateActMap, generateThreeDoors, generateNextBiomeDoors } = ns.AIRewards;
@@ -6563,9 +6615,16 @@ window.PokeAbyss = window.PokeAbyss || {};
       this.authMode = "login";
       this._optionsOpen = false;
       this._optionsKbIdx = 0;
+      this._storyOpen = false;
+      this._storySlideIdx = 0;
+      this._endingOpen = false;
+      this._endingKbIdx = 0;
       this._tutorialActive = false;
       this._tutorialStepIdx = 0;
+      this._tutorialPreviewMap = null;
+      this._tutorialMapPreview = false;
       this._startTutorialAfterLogin = false;
+      this.selectedRunMode = "story";
       this._tutorialResizeBound = () => {
         if (this._tutorialActive) this._renderTutorialStep();
       };
@@ -6795,6 +6854,7 @@ window.PokeAbyss = window.PokeAbyss || {};
         packs: 1,
         packsByTier: { basico: 1, elite: 0, maestro: 0 },
         tutorialCompleted: false,
+        endlessUnlocked: false,
         dexSeen: [...STARTER_IDS],
         unlocked: {}
       };
@@ -6823,6 +6883,9 @@ window.PokeAbyss = window.PokeAbyss || {};
           const merged = { ...fallback, ...parsed, unlocked, dexSeen };
           if (parsed.tutorialCompleted === undefined) {
             merged.tutorialCompleted = true;
+          }
+          if (parsed.endlessUnlocked === undefined) {
+            merged.endlessUnlocked = !!(Number(merged.maxFloor) >= 300 || Object.values(merged.unlocked || {}).some(u => u && u.cleared300));
           }
           if (!parsed.packsByTier) {
             const existing = Math.max(0, Number(parsed.packs) || 0);
@@ -7282,39 +7345,203 @@ window.PokeAbyss = window.PokeAbyss || {};
       }
     }
 
+    setSelectedRunMode(mode) {
+      this.selectedRunMode = (mode === "endless" && this.meta && this.meta.endlessUnlocked === true) ? "endless" : "story";
+      renderHub(this);
+      this._refreshTopBar();
+    }
+
+    _getStoryPrologueSlides() {
+      const titles = [
+        "LA GRIETA DEL ABISMO",
+        "GUARDIANES DEL SELLO",
+        "ALMAS EN CARTAS TCG",
+        "LA CORONA DEL PISO 300"
+      ];
+      return (STORY_DATA.intro || []).map((text, i) => ({
+        title: titles[i] || `PRÓLOGO ${i + 1}`,
+        text
+      }));
+    }
+
+    openStoryPrologue() {
+      if (this._optionsOpen) this.closeOptionsMenu();
+      const overlay = document.getElementById("story-overlay");
+      if (!overlay) return false;
+      this._storyOpen = true;
+      this._storySlideIdx = 0;
+      overlay.style.display = "flex";
+      this._renderStorySlide();
+      return true;
+    }
+
+    _renderStorySlide() {
+      const slides = this._getStoryPrologueSlides();
+      if (!slides.length) return;
+      const idx = Math.max(0, Math.min(slides.length - 1, this._storySlideIdx || 0));
+      this._storySlideIdx = idx;
+      const slide = slides[idx];
+      const badgeEl = document.getElementById("story-step-badge");
+      const titleEl = document.getElementById("story-title");
+      const bodyEl = document.getElementById("story-body");
+      const dotsEl = document.getElementById("story-dots");
+      const prevBtn = document.getElementById("story-prev-btn");
+      const nextBtn = document.getElementById("story-next-btn");
+      if (badgeEl) badgeEl.textContent = `PRÓLOGO ${idx + 1} / ${slides.length}`;
+      if (titleEl) titleEl.textContent = slide.title;
+      if (bodyEl) bodyEl.textContent = slide.text;
+      if (dotsEl) {
+        dotsEl.innerHTML = slides.map((_, i) =>
+          `<span class="tutorial-dot ${i === idx ? "active" : (i < idx ? "done" : "")}"></span>`
+        ).join("");
+      }
+      if (prevBtn) prevBtn.disabled = idx === 0;
+      if (nextBtn) nextBtn.textContent = idx === slides.length - 1 ? "CERRAR ✓" : "SIGUIENTE ▶";
+    }
+
+    nextStorySlide() {
+      if (!this._storyOpen) return;
+      const total = this._getStoryPrologueSlides().length;
+      if (this._storySlideIdx + 1 >= total) {
+        this.closeStoryPrologue();
+        return;
+      }
+      this._storySlideIdx++;
+      this._renderStorySlide();
+    }
+
+    prevStorySlide() {
+      if (!this._storyOpen || this._storySlideIdx <= 0) return;
+      this._storySlideIdx--;
+      this._renderStorySlide();
+    }
+
+    closeStoryPrologue() {
+      this._storyOpen = false;
+      const overlay = document.getElementById("story-overlay");
+      if (overlay) overlay.style.display = "none";
+      this._refreshKbFocus();
+    }
+
     _getTutorialSteps() {
+      const intro = STORY_DATA.intro || [];
+      const legendHtml = `
+        <div class="tutorial-node-legend">
+          <div class="tutorial-node-item"><strong>🗺 Bioma:</strong> 10 pisos con modificadores (clima, oro extra, peligro, shiny, tensión o nido).</div>
+          <div class="tutorial-node-item"><strong>🏮 Tienda:</strong> Objetos competitivos, evolutivos, mentas, reliquias y servicios (purificar, reciclar, recordar).</div>
+          <div class="tutorial-node-item"><strong>🔥 Campamento:</strong> Descansar (cura PS/PP/Frasco) o Entrenar tu equipo.</div>
+          <div class="tutorial-node-item"><strong>🩸 Santuario / Pacto:</strong> Ventajas muy fuertes a cambio de maldiciones purificables en el Mercader.</div>
+          <div class="tutorial-node-item"><strong>🧰 Cofre:</strong> Reliquia o botín valioso sin combate.</div>
+          <div class="tutorial-node-item"><strong>✨ Sala Shiny:</strong> Encuentro garantizado con un Pokémon Shiny.</div>
+          <div class="tutorial-node-item"><strong>❓ Evento:</strong> Decisión aleatoria con tesoro, objetos o riesgo.</div>
+          <div class="tutorial-node-item"><strong>⚒ Tutor / Forja:</strong> Mejora movimientos o potencia a tus Pokémon.</div>
+          <div class="tutorial-node-item"><strong>👑 Élite:</strong> Combate difícil con reliquia garantizada y recompensa rara+.</div>
+          <div class="tutorial-node-item"><strong>🃏 Altar TCG:</strong> Consigue sobres TCG extra para tu colección.</div>
+          <div class="tutorial-node-item"><strong>⛲ Fuente de Purificación:</strong> Limpia maldiciones activas de los Pactos.</div>
+          <div class="tutorial-node-item"><strong>⭐ Estación de Maestría:</strong> Otorga Caramelos y mejoras permanentes.</div>
+        </div>`;
       return [
         {
           target: null,
-          title: "BIENVENIDO A POKÉABYSS",
-          body: "Conquista los <strong>300 pisos</strong> del Abismo en <strong>3 Actos</strong> llenos de biomas ramificados, salas especiales, entrenadores, Líderes, el Rival y 3 jefes de hito. Te guiaremos por lo esencial del Hub."
+          screen: "hub",
+          mobileTab: "almas",
+          isPrologue: true,
+          title: "PRÓLOGO I · LA GRIETA DEL ABISMO",
+          body: intro[0] || ""
+        },
+        {
+          target: null,
+          screen: "hub",
+          mobileTab: "almas",
+          isPrologue: true,
+          title: "PRÓLOGO II · GUARDIANES DEL SELLO",
+          body: intro[1] || ""
+        },
+        {
+          target: null,
+          screen: "hub",
+          mobileTab: "almas",
+          isPrologue: true,
+          title: "PRÓLOGO III · ALMAS EN CARTAS TCG",
+          body: intro[2] || ""
+        },
+        {
+          target: null,
+          screen: "hub",
+          mobileTab: "almas",
+          isPrologue: true,
+          title: "PRÓLOGO IV · RUMBO AL PISO 300",
+          body: intro[3] || ""
         },
         {
           target: "#hub-mode-toggle",
-          title: "ALMAS Y POKÉDEX",
-          body: "Alterna entre tus especies desbloqueadas (<strong>ALMAS</strong>) y la <strong>POKÉDEX</strong> completa. Usa los filtros por coste, tipo y generación para encontrar a tus Pokémon ideales."
+          screen: "hub",
+          mobileTab: "almas",
+          title: "HUB: ALMAS VS POKÉDEX",
+          body: "Alterna entre <strong>ALMAS</strong> y <strong>POKÉDEX</strong>. En <strong>ALMAS</strong> solo aparecen formas <strong>base desbloqueadas</strong> (sus evoluciones mejoran directamente al base); en <strong>POKÉDEX</strong> puedes consultar las <strong>1.025</strong> especies."
+        },
+        {
+          target: "#soul-grid-container",
+          screen: "hub",
+          mobileTab: "almas",
+          title: "INDICADORES Y SHINIES",
+          body: "En cada casilla verás: <strong>◆ cristalito</strong> (habilidad oculta desbloqueada), <strong>brillo dorado</strong> (4/4 mov. especiales), <strong>👑 corona</strong> (Piso 300 superado) y los <strong>3 tiers Shiny</strong> (Normal, Raro y Épico) que aumentan tu Suerte."
         },
         {
           target: ".grimorio-panel",
+          screen: "hub",
+          mobileTab: "grimorio",
           title: "EL GRIMORIO",
-          body: "Aquí puedes revisar <strong>IVs</strong>, <strong>naturaleza</strong> (con mentas), habilidades, <strong>movimientos iniciales</strong> (nivel ≤5 + especiales desbloqueados) y gastar <strong>Caramelos</strong> en pasivas, movimientos o reducir el coste."
+          body: "Consulta y mejora a tu Pokémon base: gasta <strong>Caramelos</strong> (pasivas, mov. esp., coste -1), revisa <strong>IVs</strong>, cambia <strong>naturalezas</strong> (empiezan bloqueadas y se desbloquean con <strong>Mentas</strong>: <span style='color:#4ade80;'>verde sube</span> / <span style='color:#f87171;'>rojo baja</span>) y elige sus <strong>movimientos iniciales</strong> (nivel ≤5 + especiales desbloqueados)."
         },
         {
           target: "#hub-team-slots",
-          title: "EQUIPO INICIAL (10 PTS)",
-          body: "Forma tu equipo de inicio respetando el límite de <strong>10 puntos</strong>. Usa <strong>EQUIPO RÁPIDO</strong> si quieres empezar en un clic. Los Pokémon Shiny aumentan la <strong>Suerte</strong> de tus recompensas."
+          screen: "hub",
+          mobileTab: "almas",
+          extraHighlight: "#top-luck-badge",
+          title: "EQUIPO Y SUERTE SHINY",
+          body: "Arma tu equipo inicial sin superar el límite de <strong>10 puntos</strong>. Cada Pokémon Shiny suma puntos a tu <strong>Suerte Shiny</strong> (mira el indicador brillante arriba), mejorando rareza de recompensas, descuentos en tienda y aparición de shinies."
         },
         {
-          target: ".spire-box",
-          title: "AGUJA DE ASCENSO Y SOBRES",
-          body: "Supera 9 biomas por Acto para enfrentar a <strong>P100 Yveltal</strong>, <strong>P200 Ultra-Necrozma</strong> y <strong>P300 Anti-Arceus</strong>. Cada 10 pisos ganas <strong>1 sobre TCG</strong> con rareza ligada al coste del Pokémon."
+          target: "#tcg-stage-area",
+          screen: "tcg",
+          title: "SOBRES TCG",
+          body: "Sirven para <strong>desbloquear Pokémon</strong>, <strong>fusionar IVs</strong> y ganar <strong>caramelos, movimientos especiales y pasivas</strong>. Se consiguen <strong>cada 10 pisos</strong> y en <strong>Altares TCG</strong>. La rareza depende del <strong>coste del Pokémon</strong> (1–2 Normal, 3–4 Especial, 5–6 Épica, 7+ Full Art). ¡<strong>Desliza</strong> la parte superior para abrir el sobre y gira la carta!"
+        },
+        {
+          target: ".act-map-parchment",
+          screen: "map_preview",
+          title: "MAPA VERTICAL POR ACTOS",
+          body: "Cada Acto tiene <strong>9 filas obligatorias de biomas</strong> antes del jefe. Elige tu camino siguiendo las <strong>líneas discontinuas</strong> intercalando salas especiales. Durante la partida podrás consultarlo cuando quieras con <strong>🗺 MAPA</strong>."
+        },
+        {
+          target: null,
+          screen: "map_preview",
+          isWide: true,
+          title: "LEYENDA DE NODOS DEL MAPA",
+          body: `Conoce qué significa cada nodo en tu descenso:${legendHtml}`
+        },
+        {
+          target: null,
+          screen: "hub",
+          mobileTab: "almas",
+          title: "COMBATE Y PRE-COMBATE",
+          body: "Al entrar a un piso nuevo puedes <strong>cambiar de Pokémon antes de luchar</strong> (sin ver aún al primer Pokémon del entrenador) o usar la <strong>Mochila fuera de combate</strong> sin gastar turno. Pulsa <strong>⚔ LUCHAR</strong> para ir directo a tus movimientos. Para <strong>capturar</strong>, bajar PS y aplicar estados (dormir/paralizar) sube mucho la probabilidad. Consulta tus <strong>Reliquias</strong> y <strong>Objetos equipados</strong> arriba a la izquierda."
         },
         {
           target: "#btn-start-run",
-          title: "¡CRUZA EL PORTAL!",
-          body: "Pulsa <strong>CRUZAR EL PORTAL</strong> para iniciar tu partida. Puedes repetir esta guía en cualquier momento con el botón <strong>? TUTORIAL</strong> o desde <strong>⚙ MENÚ → VER TUTORIAL</strong>."
+          screen: "hub",
+          mobileTab: "almas",
+          title: "FINAL (PISO 300) Y MODO INFINITO",
+          body: "Al derrotar a <strong>Anti-Arceus en el Piso 300</strong> verás el final de la historia, ganarás la <strong>corona P300</strong> y desbloquearás el <strong>Modo Infinito</strong> (sin límite de Actos). Repite esta guía con <strong>? TUTORIAL</strong> o desde <strong>⚙ OPCIONES → VER TUTORIAL</strong>."
         }
       ];
+    }
+
+    _clearTutorialHighlights() {
+      document.querySelectorAll(".tutorial-extra-highlight").forEach(el => {
+        el.classList.remove("tutorial-extra-highlight");
+      });
     }
 
     startTutorial(opts = {}) {
@@ -7331,6 +7558,7 @@ window.PokeAbyss = window.PokeAbyss || {};
 
       this._startTutorialAfterLogin = false;
       if (this._optionsOpen) this.closeOptionsMenu();
+      if (this._storyOpen) this.closeStoryPrologue();
 
       // Asegurar que el Hub está visible si existen las referencias principales
       const hubEl = document.getElementById("screen-hub");
@@ -7341,6 +7569,8 @@ window.PokeAbyss = window.PokeAbyss || {};
 
       this._tutorialActive = true;
       this._tutorialStepIdx = 0;
+      this._tutorialPreviewMap = null;
+      this._tutorialMapPreview = false;
       overlay.style.display = "flex";
       window.removeEventListener("resize", this._tutorialResizeBound);
       window.addEventListener("resize", this._tutorialResizeBound);
@@ -7358,10 +7588,46 @@ window.PokeAbyss = window.PokeAbyss || {};
         return;
       }
 
+      this._clearTutorialHighlights();
+
       const steps = this._getTutorialSteps();
       const idx = Math.max(0, Math.min(steps.length - 1, this._tutorialStepIdx || 0));
       this._tutorialStepIdx = idx;
       const step = steps[idx];
+
+      // Cambiar pantalla o vista previa según el paso actual
+      if (step.screen === "tcg") {
+        if (this._mapOpen) this.hideMapOverlay();
+        this._tutorialMapPreview = false;
+        this._switchScreen("screen-tcg");
+        renderTcgScreen(this);
+      } else if (step.screen === "map_preview") {
+        if (this.run) {
+          this.openActMap(true);
+        } else {
+          if (!this._tutorialPreviewMap) this._tutorialPreviewMap = generateActMap(1);
+          this._tutorialMapPreview = true;
+          this.openActMap(true, this._tutorialPreviewMap);
+        }
+      } else if (step.screen === "hub") {
+        if (this._mapOpen || this._tutorialMapPreview) {
+          this.hideMapOverlay();
+          this._tutorialMapPreview = false;
+        }
+        const hubEl = document.getElementById("screen-hub");
+        if (hubEl && !hubEl.classList.contains("active")) {
+          this._switchScreen("screen-hub");
+          renderHub(this);
+        }
+        if (step.mobileTab && typeof this.setMobileHubTab === "function") {
+          this.setMobileHubTab(step.mobileTab);
+        }
+      }
+
+      if (step.extraHighlight) {
+        const extraEl = document.querySelector(step.extraHighlight);
+        if (extraEl) extraEl.classList.add("tutorial-extra-highlight");
+      }
 
       const badgeEl = document.getElementById("tutorial-step-badge");
       const titleEl = document.getElementById("tutorial-title");
@@ -7370,7 +7636,10 @@ window.PokeAbyss = window.PokeAbyss || {};
       const prevBtn = document.getElementById("tutorial-prev-btn");
       const nextBtn = document.getElementById("tutorial-next-btn");
 
-      if (badgeEl) badgeEl.textContent = `PASO ${idx + 1} / ${steps.length}`;
+      card.classList.toggle("is-prologue", !!step.isPrologue);
+      card.classList.toggle("is-wide", !!step.isWide);
+
+      if (badgeEl) badgeEl.textContent = `Paso ${idx + 1} / ${steps.length}`;
       if (titleEl) titleEl.textContent = step.title;
       if (bodyEl) bodyEl.innerHTML = step.body;
       if (dotsEl) {
@@ -7378,10 +7647,13 @@ window.PokeAbyss = window.PokeAbyss || {};
           `<span class="tutorial-dot ${i === idx ? "active" : (i < idx ? "done" : "")}"></span>`
         ).join("");
       }
-      if (prevBtn) prevBtn.disabled = idx === 0;
+      if (prevBtn) {
+        prevBtn.textContent = "◀ ANTERIOR";
+        prevBtn.disabled = idx === 0;
+      }
       if (nextBtn) nextBtn.textContent = idx === steps.length - 1 ? "FINALIZAR ✓" : "SIGUIENTE ▶";
 
-      console.log(`[Tutorial] paso ${idx + 1}/${steps.length}: ${step.title}`, { target: step.target || "centro" });
+      console.log(`[Tutorial] paso ${idx + 1}/${steps.length}: ${step.title}`, { screen: step.screen || "hub", target: step.target || "centro" });
 
       // Fallback seguro: si target no existe o tiene width/height === 0, mostrar tarjeta centrada sin foco roto
       const targetEl = step.target ? document.querySelector(step.target) : null;
@@ -7483,6 +7755,7 @@ window.PokeAbyss = window.PokeAbyss || {};
     }
 
     finishTutorial(reason = "completed") {
+      this._clearTutorialHighlights();
       const overlay = document.getElementById("tutorial-overlay");
       const spotlight = document.getElementById("tutorial-spotlight");
       if (overlay) {
@@ -7490,12 +7763,24 @@ window.PokeAbyss = window.PokeAbyss || {};
         overlay.classList.remove("has-spotlight");
       }
       if (spotlight) spotlight.style.display = "none";
+      const card = document.getElementById("tutorial-card");
+      if (card) {
+        card.classList.remove("is-prologue");
+        card.classList.remove("is-wide");
+      }
       this._tutorialActive = false;
       this._startTutorialAfterLogin = false;
+      this._tutorialPreviewMap = null;
+      this._tutorialMapPreview = false;
       window.removeEventListener("resize", this._tutorialResizeBound);
+      this.hideMapOverlay();
       if (this.meta) {
         this.meta.tutorialCompleted = true;
         if (this.currentSession) this._saveMeta();
+      }
+      if (this.currentSession) {
+        this._switchScreen("screen-hub");
+        renderHub(this);
       }
       console.log(`[Tutorial] fin (${reason})`);
       this._refreshKbFocus();
@@ -7624,11 +7909,16 @@ window.PokeAbyss = window.PokeAbyss || {};
       this.cancelLogout();
 
       // Cerrar cualquier overlay abierto de la partida
-      ["party-screen-overlay", "party-action-menu", "pokemon-summary-overlay", "arena-overlay", "map-overlay", "oob-bag-overlay", "move-learn-overlay", "combat-log-drawer", "tutorial-overlay"].forEach(id => {
+      ["party-screen-overlay", "party-action-menu", "pokemon-summary-overlay", "arena-overlay", "map-overlay", "oob-bag-overlay", "move-learn-overlay", "combat-log-drawer", "tutorial-overlay", "story-overlay", "ending-overlay"].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.style.display = "none";
       });
+      this._clearTutorialHighlights();
       this._tutorialActive = false;
+      this._tutorialPreviewMap = null;
+      this._tutorialMapPreview = false;
+      this._storyOpen = false;
+      this._endingOpen = false;
       this._startTutorialAfterLogin = false;
       window.removeEventListener("resize", this._tutorialResizeBound);
       this._summaryState = null;
@@ -7700,7 +7990,8 @@ window.PokeAbyss = window.PokeAbyss || {};
       if (menuPack) menuPack.textContent = String(this.meta.packs || 0);
       const statsPill = document.getElementById("title-stats-pill");
       if (statsPill) {
-        statsPill.innerHTML = `PISO MÁXIMO: ${this.meta.maxFloor} / 300<br />ALMAS: ${unlockedCount} / ${this.pokedex.length}<br />SOBRES TCG: ${this.meta.packs}`;
+        const floorSuffix = (this.meta.endlessUnlocked || this.meta.maxFloor > 300) ? " ♾" : " / 300";
+        statsPill.innerHTML = `PISO MÁXIMO: ${this.meta.maxFloor}${floorSuffix}<br />ALMAS: ${unlockedCount} / ${this.pokedex.length}<br />SOBRES TCG: ${this.meta.packs}`;
       }
       const luck = getLuckInfo(this.selectedTeamIds.map(id => ({ shinyTier: this.meta.unlocked[getBaseId(id)]?.shinyTier || 0 })));
       const luckBadge = document.getElementById("top-luck-badge");
@@ -7742,11 +8033,12 @@ window.PokeAbyss = window.PokeAbyss || {};
         let sky = (biome && biome.sky) || "#1b1136";
         let ground = (biome && biome.ground) || "#0a0616";
         let imgUrl = 'url("assets/portada.jpg")';
-        if (floorNum === 100) {
+        const bossCycle = (floorNum > 0 && floorNum % 100 === 0) ? ((((floorNum / 100) - 1) % 3) + 1) : 0;
+        if (bossCycle === 1) {
           sky = "#3b0a18"; ground = "#14040a"; imgUrl = 'url("assets/boss_yveltal.png")';
-        } else if (floorNum === 200) {
+        } else if (bossCycle === 2) {
           sky = "#1f1244"; ground = "#2d1a08"; imgUrl = 'url("assets/boss_necrozma.png")';
-        } else if (floorNum === 300) {
+        } else if (bossCycle === 3) {
           sky = "#2a0e38"; ground = "#0c0716"; imgUrl = 'url("assets/boss_antiarceus.png")';
         }
         el.style.setProperty("--ambient-sky", sky);
@@ -7814,9 +8106,19 @@ window.PokeAbyss = window.PokeAbyss || {};
       this._oobBagOpen = false;
     }
 
+    _hideNarrativeOverlays() {
+      const storyEl = document.getElementById("story-overlay");
+      if (storyEl) storyEl.style.display = "none";
+      const endEl = document.getElementById("ending-overlay");
+      if (endEl) endEl.style.display = "none";
+      this._storyOpen = false;
+      this._endingOpen = false;
+    }
+
     goTitle() {
       if (!this.currentSession) return;
       this.hideMapOverlay();
+      this._hideNarrativeOverlays();
       setItemsSuppressed(false);
       this._clearEvolutionState();
       this._playSfx("ding", { volume: 0.42 });
@@ -7827,6 +8129,7 @@ window.PokeAbyss = window.PokeAbyss || {};
     openHub() {
       if (!this.currentSession) return;
       this.hideMapOverlay();
+      this._hideNarrativeOverlays();
       setItemsSuppressed(false);
       this._clearEvolutionState();
       this._playSfx("ding", { volume: 0.42 });
@@ -7837,6 +8140,7 @@ window.PokeAbyss = window.PokeAbyss || {};
     openTcg() {
       if (!this.currentSession) return;
       this.hideMapOverlay();
+      this._hideNarrativeOverlays();
       setItemsSuppressed(false);
       this._clearEvolutionState();
       this._playSfx("ding", { volume: 0.42 });
@@ -8698,13 +9002,19 @@ window.PokeAbyss = window.PokeAbyss || {};
       return mon;
     }
 
-    startNewRun() {
+    startNewRun(modeOverride = null) {
       if (this.selectedTeamIds.length === 0) return;
       this.phases.clear();
       this._clearEvolutionState();
+      this._hideNarrativeOverlays();
+      const endlessAllowed = !!(this.meta && this.meta.endlessUnlocked === true);
+      const requestedMode = modeOverride || this.selectedRunMode || "story";
+      const runMode = (requestedMode === "endless" && endlessAllowed) ? "endless" : "story";
       const startBiome = BIOMES[0];
       const actMap = generateActMap(1);
       this.run = {
+        mode: runMode,
+        shownActIntros: {},
         floor: 1,
         act: 1,
         actMap,
@@ -8928,7 +9238,14 @@ window.PokeAbyss = window.PokeAbyss || {};
         return this._pickBiomeSpecies(floorNum, minStage);
       };
 
-      if (floorNum === 100) {
+      const isMilestone100 = floorNum > 0 && floorNum % 100 === 0 && !this.run.inMapSpecialBattle;
+      const milestoneCycle = isMilestone100 ? ((((floorNum / 100) - 1) % 3) + 1) : 0;
+      const extraCycles = floorNum > 300 ? Math.floor((floorNum - 1) / 300) : 0;
+      const scaledBossLevel = (baseLvl) => floorNum <= 300
+        ? baseLvl + lvlBonus
+        : Math.max(100, prof.wildLevel + 6 + Math.floor((floorNum - 300) / 50)) + lvlBonus;
+
+      if (milestoneCycle === 1) {
         this.run.biome = BIOMES.find(b => b.id === "abismo") || this.run.biome;
         const yv = this.pokedex.find(p => p.id === 717) || this.pokedex[0];
         const escortPoolIds = [198, 228, 629, 261, 41, 215];
@@ -8943,34 +9260,35 @@ window.PokeAbyss = window.PokeAbyss || {};
           const sp = (pool.length ? pool : escortCandidates)[Math.floor(Math.random() * (pool.length ? pool.length : escortCandidates.length))] || this.pokedex[0];
           chosenEscorts.push(sp);
         }
-        const minionLvl = Math.max(15, Math.round((prof.majorBossLevels[100] + lvlBonus) * 0.72));
+        const yvLvl = scaledBossLevel(prof.majorBossLevels[100]);
+        const minionLvl = Math.max(15, Math.round(yvLvl * 0.72));
         const escorts = chosenEscorts.map(sp => this._createBattler(sp, minionLvl, true, {
           isTrainer: true,
-          hpMult: 0.75
+          hpMult: 0.75 + extraCycles * 0.15
         }));
-        const yveltalBoss = this._createBattler(yv, prof.majorBossLevels[100] + lvlBonus, true, {
+        const yveltalBoss = this._createBattler(yv, yvLvl, true, {
           name: "Yveltal Abisal",
           types: ["Siniestro", "Volador"],
           isBoss: true,
           isMajorBoss: true,
           isTrainer: true,
-          hpMult: 2.0,
-          bossSegments: 4,
+          hpMult: 2.0 + extraCycles * 0.35,
+          bossSegments: 4 + Math.min(2, extraCycles),
           bossAura: "dark_aura",
           _triggeredShields: {}
         });
         this.run.enemyParty = [...escorts, yveltalBoss];
-      } else if (floorNum === 200) {
+      } else if (milestoneCycle === 2) {
         this.run.biome = BIOMES.find(b => b.id === "espacio") || this.run.biome;
         const nec = this.pokedex.find(p => p.id === 800) || this.pokedex[0];
-        this.run.enemyParty = [this._createBattler(nec, prof.majorBossLevels[200] + lvlBonus, true, {
+        this.run.enemyParty = [this._createBattler(nec, scaledBossLevel(prof.majorBossLevels[200]), true, {
           name: "Ultra-Necrozma Eclipse",
           types: ["Psíquico", "Dragón"],
           isBoss: true,
           isMajorBoss: true,
           isTrainer: true,
-          hpMult: 2.3,
-          bossSegments: 5,
+          hpMult: 2.3 + extraCycles * 0.35,
+          bossSegments: 5 + Math.min(2, extraCycles),
           bossAura: "prism_barrier",
           bossPhase: "light",
           phaseTurnCounter: 0,
@@ -8978,17 +9296,17 @@ window.PokeAbyss = window.PokeAbyss || {};
           eclipseUnlocked: false,
           _triggeredShields: {}
         })];
-      } else if (floorNum === 300) {
+      } else if (milestoneCycle === 3) {
         this.run.biome = BIOMES.find(b => b.id === "nucleo_cristalino") || this.run.biome;
         const arc = this.pokedex.find(p => p.id === 493) || this.pokedex[0];
-        this.run.enemyParty = [this._createBattler(arc, prof.majorBossLevels[300] + lvlBonus, true, {
+        this.run.enemyParty = [this._createBattler(arc, scaledBossLevel(prof.majorBossLevels[300]), true, {
           name: "Anti-Arceus",
           types: ["Siniestro", "Fantasma"],
           isBoss: true,
           isMajorBoss: true,
           isTrainer: true,
-          hpMult: 2.7,
-          bossSegments: 6,
+          hpMult: 2.7 + extraCycles * 0.35,
+          bossSegments: 6 + Math.min(2, extraCycles),
           bossAura: "inverse_reflex",
           customSprite: "assets/sprite_antiarceus.png",
           desperationMode: false,
@@ -9102,6 +9420,15 @@ window.PokeAbyss = window.PokeAbyss || {};
         window.MENU_MUSIC.syncBattleMusic(floorNum);
       }
 
+      if ((floorNum === 1 || floorNum === 101 || floorNum === 201) && this.run.mode !== "endless") {
+        const introAct = floorNum === 1 ? 1 : floorNum === 101 ? 2 : 3;
+        if (!this.run.shownActIntros) this.run.shownActIntros = {};
+        if (!this.run.shownActIntros[introAct] && STORY_DATA.actIntros[introAct]) {
+          this.run.shownActIntros[introAct] = true;
+          this._logBattle(STORY_DATA.actIntros[introAct], "boss");
+        }
+      }
+
       if (trainer) {
         this.renderer.setBattleSprites(player, null, this._getTrainerSpriteOpts(trainer, false));
         updateBattleHUD(this.run, enemy, player, id => this._isSpeciesCaught(id));
@@ -9114,16 +9441,27 @@ window.PokeAbyss = window.PokeAbyss || {};
         if (enemy && enemy.shinyTier > 0) {
           setTimeout(() => this._playSfx("shiny", { volume: 0.95 }), 220);
         }
-        const introMsg = floorNum === 100 && this.run.enemyParty.length > 1
-          ? `¡Los escoltas abisales de Yveltal bloquean el piso 100! (${enemy.name})`
-          : enemy.isBoss
+        const bossEntryLine = milestoneCycle ? (STORY_DATA.bossLines[milestoneCycle * 100]?.entry || "") : "";
+        let introMsg;
+        let introSub;
+        if (milestoneCycle === 1 && this.run.enemyParty.length > 1) {
+          introMsg = `¡Los escoltas abisales de Yveltal bloquean el piso ${floorNum}! (${enemy.name})`;
+          introSub = "Derrota a sus 2 escoltas antes de enfrentar a Yveltal Abisal.";
+          if (bossEntryLine) this._logBattle(bossEntryLine, "boss");
+        } else if (milestoneCycle === 2 && bossEntryLine) {
+          introMsg = bossEntryLine;
+          introSub = `Piso ${floorNum} · Ultra-Necrozma Eclipse · Armadura Prisma activa`;
+        } else if (milestoneCycle === 3 && bossEntryLine) {
+          introMsg = bossEntryLine;
+          introSub = `Piso ${floorNum} · Anti-Arceus · Trono Inverso · ${enemy.bossSegments} Escudos`;
+        } else {
+          introMsg = enemy.isBoss
             ? `¡Una presencia oscura bloquea el piso ${floorNum}: ${enemy.name}!`
             : `¡Un ${enemy.name} salvaje apareció en ${this.run.biome.name}!`;
-        const introSub = floorNum === 100 && this.run.enemyParty.length > 1
-          ? "Derrota a sus 2 escoltas antes de enfrentar a Yveltal Abisal."
-          : mode === "anomaly" ? "⚠ Anomalía activa: Reglas de tipos estándar" : (bMod ? `${bMod.icon} ${bMod.label}: ${bMod.desc}` : `Prepárate antes de combatir con ${player.name}.`);
+          introSub = mode === "anomaly" ? "⚠ Anomalía activa: Reglas de tipos estándar" : (bMod ? `${bMod.icon} ${bMod.label}: ${bMod.desc}` : `Prepárate antes de combatir con ${player.name}.`);
+        }
         this._setDialog(introMsg, introSub);
-        this._logBattle(introMsg, (enemy.isBoss || floorNum === 100) ? "boss" : "action");
+        this._logBattle(introMsg, (enemy.isBoss || isMilestone100) ? "boss" : "action");
       }
       this._showPreCombatCommands();
     }
@@ -10949,9 +11287,11 @@ window.PokeAbyss = window.PokeAbyss || {};
                   if (this.renderer && typeof this.renderer.triggerShieldBreakFx === "function") {
                     this.renderer.triggerShieldBreakFx("#dc2626", false);
                   }
+                  const yvQuote = STORY_DATA.bossLines[100]?.entry || "";
                   const yvMsg = "¡Los escoltas cayeron! ¡Yveltal Abisal desciende envuelto en Aura Oscura!";
-                  this._setDialog(yvMsg);
+                  this._setDialog(yvQuote || yvMsg, yvQuote ? yvMsg : "");
                   this._logBattle(yvMsg, "boss");
+                  if (yvQuote) this._logBattle(yvQuote, "boss");
                 } else {
                   const swMsg = `¡${enemy.name} cayó! El rival envía a ${nextEn.name}.`;
                   this._setDialog(swMsg);
@@ -11023,9 +11363,10 @@ window.PokeAbyss = window.PokeAbyss || {};
       const rt = this.run.roomType || "wild";
       const bMod = this.run.biomeModifier || null;
       let gold;
-      if (f === 100 || f === 200 || f === 300) gold = 1200 + f * 25;
-      else if (rt === "elite" || rt === "anomaly") gold = 450 + f * 48;
-      else if (enemy.isBoss) gold = 280 + f * 32;
+      const isMajorBoss = f > 0 && f % 100 === 0;
+      if (isMajorBoss) gold = 1200 + f * 25 + (f > 300 ? (f - 300) * 18 : 0);
+      else if (rt === "elite" || rt === "anomaly") gold = 450 + f * 48 + (f > 300 ? (f - 300) * 12 : 0);
+      else if (enemy.isBoss) gold = 280 + f * 32 + (f > 300 ? (f - 300) * 8 : 0);
       else if (enemy.isTrainer) gold = 120 + f * 22;
       else gold = 55 + f * 14;
       const coinCount = (this.run.relics || []).filter(r => r === "amulet_coin").length;
@@ -11037,7 +11378,6 @@ window.PokeAbyss = window.PokeAbyss || {};
       this._logBattle(`+${gold} P obtenidos${bMod?.goldMult ? " (Fiebre del Oro)" : ""}.`, "item");
 
       const prof = getFloorLevelProfile(f);
-      const isMajorBoss = f === 100 || f === 200 || f === 300;
       const expMult = (bMod && Number(bMod.expMult) > 1) ? Number(bMod.expMult) : 1;
       const candyBonus = Number(bMod?.candyBonus) || 0;
       const evKeyOrder = ["atk", "spa", "spe", "def", "spd", "hp"];
@@ -11099,8 +11439,10 @@ window.PokeAbyss = window.PokeAbyss || {};
         earnedPackInfo = this.grantFloorPack(this.run.floor);
       }
 
-      // Hitos de Jefe Final (100, 200, 300)
-      if (this.run.floor === 100 || this.run.floor === 200 || this.run.floor === 300) {
+      // Hitos de Jefe Final (100, 200, 300 y múltiplos en Modo Infinito)
+      if (this.run.floor > 0 && this.run.floor % 100 === 0 && !this.run.inMapSpecialBattle) {
+        const bossCycle = (((this.run.floor / 100) - 1) % 3) + 1;
+        const bossLine = STORY_DATA.bossLines[bossCycle * 100] || null;
         if (this.run.floor === 300) {
           this.run.team.forEach(m => {
             const baseId = m.baseId || getBaseId(m.id);
@@ -11120,6 +11462,7 @@ window.PokeAbyss = window.PokeAbyss || {};
               this.meta.unlocked[baseId].cleared300 = true;
             }
           });
+          this.meta.endlessUnlocked = true;
           this._saveMeta();
         }
         this.run.team.forEach(m => { m.hp = m.maxHp; m.status = null; m.sleepTurns = 0; m.moves.forEach(mv => { mv.pp = mv.maxPp; }); });
@@ -11128,9 +11471,19 @@ window.PokeAbyss = window.PokeAbyss || {};
         const relic = pool[Math.floor(Math.random() * pool.length)];
         if (!this.run.relics.includes(relic.id) || relic.id === "amulet_coin") this.run.relics.push(relic.id);
         this._playSfx("recovery", { volume: 0.88, duckBgm: 0.18, duckMs: 3800 });
+        const defeatText = bossLine ? bossLine.defeat : "";
         const msg = `¡HITO PISO ${this.run.floor} SUPERADO! Equipo curado al 100%, +1 ${earnedPackInfo ? earnedPackInfo.label : "Sobre TCG"} y Reliquia: ${relic.name}.`;
-        this._setDialog(msg, `${relic.glyph} ${relic.name}: ${relic.desc}`);
+        this._setDialog(defeatText || msg, `${relic.glyph} ${relic.name}: ${relic.desc}`);
+        if (defeatText) this._logBattle(defeatText, "boss");
         this._logBattle(`${msg} (${relic.desc})`, "item");
+
+        if (this.run.floor === 300 && this.run.mode !== "endless") {
+          this._runPostLevelProgression(() => {
+            this.showEndingOverlay(earnedPackInfo, relic);
+          });
+          return;
+        }
+
         // Avanzar al siguiente Acto y regenerar el mapa
         this.run.act = (this.run.act || 1) + 1;
         this.run.actMap = generateActMap(this.run.act);
@@ -11345,6 +11698,105 @@ window.PokeAbyss = window.PokeAbyss || {};
     // Flujo integrado con el Mapa de Actos vertical:
     // - Salas 1 a 9 del bioma: avanzan al siguiente piso dentro del bioma actual
     // - Sala 10 (Guardián) o combate especial de mapa (Sala Shiny / Élite) o Jefe de Acto: vuelven al Mapa para elegir ruta
+    showEndingOverlay(earnedPackInfo = null, relic = null) {
+      const overlay = document.getElementById("ending-overlay");
+      if (!overlay || !this.run) return;
+      this.hideMapOverlay();
+      this._endingOpen = true;
+      this._endingKbIdx = 0;
+      const team = this.run.team || [];
+      const shinyCount = team.filter(m => (m.shinyTier || 0) > 0).length;
+      const relicList = (this.run.relics || []).map(rid => RELICS.find(r => r.id === rid)).filter(Boolean);
+      const relicGlyphs = relicList.length
+        ? relicList.map(r => `<span title="${String(r.name || "").replace(/"/g, "&quot;")}: ${String(r.desc || "").replace(/"/g, "&quot;")}">${r.glyph}</span>`).join(" ")
+        : "Ninguna";
+      const teamHtml = team.map(m => {
+        const sm = getShinyMeta(m.shinyTier || 0);
+        const sprite = getSpriteUrl(m.id, sm.useShinySprite);
+        return `
+          <div class="ending-mon-chip">
+            <img src="${sprite}" alt="${m.name}" class="${sm.cls || ""}" onerror="this.style.display='none'" />
+            <div class="ending-mon-name">${m.name}${sm.tier > 0 ? " ★" : ""}</div>
+            <div class="ending-mon-sub">N.${m.level} · 👑</div>
+          </div>`;
+      }).join("");
+      const bonusNote = [
+        earnedPackInfo ? `+1 ${earnedPackInfo.label}` : "",
+        relic ? `${relic.glyph} ${relic.name}` : ""
+      ].filter(Boolean).join(" · ");
+
+      overlay.innerHTML = `
+        <div class="ending-modal">
+          <div class="ending-crown">👑</div>
+          <div class="ending-kicker">VICTORIA · FINAL DE LA HISTORIA</div>
+          <div class="ending-title" id="ending-title">¡PISO 300 CONQUISTADO!</div>
+          <div class="ending-boss-quote">«${STORY_DATA.bossLines[300].defeat}»</div>
+          <div class="ending-epilogue">${STORY_DATA.ending}</div>
+          <div class="ending-stats-row">
+            <div class="ending-stat-box">
+              <div class="ending-stat-label">PISO</div>
+              <div class="ending-stat-val">${this.run.floor}</div>
+            </div>
+            <div class="ending-stat-box">
+              <div class="ending-stat-label">ORO</div>
+              <div class="ending-stat-val">${this.run.money} P</div>
+            </div>
+            <div class="ending-stat-box">
+              <div class="ending-stat-label">RELIQUIAS</div>
+              <div class="ending-stat-val">${relicList.length}</div>
+            </div>
+            <div class="ending-stat-box">
+              <div class="ending-stat-label">SHINIES</div>
+              <div class="ending-stat-val">${shinyCount}</div>
+            </div>
+          </div>
+          <div class="ending-team-strip">${teamHtml}</div>
+          <div class="ending-relics-line">Reliquias: ${relicGlyphs}${bonusNote ? `<br /><span class="gold-text">Botín P300: ${bonusNote}</span>` : ""}</div>
+          <div class="ending-actions">
+            <button type="button" class="px-btn gold" id="btn-ending-endless" onclick="game.continueIntoEndless()">♾ SEGUIR EN MODO INFINITO</button>
+            <button type="button" class="px-btn" id="btn-ending-hub" onclick="game.returnToHubFromEnding()">🏠 VOLVER AL MENÚ</button>
+          </div>
+        </div>`;
+      overlay.style.display = "flex";
+      this._refreshKbFocus();
+    }
+
+    continueIntoEndless() {
+      if (!this.run) return;
+      const overlay = document.getElementById("ending-overlay");
+      if (overlay) overlay.style.display = "none";
+      this._endingOpen = false;
+      this.meta.endlessUnlocked = true;
+      this._saveMeta();
+      this.run.mode = "endless";
+      this.run.act = 4;
+      this.run.actMap = generateActMap(4);
+      const firstNode = (this.run.actMap.rows && this.run.actMap.rows[0] && this.run.actMap.rows[0][0]) || null;
+      if (firstNode) {
+        this.run.actMap.currentNodeId = firstNode.id;
+        this.run.actMap.visitedNodeIds = [firstNode.id];
+        this.run.actMap.biomesCompleted = 1;
+        this.run.biome = firstNode.biome || this.run.biome;
+        this.run.biomeModifier = firstNode.modifier || null;
+      }
+      this.run.inMapSpecial = false;
+      this.run.inMapSpecialBattle = false;
+      this.run.inPostBiomeSpecial = false;
+      this._refreshTopBar();
+      this._enterFloor(301, "wild");
+    }
+
+    returnToHubFromEnding() {
+      const overlay = document.getElementById("ending-overlay");
+      if (overlay) overlay.style.display = "none";
+      this._endingOpen = false;
+      this._resetBossEffects();
+      this._clearEvolutionState();
+      this.run = null;
+      this._refreshTopBar();
+      this.openHub();
+    }
+
     _afterRewardFlow() {
       if (this.run.inMapSpecialBattle) {
         this.run.inMapSpecialBattle = false;
@@ -11362,7 +11814,8 @@ window.PokeAbyss = window.PokeAbyss || {};
         const nextFloor = this.run.floor + 1;
         let nextMode = "wild";
         if (nextFloor % 10 !== 0) {
-          const eliteChance = 0.12 + ((this.run.curses || []).includes("destellante") ? 0.20 : 0);
+          const endlessBoost = (this.run.mode === "endless" || this.run.floor > 300) ? 0.05 : 0;
+          const eliteChance = 0.12 + endlessBoost + ((this.run.curses || []).includes("destellante") ? 0.20 : 0);
           const trainerChance = 0.30 + (Number(this.run.biomeModifier?.trainerBonus) || 0);
           const r = Math.random();
           if (r < eliteChance) nextMode = "anomaly";
@@ -12364,14 +12817,16 @@ window.PokeAbyss = window.PokeAbyss || {};
       );
     }
 
-    openActMap(peekOnly = false) {
-      if (!this.run) return;
-      if (!this.run.actMap) {
+    openActMap(peekOnly = false, previewMapOverride = null) {
+      const isPreview = !!previewMapOverride;
+      if (!isPreview && !this.run) return;
+      if (!isPreview && !this.run.actMap) {
         this.run.act = this.run.act || 1;
         this.run.actMap = generateActMap(this.run.act);
       }
+      const effectivePeek = !!peekOnly || isPreview;
       // En modo consulta NO tocar sceneMode, #arena-overlay, _pendingRewards ni placas de combate
-      if (!peekOnly) {
+      if (!effectivePeek) {
         this.sceneMode = "map";
         const arenaOv = document.getElementById("arena-overlay");
         if (arenaOv) arenaOv.style.display = "none";
@@ -12382,14 +12837,14 @@ window.PokeAbyss = window.PokeAbyss || {};
         if (pp) pp.style.display = "none";
       }
       this._mapOpen = true;
-      this._mapPeekOnly = !!peekOnly;
-      const map = this.run.actMap;
+      this._mapPeekOnly = effectivePeek;
+      const map = previewMapOverride || this.run.actMap;
       const boss = map.boss;
       const actTheme = `act-theme-${((Number(map.act || 1) - 1) % 3) + 1}`;
       const visitedSet = new Set(map.visitedNodeIds || []);
       const visitedEdgeSet = new Set(map.visitedEdges || []);
       let reachableSet = new Set();
-      if (!peekOnly) {
+      if (!effectivePeek) {
         if (!map.currentNodeId) {
           (map.rows[0] || []).forEach(n => reachableSet.add(n.id));
         } else {
@@ -12500,19 +12955,26 @@ window.PokeAbyss = window.PokeAbyss || {};
       const mapOverlay = document.getElementById("map-overlay");
       if (!mapOverlay) return;
       mapOverlay.style.display = "flex";
-      const curseCount = (this.run.curses || []).length;
+      const curseCount = this.run ? (this.run.curses || []).length : 0;
+      const isEndless = !!(this.run && this.run.mode === "endless" && !isPreview);
+      const actIntroText = (!isEndless && STORY_DATA.actIntros && STORY_DATA.actIntros[map.act]) ? STORY_DATA.actIntros[map.act] : "";
+      const actBannerHtml = actIntroText ? `<div class="act-story-banner">${actIntroText}</div>` : "";
+      const moneyHtml = this.run ? `<span class="gold-text">${this.run.money} P</span>` : "";
+      const bagBtnHtml = (this.run && !isPreview) ? `<button type="button" class="px-btn sm" onclick="game.openMapBagMenu()">🎒 MOCHILA</button>` : "";
+      const closeBtnHtml = (effectivePeek && !isPreview) ? `<button type="button" class="px-btn sm primary" onclick="game.closeActMapPeek()">✕ CERRAR</button>` : "";
       mapOverlay.innerHTML = `
         <div class="act-map-parchment ${actTheme}">
           <div class="overlay-header act-map-head">
-            <span>🗺 ACTO ${map.act} · RUTA HACIA ${boss.name.toUpperCase()}</span>
+            <span>🗺 ${isEndless ? "♾ " : ""}ACTO ${map.act} · RUTA HACIA ${boss.name.toUpperCase()}</span>
             <div class="btn-row">
               <span class="map-stat-pill">Biomas: ${map.biomesCompleted || 0}/9</span>
               ${curseCount > 0 ? `<span class="map-curse-pill">☠ ${curseCount}</span>` : ""}
-              <span class="gold-text">${this.run.money} P</span>
-              <button type="button" class="px-btn sm" onclick="game.openMapBagMenu()">🎒 MOCHILA</button>
-              ${peekOnly ? `<button type="button" class="px-btn sm primary" onclick="game.closeActMapPeek()">✕ CERRAR</button>` : ""}
+              ${moneyHtml}
+              ${bagBtnHtml}
+              ${closeBtnHtml}
             </div>
           </div>
+          ${actBannerHtml}
           <div class="act-map-scroll" id="act-map-scroll">
             <div class="act-map-canvas" style="height:${totalH}px;">
               <svg class="act-map-svg" viewBox="0 0 1000 ${totalH}" preserveAspectRatio="none">${edgeLines.join("")}</svg>
@@ -12528,8 +12990,19 @@ window.PokeAbyss = window.PokeAbyss || {};
         const viewH = scrollEl.clientHeight || 420;
         scrollEl.scrollTop = Math.max(0, focusY - viewH * 0.65);
       }
-      if (!peekOnly) {
-        this._setDialog(`Acto ${map.act} · Elige el siguiente nodo en el mapa.`, `Biomas completados: ${map.biomesCompleted || 0}/9 antes de ${boss.name}.`);
+      if (!effectivePeek && this.run) {
+        if (actIntroText) {
+          if (!this.run.shownActIntros) this.run.shownActIntros = {};
+          if (!this.run.shownActIntros[map.act]) {
+            this.run.shownActIntros[map.act] = true;
+            this._logBattle(actIntroText, "boss");
+            this._setDialog(actIntroText, `Biomas completados: ${map.biomesCompleted || 0}/9 antes de ${boss.name}.`);
+          } else {
+            this._setDialog(`Acto ${map.act} · Elige el siguiente nodo en el mapa.`, `Biomas completados: ${map.biomesCompleted || 0}/9 antes de ${boss.name}.`);
+          }
+        } else {
+          this._setDialog(`Acto ${map.act} · Elige el siguiente nodo en el mapa.`, `Biomas completados: ${map.biomesCompleted || 0}/9 antes de ${boss.name}.`);
+        }
       }
       this._refreshKbFocus();
     }
@@ -13670,6 +14143,10 @@ window.PokeAbyss = window.PokeAbyss || {};
 
       if (this._tutorialActive) return "tutorial";
 
+      if (this._storyOpen) return "story";
+
+      if (this._endingOpen) return "ending";
+
       if (this._optionsOpen) return "options";
 
       const evoEl = document.getElementById("evolution-overlay");
@@ -13722,7 +14199,12 @@ window.PokeAbyss = window.PokeAbyss || {};
     _refreshKbFocus() {
       document.querySelectorAll(".kb-focus").forEach(el => el.classList.remove("kb-focus"));
       const ctx = this._getKbContext();
-      if (ctx === "options") {
+      if (ctx === "ending") {
+        const btns = Array.from(document.querySelectorAll("#ending-overlay button:not(:disabled)"));
+        if (!btns.length) return;
+        this._endingKbIdx = Math.max(0, Math.min(btns.length - 1, this._endingKbIdx || 0));
+        btns[this._endingKbIdx].classList.add("kb-focus");
+      } else if (ctx === "options") {
         const btns = this._getVisibleOptionsItems();
         if (!btns.length) return;
         this._optionsKbIdx = Math.max(0, Math.min(btns.length - 1, this._optionsKbIdx || 0));
@@ -13796,6 +14278,23 @@ window.PokeAbyss = window.PokeAbyss || {};
         if (key === "Escape") { this.skipTutorial(); return; }
         if (key === "ArrowRight" || key === " " || key === "Enter") { this.nextTutorialStep(); return; }
         if (key === "ArrowLeft") { this.prevTutorialStep(); return; }
+        return;
+      }
+
+      if (ctx === "story") {
+        if (key === "Escape") { this.closeStoryPrologue(); return; }
+        if (key === "ArrowRight" || key === " " || key === "Enter") { this.nextStorySlide(); return; }
+        if (key === "ArrowLeft") { this.prevStorySlide(); return; }
+        return;
+      }
+
+      if (ctx === "ending") {
+        const btns = Array.from(document.querySelectorAll("#ending-overlay button:not(:disabled)"));
+        if (!btns.length) return;
+        if (key === "ArrowRight" || key === "ArrowDown") this._endingKbIdx = ((this._endingKbIdx || 0) + 1) % btns.length;
+        if (key === "ArrowLeft" || key === "ArrowUp") this._endingKbIdx = ((this._endingKbIdx || 0) - 1 + btns.length) % btns.length;
+        if (key === " " || key === "Enter") { btns[this._endingKbIdx || 0].click(); return; }
+        this._refreshKbFocus();
         return;
       }
 

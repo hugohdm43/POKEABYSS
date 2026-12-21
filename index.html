@@ -291,6 +291,10 @@
         </div>
         <div class="btn-row">
           <button class="px-btn" onclick="game.autoFillTeam()">EQUIPO RÁPIDO</button>
+          <div id="hub-run-mode-wrap" class="hub-run-mode-wrap" style="display:none;" role="group" aria-label="Modo de partida">
+            <button type="button" class="hub-run-mode-btn active" id="btn-mode-story" data-run-mode="story" onclick="game.setSelectedRunMode('story')" title="Modo Historia (Pisos 1–300)">📖 HISTORIA</button>
+            <button type="button" class="hub-run-mode-btn" id="btn-mode-endless" data-run-mode="endless" onclick="game.setSelectedRunMode('endless')" title="Modo Infinito (sin límite de Actos)">♾ INFINITO</button>
+          </div>
           <button class="px-btn gold" id="btn-start-run" onclick="game.startNewRun()">CRUZAR EL PORTAL ▶</button>
         </div>
       </footer>
@@ -522,6 +526,7 @@
           <button class="px-btn sm opt-kb-item" id="opt-open-hub-btn" onclick="game.closeOptionsMenu(); game.openHub();">ALMAS / EQUIPO</button>
           <button class="px-btn sm gold opt-kb-item" id="opt-open-tcg-btn" onclick="game.closeOptionsMenu(); game.openTcg();">SOBRES TCG (<span id="top-pack-count">0</span>)</button>
           <button class="px-btn sm opt-kb-item" id="opt-tutorial-btn" onclick="game.closeOptionsMenu(); game.startTutorial({ force: true });">VER TUTORIAL</button>
+          <button class="px-btn sm opt-kb-item" id="opt-story-btn" onclick="game.closeOptionsMenu(); game.openStoryPrologue();">📖 VER HISTORIA</button>
           <button class="px-btn sm crimson opt-kb-item" id="opt-sandbox-btn" style="display:none;" onclick="game.toggleSandbox(); game.closeOptionsMenu();">⚙ SANDBOX</button>
         </div>
       </div>
@@ -588,24 +593,47 @@
       </div>
     </div>
   </div>
+</div>
 
-  <!-- TUTORIAL INTERACTIVO -->
-  <div id="tutorial-overlay" class="tutorial-overlay" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="tutorial-title">
-    <div class="tutorial-backdrop" id="tutorial-backdrop"></div>
-    <div class="tutorial-spotlight" id="tutorial-spotlight" style="display:none;"></div>
-    <div class="tutorial-card is-centered" id="tutorial-card">
-      <div class="tutorial-card-head">
-        <span class="tutorial-step-badge" id="tutorial-step-badge">PASO 1 / 6</span>
-        <button type="button" class="px-btn sm tutorial-skip-btn" id="tutorial-skip-btn" onclick="game.skipTutorial()">SALTAR ✕</button>
+<!-- FINAL DEL PISO 300 -->
+<div id="ending-overlay" class="ending-overlay" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="ending-title"></div>
+
+<!-- PRÓLOGO / HISTORIA DE POKÉABYSS -->
+<div id="story-overlay" class="story-overlay" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="story-title">
+  <div class="story-backdrop" onclick="game.closeStoryPrologue()"></div>
+  <div class="story-card">
+    <div class="story-card-head">
+      <span class="story-badge" id="story-step-badge">PRÓLOGO 1 / 4</span>
+      <button type="button" class="px-btn sm" id="story-skip-btn" onclick="game.closeStoryPrologue()">SALTAR ✕</button>
+    </div>
+    <div class="story-title" id="story-title">LA GRIETA DEL ABISMO</div>
+    <div class="story-body" id="story-body"></div>
+    <div class="story-footer">
+      <div class="tutorial-dots" id="story-dots"></div>
+      <div class="tutorial-nav">
+        <button type="button" class="px-btn sm" id="story-prev-btn" onclick="game.prevStorySlide()">◀ ANTERIOR</button>
+        <button type="button" class="px-btn sm gold" id="story-next-btn" onclick="game.nextStorySlide()">SIGUIENTE ▶</button>
       </div>
-      <div class="tutorial-title" id="tutorial-title">BIENVENIDO A POKÉABYSS</div>
-      <div class="tutorial-body" id="tutorial-body"></div>
-      <div class="tutorial-footer">
-        <div class="tutorial-dots" id="tutorial-dots"></div>
-        <div class="tutorial-nav">
-          <button type="button" class="px-btn sm" id="tutorial-prev-btn" onclick="game.prevTutorialStep()">◀ ATRÁS</button>
-          <button type="button" class="px-btn sm gold" id="tutorial-next-btn" onclick="game.nextTutorialStep()">SIGUIENTE ▶</button>
-        </div>
+    </div>
+  </div>
+</div>
+
+<!-- TUTORIAL INTERACTIVO (fuera de #app para alinear fixed/spotlight con el viewport real) -->
+<div id="tutorial-overlay" class="tutorial-overlay" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="tutorial-title">
+  <div class="tutorial-backdrop" id="tutorial-backdrop"></div>
+  <div class="tutorial-spotlight" id="tutorial-spotlight" style="display:none;"></div>
+  <div class="tutorial-card is-centered" id="tutorial-card">
+    <div class="tutorial-card-head">
+      <span class="tutorial-step-badge" id="tutorial-step-badge">Paso 1 / 13</span>
+      <button type="button" class="px-btn sm tutorial-skip-btn" id="tutorial-skip-btn" onclick="game.skipTutorial()">SALTAR ✕</button>
+    </div>
+    <div class="tutorial-title" id="tutorial-title">BIENVENIDO A POKÉABYSS</div>
+    <div class="tutorial-body" id="tutorial-body"></div>
+    <div class="tutorial-footer">
+      <div class="tutorial-dots" id="tutorial-dots"></div>
+      <div class="tutorial-nav">
+        <button type="button" class="px-btn sm" id="tutorial-prev-btn" onclick="game.prevTutorialStep()">◀ ANTERIOR</button>
+        <button type="button" class="px-btn sm gold" id="tutorial-next-btn" onclick="game.nextTutorialStep()">SIGUIENTE ▶</button>
       </div>
     </div>
   </div>
