@@ -3071,7 +3071,31 @@ window.PokeAbyss = window.PokeAbyss || {};
         img.src = "assets/" + f;
       }))).then(() => this.images);
 
+      // Precarga silenciosa y no bloqueante de los vídeos VFX subidos en vfx/
+      this._preloadKnownVfxVideos();
+
       return this._preloadPromise;
+    }
+
+    _buildVfxCandidates(key) {
+      return [
+        `vfx/${key}.mp4`,
+        `vfx/${key}.webm`,
+        `assets/vfx/${key}.webm`,
+        `assets/vfx/${key}.mp4`,
+        `assets/${key}.mp4`
+      ];
+    }
+
+    _preloadKnownVfxVideos() {
+      const moveKeys = ["vfx_flame", "vfx_water_jet", "vfx_lightning"];
+      const bossKeys = ["boss_yveltal", "boss_antiarceus"];
+      moveKeys.forEach(k => {
+        this._getOrProbeVideo(this._vfxVideoCache, k, this._buildVfxCandidates(k), { loop: false });
+      });
+      bossKeys.forEach(k => {
+        this._getOrProbeVideo(this._bossVideoCache, k, this._buildVfxCandidates(k), { loop: true });
+      });
     }
 
     _measureSpriteBounds(img) {
@@ -3298,8 +3322,8 @@ window.PokeAbyss = window.PokeAbyss || {};
       if (cat === "status" || m.isHeal || m.isSelfMove) {
         return "status";
       }
-      // 3) Llamas / fuego especial o aliento ígneo
-      if ((normType === "fire" && cat === "special") || (cat === "special" && normType !== "water" && normType !== "ice" && /(llama|aliento|ascua|ardiente|fuego|llamarada|inciner|sofoco|erupcion|ember|flame|fire|breath|inferno|flare)/.test(normName))) {
+      // 3) Llamas / fuego (incluye Ascuas, Lanzallamas, Colmillo Ígneo, Envite Ígneo, etc.) o aliento ígneo
+      if (normType === "fire" || (cat === "special" && normType !== "water" && normType !== "ice" && /(llama|aliento|ascua|ardiente|fuego|llamarada|inciner|sofoco|erupcion|igne|ember|flame|fire|breath|inferno|flare)/.test(normName))) {
         return "flame";
       }
       // 4) Torrente de agua especial
@@ -3421,7 +3445,7 @@ window.PokeAbyss = window.PokeAbyss || {};
         const customEntry = this._getOrProbeVideo(
           this._vfxVideoCache,
           customKey,
-          [`assets/vfx/${customKey}.webm`, `assets/vfx/${customKey}.mp4`],
+          this._buildVfxCandidates(customKey),
           { loop: false }
         );
         if (customEntry && customEntry.status === "ready" && customEntry.video) {
@@ -3432,7 +3456,7 @@ window.PokeAbyss = window.PokeAbyss || {};
       const archEntry = this._getOrProbeVideo(
         this._vfxVideoCache,
         archKey,
-        [`assets/vfx/${archKey}.webm`, `assets/vfx/${archKey}.mp4`],
+        this._buildVfxCandidates(archKey),
         { loop: false }
       );
       if (archEntry && archEntry.status === "ready" && archEntry.video) {
@@ -3463,7 +3487,7 @@ window.PokeAbyss = window.PokeAbyss || {};
       const entry = this._getOrProbeVideo(
         this._bossVideoCache,
         bossKey,
-        [`assets/vfx/${bossKey}.webm`, `assets/vfx/${bossKey}.mp4`],
+        this._buildVfxCandidates(bossKey),
         { loop: true }
       );
       this._activeBossVideoKey = bossKey;
@@ -3481,6 +3505,7 @@ window.PokeAbyss = window.PokeAbyss || {};
 
     _drawVideoWithScreenAndTint(ctx, video, dx, dy, dw, dh, tintColor = null, alpha = 1) {
       if (!video) return;
+      if (video.readyState !== undefined && video.readyState < 2) return;
       ctx.save();
       ctx.globalCompositeOperation = "screen";
       ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
@@ -3745,6 +3770,14 @@ window.PokeAbyss = window.PokeAbyss || {};
         const toX = archetype === "drain" ? atkCx : tgtCx;
         const toY = archetype === "drain" ? atkCy : tgtCy;
         const focusOnSelf = archetype === "status" && !!(moveObj.isHeal || moveObj.isSelfMove);
+        const vidLife = archetype === "status"
+          ? 1.2
+          : Math.max(1.35, Math.min(1.85, 1.35 + (intensity - 0.6) * 0.45));
+        for (let vi = this.animState.videoEffects.length - 1; vi >= 0; vi--) {
+          if (this.animState.videoEffects[vi].video === vid) {
+            this.animState.videoEffects.splice(vi, 1);
+          }
+        }
         this.animState.videoEffects.push({
           video: vid,
           archetype,
@@ -3756,11 +3789,12 @@ window.PokeAbyss = window.PokeAbyss || {};
           dist: Math.max(120 * s, Math.hypot(toX - fromX, toY - fromY)),
           intensity,
           tintColor: videoMatch.tintable ? (moveObj.isHeal ? "#4ade80" : color) : null,
-          life: archetype === "status" ? 0.85 : 0.72,
-          maxLife: archetype === "status" ? 0.85 : 0.72
+          life: vidLife,
+          maxLife: vidLife
         });
         if (archetype !== "status") {
-          triggerHitReaction(14, 0.20, archetype === "slash" || archetype === "tackle");
+          const shouldLunge = archetype === "slash" || archetype === "tackle" || (archetype === "flame" && moveObj.cat === "physical");
+          triggerHitReaction(14, 0.20, shouldLunge);
         }
         return;
       }
@@ -3867,7 +3901,7 @@ window.PokeAbyss = window.PokeAbyss || {};
           });
         }
         this._spawnImpactBurst(tgtCx, tgtCy, "#f97316", "#fde047", { crit, effectiveness: eff, intensity });
-        triggerHitReaction(13, 0.20, false);
+        triggerHitReaction(13, 0.20, moveObj.cat === "physical");
         return;
       }
 
@@ -4447,12 +4481,12 @@ window.PokeAbyss = window.PokeAbyss || {};
         const frac = Math.max(0, Math.min(1, v.life / Math.max(0.001, v.maxLife)));
         const fade = Math.min(1, frac * 3.5);
         if (v.directional) {
-          const beamLen = v.dist * Math.max(0.85, Math.min(1.25, v.intensity * 0.92));
-          const beamH = 132 * s * Math.max(0.65, Math.min(1.45, v.intensity));
+          const beamLen = v.dist * Math.max(0.92, Math.min(1.28, 0.85 + v.intensity * 0.25));
+          const beamH = Math.max(150 * s, Math.min(310 * s, beamLen * 0.56 * Math.max(0.75, Math.min(1.28, v.intensity))));
           ctx.save();
           ctx.translate(v.fromX, v.fromY);
           ctx.rotate(v.angle);
-          this._drawVideoWithScreenAndTint(ctx, v.video, -16 * s, -beamH * 0.5, beamLen + 32 * s, beamH, v.tintColor, fade);
+          this._drawVideoWithScreenAndTint(ctx, v.video, -24 * s, -beamH * 0.5, beamLen + 48 * s, beamH, v.tintColor, fade);
           ctx.restore();
         } else {
           const sz = (v.archetype === "quake" ? 270 : v.archetype === "status" ? 220 : 210) * s * Math.max(0.7, Math.min(1.45, v.intensity));
@@ -7440,38 +7474,29 @@ window.PokeAbyss = window.PokeAbyss || {};
           <div class="tutorial-node-item"><strong>⛲ Fuente de Purificación:</strong> Limpia maldiciones activas de los Pactos.</div>
           <div class="tutorial-node-item"><strong>⭐ Estación de Maestría:</strong> Otorga Caramelos y mejoras permanentes.</div>
         </div>`;
+      const loreVideoHtml = `
+        <div class="tutorial-lore-video-wrap">
+          <video
+            id="tutorial-lore-video"
+            class="tutorial-lore-video"
+            src="vfx/video_lore.mp4"
+            poster="assets/portada.jpg"
+            controls
+            playsinline
+            preload="auto"
+          ></video>
+        </div>
+        <div class="tutorial-lore-hint">Puedes activar sonido, pausar o avanzar cuando quieras.</div>`;
       return [
         {
           target: null,
           screen: "hub",
           mobileTab: "almas",
-          isPrologue: true,
-          title: "PRÓLOGO I · LA GRIETA DEL ABISMO",
-          body: intro[0] || ""
-        },
-        {
-          target: null,
-          screen: "hub",
-          mobileTab: "almas",
-          isPrologue: true,
-          title: "PRÓLOGO II · GUARDIANES DEL SELLO",
-          body: intro[1] || ""
-        },
-        {
-          target: null,
-          screen: "hub",
-          mobileTab: "almas",
-          isPrologue: true,
-          title: "PRÓLOGO III · ALMAS EN CARTAS TCG",
-          body: intro[2] || ""
-        },
-        {
-          target: null,
-          screen: "hub",
-          mobileTab: "almas",
-          isPrologue: true,
-          title: "PRÓLOGO IV · RUMBO AL PISO 300",
-          body: intro[3] || ""
+          isVideo: true,
+          videoSrc: "vfx/video_lore.mp4",
+          fallbackText: intro.join(" "),
+          title: "EL LORE DE POKÉABYSS",
+          body: loreVideoHtml
         },
         {
           target: "#hub-mode-toggle",
@@ -7538,6 +7563,16 @@ window.PokeAbyss = window.PokeAbyss || {};
       ];
     }
 
+    _stopTutorialLoreVideo() {
+      const vid = document.getElementById("tutorial-lore-video");
+      if (vid && typeof vid.pause === "function") {
+        try {
+          vid.pause();
+          vid.currentTime = 0;
+        } catch (_) {}
+      }
+    }
+
     _clearTutorialHighlights() {
       document.querySelectorAll(".tutorial-extra-highlight").forEach(el => {
         el.classList.remove("tutorial-extra-highlight");
@@ -7588,6 +7623,7 @@ window.PokeAbyss = window.PokeAbyss || {};
         return;
       }
 
+      this._stopTutorialLoreVideo();
       this._clearTutorialHighlights();
 
       const steps = this._getTutorialSteps();
@@ -7638,10 +7674,34 @@ window.PokeAbyss = window.PokeAbyss || {};
 
       card.classList.toggle("is-prologue", !!step.isPrologue);
       card.classList.toggle("is-wide", !!step.isWide);
+      card.classList.toggle("is-video", !!step.isVideo);
 
       if (badgeEl) badgeEl.textContent = `Paso ${idx + 1} / ${steps.length}`;
       if (titleEl) titleEl.textContent = step.title;
       if (bodyEl) bodyEl.innerHTML = step.body;
+      if (step.isVideo && bodyEl) {
+        const vid = document.getElementById("tutorial-lore-video");
+        if (vid) {
+          vid.onerror = () => {
+            if (step.fallbackText && bodyEl) bodyEl.textContent = step.fallbackText;
+          };
+          if (typeof vid.play === "function") {
+            try {
+              vid.muted = false;
+              const p = vid.play();
+              if (p && typeof p.catch === "function") {
+                p.catch(() => {
+                  try {
+                    vid.muted = true;
+                    const p2 = vid.play();
+                    if (p2 && typeof p2.catch === "function") p2.catch(() => {});
+                  } catch (_) {}
+                });
+              }
+            } catch (_) {}
+          }
+        }
+      }
       if (dotsEl) {
         dotsEl.innerHTML = steps.map((_, i) =>
           `<span class="tutorial-dot ${i === idx ? "active" : (i < idx ? "done" : "")}"></span>`
@@ -7755,6 +7815,7 @@ window.PokeAbyss = window.PokeAbyss || {};
     }
 
     finishTutorial(reason = "completed") {
+      this._stopTutorialLoreVideo();
       this._clearTutorialHighlights();
       const overlay = document.getElementById("tutorial-overlay");
       const spotlight = document.getElementById("tutorial-spotlight");
@@ -7767,6 +7828,7 @@ window.PokeAbyss = window.PokeAbyss || {};
       if (card) {
         card.classList.remove("is-prologue");
         card.classList.remove("is-wide");
+        card.classList.remove("is-video");
       }
       this._tutorialActive = false;
       this._startTutorialAfterLogin = false;
@@ -7913,6 +7975,7 @@ window.PokeAbyss = window.PokeAbyss || {};
         const el = document.getElementById(id);
         if (el) el.style.display = "none";
       });
+      this._stopTutorialLoreVideo();
       this._clearTutorialHighlights();
       this._tutorialActive = false;
       this._tutorialPreviewMap = null;

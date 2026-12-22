@@ -5489,6 +5489,34 @@ img.shiny-t3 { filter: hue-rotate(305deg) saturate(1.4); }
 .tutorial-card.is-wide {
   width: min(580px, calc(100vw - 24px));
 }
+.tutorial-card.is-video {
+  width: min(720px, calc(100vw - 24px));
+  border-color: #fbbf24;
+  box-shadow: 0 0 42px rgba(251, 191, 36, 0.36), 0 0 68px rgba(168, 85, 247, 0.3), 0 22px 48px rgba(0, 0, 0, 0.88);
+}
+.tutorial-lore-video-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #05030c;
+  border: 2px solid rgba(251, 191, 36, 0.45);
+  box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.75);
+}
+.tutorial-lore-video {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  background: #05030c;
+}
+.tutorial-lore-hint {
+  margin-top: 6px;
+  text-align: center;
+  font-size: 16px;
+  color: #cbd5e1;
+}
 .tutorial-card.is-centered {
   top: 50% !important;
   left: 50% !important;
